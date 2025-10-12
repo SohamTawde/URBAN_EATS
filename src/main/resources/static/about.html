@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>About | JAVADINE</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- ✅ Correct static paths -->
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/script.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: { extend: { colors: { primary: '#e11d48', accent: '#facc15' } } }
+        }
+    </script>
+</head>
+<body class="bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 font-[Poppins]">
+
+<header class="backdrop-blur bg-white/70 dark:bg-zinc-900/60 shadow-md sticky top-0 z-50">
+    <nav class="max-w-7xl mx-auto flex justify-between items-center gap-4 px-4 py-3">
+        <a href="index.html" class="flex items-center gap-3">
+            <!-- ✅ Fixed logo path + extension -->
+            <img src="/assets/javadine-logo.svg" class="h-9 w-auto" alt="JAVADINE logo" decoding="async" loading="lazy" />
+        </a>
+        <div class="hidden md:flex items-center gap-3 flex-1 max-w-xl mx-6">
+            <div class="relative w-full">
+                <input id="globalSearch" type="text" placeholder="Search for dishes or cuisines"
+                       class="w-full rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-white/70 dark:bg-zinc-800/70 px-4 py-2 pl-10 outline-none focus:ring-2 focus:ring-primary" />
+                <span class="absolute left-3 top-2.5">🔎</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button id="themeToggle" title="Toggle theme" class="rounded-xl px-3 py-2 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800">🌙</button>
+            <a id="authLink" href="auth.html" class="hidden md:inline rounded-xl px-4 py-2 bg-primary text-white hover:bg-rose-700">Login</a>
+            <span id="welcomeUser" class="hidden md:inline text-sm font-medium"></span>
+            <button id="logoutBtn" class="hidden rounded-xl px-3 py-2 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800">Logout</button>
+            <a href="cart.html" class="relative rounded-xl px-4 py-2 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+                🛒
+                <span id="cartBadge" class="absolute -top-2 -right-2 bg-primary text-white text-xs px-1.5 py-0.5 rounded-full">0</span>
+            </a>
+        </div>
+    </nav>
+</header>
+
+<section class="relative h-72 md:h-96">
+    <img loading="lazy" decoding="async" src="https://source.unsplash.com/1600x600/?restaurant,interior" class="absolute inset-0 w-full h-full object-cover" alt="Restaurant interior" />
+    <div class="absolute inset-0 bg-black/50"></div>
+    <div class="relative z-10 max-w-5xl mx-auto px-4 h-full flex items-end pb-8">
+        <h2 class="text-4xl font-extrabold text-white">About JAVADINE</h2>
+    </div>
+</section>
+
+<section class="max-w-7xl mx-auto px-4 py-10 grid md:grid-cols-2 gap-10">
+    <div class="glass p-6 rounded-2xl">
+        <h3 class="text-2xl font-semibold mb-3">Our Story</h3>
+        <p>At <strong>JAVADINE</strong>, food is an experience. Since 2022, we've served chef-crafted meals prepared fresh with locally sourced ingredients and delivered hot & fast.</p>
+        <a href="menu.html" class="inline-block mt-4 px-5 py-2 rounded-xl bg-primary text-white hover:bg-rose-700">Explore Menu</a>
+    </div>
+    <div class="grid sm:grid-cols-2 gap-6">
+        <div class="highlight">🍽️ Freshly cooked meals</div>
+        <div class="highlight">🚚 Super-fast delivery</div>
+        <div class="highlight">💳 Easy online ordering</div>
+        <div class="highlight">⭐ Top-rated by customers</div>
+    </div>
+</section>
+
+<footer class="mt-16 bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300">
+    <div class="max-w-7xl mx-auto px-4 py-10 grid md:grid-cols-3 gap-6">
+        <div>
+            <h4 class="font-semibold text-zinc-900 dark:text-white mb-2">JAVADINE</h4>
+            <p>Delicious food delivered fast — order from our curated menu crafted fresh every day.</p>
+        </div>
+        <div>
+            <h4 class="font-semibold text-zinc-900 dark:text-white mb-2">Contact</h4>
+            <p>📍 123 Food Street, Mumbai, India</p>
+            <p>📞 +91 98765 43210</p>
+            <p>📧 support@javadine.com</p>
+        </div>
+        <div>
+            <h4 class="font-semibold text-zinc-900 dark:text-white mb-2">Follow</h4>
+            <p>Instagram • Facebook • X</p>
+        </div>
+    </div>
+    <div class="border-t border-zinc-200 dark:border-zinc-800 py-4 text-center text-sm">© 2025 JAVADINE. All rights reserved.</div>
+</footer>
+
+</body>
+</html>

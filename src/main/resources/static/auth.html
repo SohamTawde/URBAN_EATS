@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Login / Sign Up | JAVADINE</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/static/style.css" />
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: { extend: { colors: { primary: "#e11d48", accent: "#facc15" } } }
+        };
+    </script>
+
+    <script defer src="/static/script.js"></script>
+
+    <style>
+        .tab-active { background: var(--primary); color: #fff; }
+        #authMessage { display: none; }
+        #authMessage.visible { display: block; }
+        .pw-wrap { position: relative; }
+        .pw-toggle {
+            position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%);
+            cursor: pointer; font-size: 0.9rem; color: #6b7280;
+        }
+    </style>
+</head>
+<body class="bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 font-[Poppins]">
+
+<!-- Navbar -->
+<header class="backdrop-blur bg-white/70 dark:bg-zinc-900/60 shadow-md sticky top-0 z-50">
+    <nav class="max-w-7xl mx-auto flex justify-between items-center gap-4 px-4 py-3">
+        <a href="index.html" class="flex items-center gap-3">
+            <img src="/assets/javadine-logo.svg" class="h-9 w-auto" alt="JAVADINE logo" />
+        </a>
+        <div class="hidden md:flex items-center gap-3 flex-1 max-w-xl mx-6">
+            <div class="relative w-full">
+                <label for="globalSearch" class="sr-only">Search menu</label>
+                <input id="globalSearch" type="text" placeholder="Search for dishes or cuisines"
+                       class="w-full rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-white/70 dark:bg-zinc-800/70 px-4 py-2 pl-10 outline-none focus:ring-2 focus:ring-primary" />
+                <span class="absolute left-3 top-2.5">🔎</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button id="themeToggle" title="Toggle theme"
+                    class="rounded-xl px-3 py-2 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800">🌙</button>
+            <a id="authLink" href="auth.html"
+               class="hidden md:inline rounded-xl px-4 py-2 bg-primary text-white hover:bg-rose-700">Login</a>
+            <span id="welcomeUser" class="hidden md:inline text-sm font-medium"></span>
+            <button id="logoutBtn"
+                    class="hidden rounded-xl px-3 py-2 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800">Logout</button>
+            <a href="cart.html" class="relative rounded-xl px-4 py-2 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+                🛒
+                <span id="cartBadge" class="absolute -top-2 -right-2 bg-primary text-white text-xs px-1.5 py-0.5 rounded-full">0</span>
+            </a>
+        </div>
+    </nav>
+</header>
+
+<section class="min-h-[70vh] flex items-center justify-center px-4">
+    <div class="glass p-6 rounded-2xl w-full max-w-md">
+        <div class="flex mb-6 rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-700">
+            <button id="loginTab" class="flex-1 py-2">Login</button>
+            <button id="signupTab" class="flex-1 py-2">Sign Up</button>
+        </div>
+
+        <!-- LOGIN FORM -->
+        <form id="loginForm" class="space-y-4">
+            <div>
+                <label for="loginEmail" class="block mb-1">Email</label>
+                <input id="loginEmail" type="email" required class="input" placeholder="you@example.com" />
+            </div>
+            <div>
+                <label for="loginPassword" class="block mb-1">Password</label>
+                <div class="pw-wrap">
+                    <input id="loginPassword" type="password" required class="input" placeholder="••••••••" />
+                    <span class="pw-toggle" data-target="loginPassword">👁️</span>
+                </div>
+            </div>
+            <button type="submit" class="w-full bg-primary text-white rounded-xl px-4 py-3 hover:bg-rose-700">Login</button>
+        </form>
+
+        <!-- SIGNUP FORM -->
+        <form id="signupForm" class="space-y-4 hidden" autocomplete="off">
+            <div>
+                <label for="signupName" class="block mb-1">Full Name</label>
+                <input id="signupName" type="text" required class="input" placeholder="John Doe" />
+            </div>
+            <div>
+                <label for="signupEmail" class="block mb-1">Email</label>
+                <input id="signupEmail" type="email" required class="input" placeholder="you@example.com" />
+            </div>
+            <div>
+                <label for="signupPassword" class="block mb-1">Password</label>
+                <div class="pw-wrap">
+                    <input id="signupPassword" type="password" required class="input" placeholder="••••••••" />
+                    <span class="pw-toggle" data-target="signupPassword">👁️</span>
+                </div>
+            </div>
+            <button type="submit" class="w-full bg-emerald-600 text-white rounded-xl px-4 py-3 hover:bg-emerald-700">Create Account</button>
+        </form>
+
+        <p id="authMessage" class="mt-4 text-sm"></p>
+    </div>
+</section>
+
+<footer class="mt-16 bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300">
+    <div class="max-w-7xl mx-auto px-4 py-10 grid md:grid-cols-3 gap-6">
+        <div>
+            <h4 class="font-semibold text-zinc-900 dark:text-white mb-2">JAVADINE</h4>
+            <p>Delicious food delivered fast — order from our curated menu crafted fresh every day.</p>
+        </div>
+        <div>
+            <h4 class="font-semibold text-zinc-900 dark:text-white mb-2">Contact</h4>
+            <p>📍 123 Food Street, Mumbai, India</p>
+            <p>📞 +91 98765 43210</p>
+            <p>📧 support@javadine.com</p>
+        </div>
+        <div>
+            <h4 class="font-semibold text-zinc-900 dark:text-white mb-2">Follow</h4>
+            <p>Instagram • Facebook • X</p>
+        </div>
+    </div>
+    <div class="border-t border-zinc-200 dark:border-zinc-800 py-4 text-center text-sm">© 2025 JAVADINE. All rights reserved.</div>
+</footer>
+
+<script>
+    (function () {
+        const loginTab = document.getElementById("loginTab");
+        const signupTab = document.getElementById("signupTab");
+        const loginForm = document.getElementById("loginForm");
+        const signupForm = document.getElementById("signupForm");
+        const authMessage = document.getElementById("authMessage");
+
+        function showMessage(text, kind = "info") {
+            authMessage.textContent = text;
+            authMessage.classList.add("visible");
+            authMessage.style.color = kind === "error" ? "#dc2626" : "#16a34a";
+        }
+        function clearMessage() {
+            authMessage.textContent = "";
+            authMessage.classList.remove("visible");
+        }
+        function activateTab(tab) {
+            if (tab === "login") {
+                loginForm.classList.remove("hidden");
+                signupForm.classList.add("hidden");
+                loginTab.classList.add("tab-active");
+                signupTab.classList.remove("tab-active");
+                location.hash = "#login";
+            } else {
+                signupForm.classList.remove("hidden");
+                loginForm.classList.add("hidden");
+                signupTab.classList.add("tab-active");
+                loginTab.classList.remove("tab-active");
+                location.hash = "#signup";
+            }
+            clearMessage();
+        }
+
+        loginTab.addEventListener("click", () => activateTab("login"));
+        signupTab.addEventListener("click", () => activateTab("signup"));
+
+        // Respect incoming hash (#signup or #login)
+        const initialHash = (location.hash || "").replace("#", "");
+        activateTab(initialHash === "signup" ? "signup" : "login");
+
+        // ===== LOGIN =====
+        loginForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            clearMessage();
+
+            const email = document.getElementById("loginEmail").value.trim();
+            const password = document.getElementById("loginPassword").value;
+
+            try {
+                // call backend login
+                const res = await fetch("/api/auth/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email, password })
+                });
+
+                // parse safely (server might return non-json on error)
+                let data = {};
+                try { data = await res.json(); } catch (err) { data = {}; }
+
+                if (res.ok) {
+                    // server should return { token, name, email, role }
+                    if (data.token) localStorage.setItem("jwt", data.token);
+                    if (data.email) localStorage.setItem("userEmail", data.email);
+                    if (data.name) localStorage.setItem("userName", data.name);
+
+                    // ALWAYS store role: use server role if provided, otherwise default to USER
+                    const role = (data.role || "USER").toString().toUpperCase();
+                    localStorage.setItem("userRole", role);
+
+                    // Immediately update the navbar on this page (if script loaded)
+                    if (typeof window.updateNavbarAuthState === "function") {
+                        try { window.updateNavbarAuthState(); } catch (e) { console.warn("updateNavbarAuthState failed:", e); }
+                    }
+
+                    showMessage("Login successful! Redirecting...");
+
+                    // redirect based on role (OWNER -> owner dashboard)
+                    setTimeout(() => {
+                        if (role === "OWNER") {
+                            window.location.href = "owner.html";
+                        } else {
+                            window.location.href = "index.html";
+                        }
+                    }, 700);
+                } else {
+                    showMessage(data.message || "Login failed", "error");
+                }
+
+            } catch (err) {
+                showMessage("Server error. Try again later.", "error");
+                console.error("Login error:", err);
+            }
+        });
+
+        // ===== SIGNUP =====
+        signupForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            clearMessage();
+
+            const name = document.getElementById("signupName").value.trim();
+            const email = document.getElementById("signupEmail").value.trim();
+            const password = document.getElementById("signupPassword").value;
+
+            try {
+                const res = await fetch("/api/auth/signup", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name, email, password })
+                });
+
+                let data = {};
+                try { data = await res.json(); } catch (err) { data = {}; }
+
+                if (res.ok) {
+                    showMessage("Account created! Please login.");
+                    setTimeout(() => activateTab("login"), 800);
+                } else {
+                    showMessage(data.message || "Signup failed", "error");
+                }
+            } catch (err) {
+                showMessage("Server error. Try again later.", "error");
+                console.error("Signup error:", err);
+            }
+        });
+
+        // Show/Hide password toggles
+        document.querySelectorAll(".pw-toggle").forEach((toggle) => {
+            toggle.addEventListener("click", () => {
+                const target = document.getElementById(toggle.dataset.target);
+                if (!target) return;
+                if (target.type === "password") {
+                    target.type = "text";
+                    toggle.textContent = "🙈";
+                } else {
+                    target.type = "password";
+                    toggle.textContent = "👁️";
+                }
+            });
+        });
+    })();
+</script>
+</body>
+</html>

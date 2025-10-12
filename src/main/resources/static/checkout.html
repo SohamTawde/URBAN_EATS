@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Checkout | JAVADINE</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- ✅ Corrected paths -->
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/script.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: { colors: { primary: "#e11d48", accent: "#facc15" } },
+            },
+        };
+    </script>
+</head>
+
+<body class="bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 font-[Poppins]">
+<header class="backdrop-blur bg-white/70 dark:bg-zinc-900/60 shadow-md sticky top-0 z-50">
+    <nav class="max-w-7xl mx-auto flex justify-between items-center gap-4 px-4 py-3">
+        <a href="index.html" class="flex items-center gap-3">
+            <!-- ✅ Fixed logo path -->
+            <img src="/assets/javadine-logo.svg"
+                 class="h-9 w-auto"
+                 alt="JAVADINE logo"
+                 decoding="async"
+                 loading="lazy" />
+        </a>
+
+        <div class="hidden md:flex items-center gap-3 flex-1 max-w-xl mx-6">
+            <div class="relative w-full">
+                <label for="globalSearch" class="sr-only">Search</label>
+                <input id="globalSearch" type="text"
+                       placeholder="Search for dishes or cuisines"
+                       class="w-full rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-white/70 dark:bg-zinc-800/70 px-4 py-2 pl-10 outline-none focus:ring-2 focus:ring-primary" />
+
+                <span class="absolute left-3 top-2.5">🔎</span>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button id="themeToggle" title="Toggle theme"
+                    class="rounded-xl px-3 py-2 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+                🌙
+            </button>
+            <a id="authLink" href="auth.html"
+               class="hidden md:inline rounded-xl px-4 py-2 bg-primary text-white hover:bg-rose-700">Login</a>
+            <span id="welcomeUser" class="hidden md:inline text-sm font-medium"></span>
+            <button id="logoutBtn"
+                    class="hidden rounded-xl px-3 py-2 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+                Logout
+            </button>
+            <a href="cart.html"
+               class="relative rounded-xl px-4 py-2 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+                🛒
+                <span id="cartBadge"
+                      class="absolute -top-2 -right-2 bg-primary text-white text-xs px-1.5 py-0.5 rounded-full">0</span>
+            </a>
+            <a href="orders.html"
+               class="rounded-xl px-4 py-2 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+                📦 My Orders
+            </a>
+        </div>
+    </nav>
+</header>
+
+<section class="min-h-[70vh] flex items-center justify-center px-4 py-10">
+    <div class="glass p-6 rounded-2xl w-full max-w-4xl grid md:grid-cols-2 gap-6">
+        <div>
+            <h3 class="text-xl font-semibold mb-4">Order Summary</h3>
+            <div id="checkoutItems" class="space-y-3"></div>
+            <div class="mt-4">
+                <div>Subtotal: <span id="checkoutSubtotal">₹0</span></div>
+                <div>Delivery: <span id="checkoutDelivery">₹0</span></div>
+                <div class="text-xl font-bold mt-2">
+                    Total: <span id="checkoutTotal">₹0</span>
+                </div>
+            </div>
+        </div>
+        <div>
+            <h3 class="text-xl font-semibold mb-4">Payment & Delivery</h3>
+
+            <!-- DELIVERY ADDRESS -->
+            <label for="deliveryAddress" class="block mb-2">Delivery Address</label>
+            <textarea id="deliveryAddress"
+                      class="input mb-4"
+                      rows="3"
+                      placeholder="House no., Street, Area, City, PIN"></textarea>
+
+
+            <h3 class="text-md font-semibold mb-2">Payment Method</h3>
+            <div id="paymentMethods" class="space-y-3">
+                <label class="block p-3 border rounded-lg">
+                    <input type="radio" name="pay" value="cod" checked /> Cash on Delivery
+                </label>
+                <label class="block p-3 border rounded-lg">
+                    <input type="radio" name="pay" value="upi" /> UPI Payment (javadine@upi)
+                </label>
+                <div id="upiBox" class="hidden mt-3 p-3 border rounded-lg">
+                    <img loading="lazy" decoding="async"
+                         src="/assets/assets/upi-qr.png"
+                         alt="UPI QR"
+                         class="w-40 h-40 object-cover" />
+                    <div>UPI ID: <strong>javadine@upi</strong></div>
+                    <button id="simulateUpi" type="button"
+                            class="mt-3 bg-primary text-white px-4 py-2 rounded-xl">
+                        Simulate Payment
+                    </button>
+                </div>
+            </div>
+            <button id="placeOrder" type="button"
+                    class="mt-6 w-full bg-primary text-white rounded-2xl py-3">
+                Place Order
+            </button>
+        </div>
+    </div>
+</section>
+
+<footer class="mt-16 bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300">
+    <div class="max-w-7xl mx-auto px-4 py-10 grid md:grid-cols-3 gap-6">
+        <div>
+            <h4 class="font-semibold text-zinc-900 dark:text-white mb-2">JAVADINE</h4>
+            <p>Delicious food delivered fast — order from our curated menu crafted fresh every day.</p>
+        </div>
+        <div>
+            <h4 class="font-semibold text-zinc-900 dark:text-white mb-2">Contact</h4>
+            <p>📍 123 Food Street, Mumbai, India</p>
+            <p>📞 +91 98765 43210</p>
+            <p>📧 support@javadine.com</p>
+        </div>
+        <div>
+            <h4 class="font-semibold text-zinc-900 dark:text-white mb-2">Follow</h4>
+            <p>Instagram • Facebook • X</p>
+        </div>
+    </div>
+    <div class="border-t border-zinc-200 dark:border-zinc-800 py-4 text-center text-sm">
+        © 2025 JAVADINE. All rights reserved.
+    </div>
+</footer>
+
+<!-- Defensive JS -->
+<script>
+    (function () {
+        const addr = document.getElementById("deliveryAddress");
+        if (addr) {
+            addr.addEventListener("keydown", function (e) {
+                if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    const start = addr.selectionStart;
+                    const end = addr.selectionEnd;
+                    addr.value = addr.value.slice(0, start) + "\n" + addr.value.slice(end);
+                    addr.selectionStart = addr.selectionEnd = start + 1;
+                }
+            });
+        }
+    })();
+</script>
+</body>
+</html>
