@@ -1,0 +1,91 @@
+package com.Javadine.config;
+
+import com.Javadine.security.JwtAuthFilter;
+import org.springframework.boot.autoconfigure.security.servlet.PathRequest;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig {
+
+    private final JwtAuthFilter jwtAuthFilter;
+
+    public SecurityConfig(JwtAuthFilter jwtAuthFilter) {
+        this.jwtAuthFilter = jwtAuthFilter;
+    }
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    /**
+     * Ignore static resources so Spring Security filter chain (and your JwtAuthFilter)
+     * won't run for JS/CSS/images/etc.
+     */
+    @Bean
+    public WebSecurityCustomizer webSecurityCustomizer() {
+        return (web) -> {
+            // Ignore Spring Boot's common static locations first (internally expanded)
+            web.ignoring().requestMatchers(PathRequest.toStaticResources().atCommonLocations());
+
+            // Also ignore other patterns via AntPathRequestMatcher instances (avoids type-mix compile errors)
+            web.ignoring().requestMatchers(
+                    new AntPathRequestMatcher("/assets/**"),
+                    new AntPathRequestMatcher("/img/**"),
+                    new AntPathRequestMatcher("/vendor/**"),
+                    new AntPathRequestMatcher("/images/**"),
+                    new AntPathRequestMatcher("/**/*.js"),
+                    new AntPathRequestMatcher("/**/*.css"),
+                    new AntPathRequestMatcher("/**/*.png"),
+                    new AntPathRequestMatcher("/**/*.jpg"),
+                    new AntPathRequestMatcher("/**/*.jpeg"),
+                    new AntPathRequestMatcher("/**/*.svg"),
+                    new AntPathRequestMatcher("/favicon.ico")
+            );
+        };
+    }
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http
+                // disable CSRF for JWT-based APIs (adjust if you use cookies/forms)
+                .csrf(csrf -> csrf.disable())
+
+                // JWT is stateless
+                .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+
+                // authorization rules for non-ignored requests
+                .authorizeHttpRequests(auth -> auth
+                        // allow HTML pages
+                        .requestMatchers(
+                                "/", "/index.html", "/auth.html", "/cart.html", "/menu.html", "/checkout.html",
+                                "/order-details.html", "/contact.html", "/orders.html", "/owner.html"
+                        ).permitAll()
+
+                        // public auth endpoints
+                        .requestMatchers("/api/auth/**").permitAll()
+
+                        // allow public GETs for menu API
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/menu", "/api/menu/**").permitAll()
+
+                        // everything else requires auth
+                        .anyRequest().authenticated()
+                );
+
+        // add jwt filter; it will NOT be invoked for requests matched by web.ignoring()
+        http.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+
+        return http.build();
+    }
+}

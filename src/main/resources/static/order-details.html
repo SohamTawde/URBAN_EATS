@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Order Details | JAVADINE</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/style.css" />
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: { extend: { colors: { primary: "#e11d48", accent: "#facc15" } } }
+        }
+    </script>
+    <script defer src="/script.js"></script>
+</head>
+<body class="bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 font-[Poppins]">
+
+<header class="backdrop-blur bg-white/70 dark:bg-zinc-900/60 shadow-md sticky top-0 z-50">
+    <nav class="max-w-7xl mx-auto flex justify-between items-center gap-4 px-4 py-3">
+        <a href="index.html" class="flex items-center gap-3">
+            <img src="/assets/javadine-logo.svg" class="h-9 w-auto" alt="JAVADINE logo" />
+        </a>
+        <div class="flex items-center gap-2">
+            <button id="themeToggle" class="rounded-xl px-3 py-2 border">🌙</button>
+            <a id="authLink" href="auth.html" class="hidden md:inline rounded-xl px-4 py-2 bg-primary text-white">Login</a>
+            <span id="welcomeUser" class="hidden md:inline text-sm font-medium"></span>
+            <button id="logoutBtn" class="hidden rounded-xl px-3 py-2 border">Logout</button>
+            <a href="cart.html" class="relative rounded-xl px-4 py-2 border">🛒
+                <span id="cartBadge" class="absolute -top-2 -right-2 bg-primary text-white text-xs px-1.5 py-0.5 rounded-full">0</span>
+            </a>
+            <a href="orders.html" class="rounded-xl px-4 py-2 border">📦 My Orders</a>
+        </div>
+    </nav>
+</header>
+
+<main class="max-w-4xl mx-auto px-4 py-10">
+    <div id="orderDetails" class="glass p-6 rounded-2xl"></div>
+</main>
+
+<footer class="mt-16 bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300">
+    <div class="max-w-7xl mx-auto px-4 py-10 grid md:grid-cols-3 gap-6">
+        <div>
+            <h4 class="font-semibold">JAVADINE</h4>
+            <p>Delicious food delivered fast — order from our curated menu crafted fresh every day.</p>
+        </div>
+        <div>
+            <h4 class="font-semibold">Contact</h4>
+            <p>📍 123 Food Street, Mumbai, India</p>
+            <p>📞 +91 98765 43210</p>
+            <p>📧 support@javadine.com</p>
+        </div>
+        <div>
+            <h4 class="font-semibold">Follow</h4>
+            <p>Instagram • Facebook • X</p>
+        </div>
+    </div>
+    <div class="border-t py-4 text-center text-sm">© 2025 JAVADINE. All rights reserved.</div>
+</footer>
+
+<script>
+    // Example: placeholder rendering, replaced later by script.js logic
+    document.addEventListener("DOMContentLoaded", () => {
+        document.getElementById("orderDetails").innerHTML = `
+      <h2 class="text-2xl font-bold mb-3">Order #12345</h2>
+      <p>Status: <strong>Delivered</strong></p>
+      <p class="mt-3">Items and order details will load dynamically.</p>
+    `;
+    });
+</script>
+
+</body>
+</html>
