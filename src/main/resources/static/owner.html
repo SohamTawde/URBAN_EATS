@@ -2,117 +2,168 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Owner Dashboard | JAVADINE</title>
+    <title>Owner Dashboard | Urban Eats</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- Tailwind -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="/style.css" />
+
     <script>
         tailwind.config = {
-            darkMode: "class",
-            theme: { extend: { colors: { primary: "#e11d48", accent: "#facc15" } } }
-        };
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "#ff7a18"
+                    }
+                }
+            }
+        }
     </script>
+
     <script defer src="/owner.js"></script>
 </head>
-<body class="bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 font-[Poppins]">
 
-<header class="backdrop-blur bg-white/70 dark:bg-zinc-900/60 shadow-md sticky top-0 z-50">
-    <nav class="max-w-7xl mx-auto flex justify-between items-center gap-4 px-4 py-3">
-        <a href="owner.html" class="flex items-center gap-3">
-            <img src="/assets/javadine-logo.svg" class="h-9 w-auto" alt="JAVADINE logo" />
-        </a>
-        <div class="flex items-center gap-2">
-            <span id="ownerWelcome" class="text-sm font-medium"></span>
-            <button id="logoutBtn"
-                    class="rounded-xl px-4 py-2 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800">
-                Logout
-            </button>
-        </div>
-    </nav>
+<body class="bg-zinc-100 text-zinc-800">
+
+<!-- ================= HEADER ================= -->
+<header class="bg-white shadow px-6 py-4 flex justify-between items-center">
+    <h1 class="text-xl font-bold">Urban <span class="text-primary">Eats</span></h1>
+    <div class="text-sm">Owner Dashboard</div>
 </header>
 
-<main class="max-w-6xl mx-auto px-4 py-8">
-    <h1 class="text-3xl font-bold mb-6">Owner Dashboard</h1>
+<!-- ================= MAIN ================= -->
+<main class="max-w-7xl mx-auto px-6 py-6">
 
-    <!-- Add food form -->
-    <section class="mb-10">
-        <h2 class="text-xl font-semibold mb-3">Add New Food Item</h2>
-        <form id="addFoodForm" class="glass p-4 rounded-2xl space-y-3" autocomplete="off">
-            <input type="text" id="foodName" placeholder="Name" class="input w-full" required />
-            <div class="grid grid-cols-2 gap-3">
-                <input type="number" id="foodPrice" placeholder="Price" class="input w-full" required />
-                <input type="number" id="foodEta" placeholder="ETA (mins)" class="input w-full" value="20" required />
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-                <input type="text" id="foodCategory" placeholder="Category" class="input w-full" required />
-                <input type="number" step="0.1" min="0" max="5" id="foodRating" placeholder="Rating" class="input w-full" value="4.0" />
-            </div>
+    <!-- TITLE -->
+    <h2 class="text-3xl font-bold mb-6">Owner Dashboard</h2>
 
-            <div class="grid grid-cols-2 gap-3 items-center">
-                <input type="text" id="foodImg" placeholder="Image filename (e.g. pizza.jpeg) or URL" class="input w-full" />
-                <input type="file" id="foodImgFile" accept="image/*" class="w-full" />
-            </div>
+    <!-- ================= TABS ================= -->
+    <div class="flex gap-2 bg-zinc-200 p-2 rounded-full mb-6 w-full max-w-5xl mx-auto">
+        <button class="tab flex-1 px-4 py-2 rounded-full text-sm font-medium bg-white shadow" data-tab="analytics">
+            Analytics
+        </button>
+        <button class="tab flex-1 px-4 py-2 rounded-full text-sm font-medium" data-tab="orders">
+            Orders
+        </button>
+        <button class="tab flex-1 px-4 py-2 rounded-full text-sm font-medium" data-tab="reservations">
+            Reservations
+        </button>
+        <button class="tab flex-1 px-4 py-2 rounded-full text-sm font-medium" data-tab="menu">
+            Menu
+        </button>
+        <button class="tab flex-1 px-4 py-2 rounded-full text-sm font-medium" data-tab="feedback">
+            Feedback
+        </button>
+    </div>
 
-            <div class="flex items-center gap-3">
-                <img id="foodImgPreview" src="/assets/no-image.jpeg" alt="preview" class="w-28 h-20 object-cover rounded-xl border" />
-                <label class="flex items-center gap-2">
-                    <input type="checkbox" id="foodVeg" /> Veg?
-                </label>
+    <!-- ================= ANALYTICS ================= -->
+    <section id="analytics" class="tab-content">
+        <div class="grid md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white rounded-xl p-6 shadow">
+                <p class="text-sm text-zinc-500">Total Revenue</p>
+                <p id="totalRevenue" class="text-2xl font-bold text-primary">₹0</p>
             </div>
-
-            <div class="flex gap-3">
-                <button type="submit"
-                        class="rounded-xl px-6 py-2 bg-primary text-white hover:bg-rose-700">Add Item</button>
-                <button type="button" id="refreshMenu" class="rounded-xl px-6 py-2 border">Refresh</button>
+            <div class="bg-white rounded-xl p-6 shadow">
+                <p class="text-sm text-zinc-500">Total Orders</p>
+                <p id="totalOrders" class="text-2xl font-bold">0</p>
             </div>
-        </form>
-    </section>
-
-    <!-- Menu list -->
-    <section>
-        <div class="flex items-center justify-between mb-3">
-            <h2 class="text-xl font-semibold">Your Menu Items</h2>
-            <div class="text-sm text-zinc-500">Click Edit to modify item • Delete to remove</div>
+            <div class="bg-white rounded-xl p-6 shadow">
+                <p class="text-sm text-zinc-500">Avg Order Value</p>
+                <p id="avgOrder" class="text-2xl font-bold text-green-600">₹0</p>
+            </div>
         </div>
-        <div id="ownerMenuList" class="space-y-4"></div>
+
+        <div class="bg-white rounded-xl p-6 shadow">
+            <p class="font-semibold mb-4">📊 Analytics Summary</p>
+            <p class="text-sm text-zinc-500">
+                Charts can be added later (Chart.js / Recharts).
+            </p>
+        </div>
     </section>
+
+    <!-- ================= ORDERS ================= -->
+    <section id="orders" class="tab-content hidden">
+        <h3 class="text-xl font-bold mb-4">Orders</h3>
+        <div id="ordersList" class="space-y-4"></div>
+    </section>
+
+    <!-- ================= RESERVATIONS ================= -->
+    <section id="reservations" class="tab-content hidden">
+        <h3 class="text-xl font-bold mb-4">Reservations</h3>
+        <div id="bookingList" class="space-y-4"></div>
+    </section>
+
+    <!-- ================= MENU ================= -->
+    <section id="menu" class="tab-content hidden">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="text-2xl font-bold">Menu</h3>
+
+            <button
+                    onclick="openAddItemModal()"
+                    class="px-4 py-2 rounded-xl bg-primary text-white">
+                ➕ Add Item
+            </button>
+        </div>
+
+        <div id="menuList"
+             class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        </div>
+    </section>
+    <!-- ================= FEEDBACK ================= -->
+    <section id="feedback" class="tab-content hidden">
+        <h3 class="text-xl font-bold mb-4">Customer Feedback</h3>
+        <p class="text-zinc-500">No feedback yet.</p>
+    </section>
+
 </main>
+<!-- ADD / EDIT MENU MODAL -->
+<div id="menuModal"
+     class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-50">
 
-<!-- EDIT MODAL -->
-<div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40">
-    <div class="bg-white dark:bg-zinc-900 rounded-2xl p-6 w-full max-w-lg glass">
-        <h3 class="text-lg font-semibold mb-3">Edit Food Item</h3>
-        <form id="editFoodForm" class="space-y-3" autocomplete="off">
-            <input type="hidden" id="editId" />
-            <input type="text" id="editName" placeholder="Name" class="input w-full" required />
-            <div class="grid grid-cols-2 gap-3">
-                <input type="number" id="editPrice" placeholder="Price" class="input w-full" required />
-                <input type="number" id="editEta" placeholder="ETA (mins)" class="input w-full" required />
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-                <input type="text" id="editCategory" placeholder="Category" class="input w-full" required />
-                <input type="number" step="0.1" min="0" max="5" id="editRating" placeholder="Rating" class="input w-full" />
-            </div>
+    <div class="bg-white w-full max-w-md rounded-2xl p-6">
+        <h3 id="menuModalTitle" class="text-xl font-bold mb-4">
+            Add Menu Item
+        </h3>
 
-            <div class="grid grid-cols-2 gap-3 items-center">
-                <input type="text" id="editImg" placeholder="Image filename or full URL" class="input w-full" />
-                <input type="file" id="editImgFile" accept="image/*" class="w-full" />
-            </div>
+        <input type="hidden" id="menuItemId"/>
 
-            <div class="flex items-center gap-3">
-                <img id="editImgPreview" src="/assets/no-image.jpeg" alt="preview" class="w-28 h-20 object-cover rounded-xl border" />
-                <label class="flex items-center gap-2">
-                    <input type="checkbox" id="editVeg" /> Veg?
-                </label>
-            </div>
+        <div class="space-y-3">
+            <input id="menuName"
+                   placeholder="Item Name"
+                   class="w-full border rounded-xl px-4 py-2"/>
 
-            <div class="flex justify-end gap-2">
-                <button type="button" id="cancelEdit" class="rounded-xl px-4 py-2 border">Cancel</button>
-                <button type="submit" class="rounded-xl px-4 py-2 bg-primary text-white">Save</button>
-            </div>
-        </form>
+            <input id="menuCategory"
+                   placeholder="Category"
+                   class="w-full border rounded-xl px-4 py-2"/>
+
+            <input id="menuPrice"
+                   type="number"
+                   placeholder="Price"
+                   class="w-full border rounded-xl px-4 py-2"/>
+
+            <input id="menuImage"
+                   placeholder="Image URL"
+                   class="w-full border rounded-xl px-4 py-2"/>
+
+            <label class="flex items-center gap-2 text-sm">
+                <input type="checkbox" id="menuAvailable" checked/>
+                Available
+            </label>
+        </div>
+
+        <div class="flex justify-end gap-3 mt-6">
+            <button onclick="closeMenuModal()"
+                    class="px-4 py-2 border rounded-xl">
+                Cancel
+            </button>
+
+            <button onclick="saveMenuItem()"
+                    class="px-4 py-2 bg-primary text-white rounded-xl">
+                Save
+            </button>
+
+        </div>
     </div>
 </div>
-
 </body>
 </html>

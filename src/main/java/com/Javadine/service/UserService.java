@@ -30,4 +30,14 @@ public class UserService {
         user.setRole(user.getRole() == null ? "USER" : user.getRole());
         return userRepo.save(user);
     }
+    public void updatePassword(String userId, String rawNewPassword) {
+        var opt = userRepo.findById(userId);
+        if (opt.isEmpty()) {
+            throw new RuntimeException("User not found");
+        }
+        User user = opt.get();
+        user.setPassword(passwordEncoder.encode(rawNewPassword));
+        userRepo.save(user);
+    }
+
 }

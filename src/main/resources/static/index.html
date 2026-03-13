@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Home | JAVADINE</title>
+    <title>Home | URBAN EATS</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -23,7 +23,11 @@
 <header class="backdrop-blur bg-white/70 dark:bg-zinc-900/60 shadow-md sticky top-0 z-50">
     <nav class="max-w-7xl mx-auto flex justify-between items-center gap-4 px-4 py-3">
         <a href="index.html" class="flex items-center gap-3">
-            <img src="/assets/javadine-logo.svg" class="h-9 w-auto" alt="JAVADINE logo" />
+            <img src="/assets/ChatGPT%20Image%20Feb%2017,%202026,%2007_59_03%20AM.png"
+                 class="h-9 w-auto scale-[4] -my-3"
+                 style="transform-origin: left; max-height: none; transform: scale(4) translate(-10px, 0.1px);"
+                 alt="JAVADINE logo" />
+
         </a>
         <div class="hidden md:flex items-center gap-3 flex-1 max-w-xl mx-6">
             <div class="relative w-full">
@@ -41,8 +45,11 @@
             <a href="cart.html" class="relative rounded-xl px-4 py-2 border">🛒
                 <span id="cartBadge" class="absolute -top-2 -right-2 bg-primary text-white text-xs px-1.5 py-0.5 rounded-full">0</span>
             </a>
+            <a href="my-bookings.html" class="rounded-xl px-4 py-2 border">My-Bookings</a>
+            </a>
             <a href="orders.html" class="rounded-xl px-4 py-2 border">📦 My Orders</a>
         </div>
+
     </nav>
 </header>
 
@@ -50,12 +57,20 @@
     <img src="/assets/background.jpeg" class="absolute inset-0 w-full h-full object-cover" alt="Restaurant background" />
     <div class="absolute inset-0 bg-gradient-to-b from-black/50 to-black/70"></div>
     <div class="relative z-10 max-w-3xl text-center px-4">
-        <h1 class="text-4xl md:text-6xl font-extrabold text-white">Crave it. Click it. <span class="text-accent">JAVADINE</span>.</h1>
+        <h1 class="text-4xl md:text-6xl font-extrabold text-white">Crave it. Click it.</h1>
+        <h1 class="text-4xl md:text-6xl font-extrabold text-white"> <span class="text-accent">URBAN EATS</span>.</h1>
         <p class="mt-3 text-zinc-100/90">Order your favourites from our chef-crafted menu — fast delivery, hot & fresh.</p>
         <div class="mt-6 flex gap-3 justify-center">
             <a href="menu.html" class="px-6 py-3 rounded-2xl bg-primary text-white hover:bg-rose-700">Order Now</a>
             <a href="#recommended" class="px-6 py-3 rounded-2xl bg-white/90 text-zinc-900 hover:bg-white">See Popular</a>
         </div>
+        <div class="mt-4 flex justify-center">
+            <button id="openBooking"
+                    class="px-6 py-3 rounded-2xl bg-accent text-zinc-900 font-semibold hover:bg-yellow-400">
+                🪑 Reserve Seats / Party
+            </button>
+        </div>
+
         <div class="mt-6 max-w-xl mx-auto">
             <div class="relative">
                 <label for="heroSearch" class="sr-only">Search</label>
@@ -78,22 +93,198 @@
 <footer class="mt-16 bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300">
     <div class="max-w-7xl mx-auto px-4 py-10 grid md:grid-cols-3 gap-6">
         <div>
-            <h4 class="font-semibold">JAVADINE</h4>
+            <h4 class="font-semibold">URBAN EATS</h4>
             <p>Delicious food delivered fast — order from our curated menu crafted fresh every day.</p>
         </div>
         <div>
             <h4 class="font-semibold">Contact</h4>
             <p>📍 123 Food Street, Mumbai, India</p>
             <p>📞 +91 98765 43210</p>
-            <p>📧 support@javadine.com</p>
+            <p>📧 support@URBAN EATS.com</p>
         </div>
         <div>
             <h4 class="font-semibold">Follow</h4>
             <p>Instagram • Facebook • X</p>
         </div>
     </div>
-    <div class="border-t py-4 text-center text-sm">© 2025 JAVADINE. All rights reserved.</div>
+    <div class="border-t py-4 text-center text-sm">© 2025 URBAN EATS. All rights reserved.</div>
 </footer>
+<!-- BOOKING MODAL -->
+<div id="bookingModal"
+     class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-50">
+
+    <div
+            class="bg-white dark:bg-zinc-900 rounded-2xl
+         w-[95%] max-w-6xl h-[85vh]
+         p-8 relative flex flex-col">
+
+        <!-- HEADER -->
+        <h2 class="text-2xl font-bold mb-4">Table / Party Booking</h2>
+
+        <!-- BOOKING TYPE (FIXED) -->
+        <label class="font-medium mb-2">Booking Type</label>
+        <select id="bookingType"
+                class="w-full border rounded-xl px-4 py-2 mb-4">
+            <option value="table">Table Booking</option>
+            <option value="party">Party / Event</option>
+        </select>
+
+        <!-- PARTY HALL (TOGGLE) -->
+        <div id="partySection" class="hidden mb-4">
+            <label class="font-medium mb-2 block">Select Hall</label>
+            <select id="hallSelect"
+                    class="w-full border rounded-xl px-4 py-2">
+                <option>Banquet Hall</option>
+                <option>Rooftop Hall</option>
+                <option>Private Lounge</option>
+            </select>
+        </div>
+
+        <!-- SEAT AREA (SCROLLABLE ONLY THIS) -->
+        <div id="seatSection" class="flex-1 overflow-y-auto pr-6">
+            <p class="font-medium mb-6">Select Seats</p>
+
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-20 justify-items-center">
+
+                <!-- ========= T1 ROUND (4 SEATS) ========= -->
+                <div class="table-block">
+                    <div class="seat top" data-seat="T1-S1"></div>
+                    <div class="row">
+                        <div class="seat left" data-seat="T1-S2"></div>
+                        <div class="table-shape round">T1</div>
+                        <div class="seat right" data-seat="T1-S3"></div>
+                    </div>
+                    <div class="seat bottom" data-seat="T1-S4"></div>
+                </div>
+
+                <!-- ========= T2 RECTANGLE (6 SEATS) ========= -->
+                <div class="table-block">
+                    <div class="row">
+                        <div class="seat" data-seat="T2-S1"></div>
+                        <div class="seat" data-seat="T2-S2"></div>
+                    </div>
+                    <div class="row">
+                        <div class="seat left" data-seat="T2-S3"></div>
+                        <div class="table-shape rect">T2</div>
+                        <div class="seat right" data-seat="T2-S4"></div>
+                    </div>
+                    <div class="row">
+                        <div class="seat" data-seat="T2-S5"></div>
+                        <div class="seat" data-seat="T2-S6"></div>
+                    </div>
+                </div>
+
+                <!-- ========= T3 OVAL (8 SEATS) ========= -->
+                <div class="table-block">
+                    <div class="row">
+                        <div class="seat" data-seat="T3-S1"></div>
+                        <div class="seat" data-seat="T3-S2"></div>
+                    </div>
+                    <div class="row">
+                        <div class="seat left" data-seat="T3-S3"></div>
+                        <div class="table-shape oval">T3</div>
+                        <div class="seat right" data-seat="T3-S4"></div>
+                    </div>
+                    <div class="row">
+                        <div class="seat" data-seat="T3-S5"></div>
+                        <div class="seat" data-seat="T3-S6"></div>
+                        <div class="seat" data-seat="T3-S7"></div>
+                        <div class="seat" data-seat="T3-S8"></div>
+                    </div>
+                </div>
+
+                <!-- ========= T4 ROUND (4 SEATS) ========= -->
+                <div class="table-block">
+                    <div class="seat top" data-seat="T4-S1"></div>
+                    <div class="row">
+                        <div class="seat left" data-seat="T4-S2"></div>
+                        <div class="table-shape round">T4</div>
+                        <div class="seat right" data-seat="T4-S3"></div>
+                    </div>
+                    <div class="seat bottom" data-seat="T4-S4"></div>
+                </div>
+
+                <!-- ========= T5 RECTANGLE (6 SEATS) ========= -->
+                <div class="table-block">
+                    <div class="row">
+                        <div class="seat" data-seat="T5-S1"></div>
+                        <div class="seat" data-seat="T5-S2"></div>
+                    </div>
+                    <div class="row">
+                        <div class="seat left" data-seat="T5-S3"></div>
+                        <div class="table-shape rect">T5</div>
+                        <div class="seat right" data-seat="T5-S4"></div>
+                    </div>
+                    <div class="row">
+                        <div class="seat" data-seat="T5-S5"></div>
+                        <div class="seat" data-seat="T5-S6"></div>
+                    </div>
+                </div>
+
+                <!-- ========= T6 OVAL (8 SEATS) ========= -->
+                <div class="table-block">
+                    <div class="row">
+                        <div class="seat" data-seat="T6-S1"></div>
+                        <div class="seat" data-seat="T6-S2"></div>
+                    </div>
+                    <div class="row">
+                        <div class="seat left" data-seat="T6-S3"></div>
+                        <div class="table-shape oval">T6</div>
+                        <div class="seat right" data-seat="T6-S4"></div>
+                    </div>
+                    <div class="row">
+                        <div class="seat" data-seat="T6-S5"></div>
+                        <div class="seat" data-seat="T6-S6"></div>
+                        <div class="seat" data-seat="T6-S7"></div>
+                        <div class="seat" data-seat="T6-S8"></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+
+        <!-- ACTION BUTTONS (FIXED BOTTOM) -->
+        <div class="flex justify-end gap-4 pt-4 mt-4 border-t">
+            <button id="closeBooking"
+                    class="px-5 py-2 rounded-xl border">
+                Cancel
+            </button>
+            <button id="confirmBooking"
+                    class="px-5 py-2 rounded-xl bg-primary text-white">
+                Confirm Booking
+            </button>
+        </div>
+    </div>
+    <!-- DATE TIME MODAL -->
+    <div id="dateTimeModal"
+         class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-50">
+
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md">
+            <h3 class="text-xl font-bold mb-4">Select Date & Time</h3>
+
+            <label class="block mb-2">Date</label>
+            <input type="date" id="bookingDate"
+                   class="w-full border rounded-xl px-4 py-2 mb-4">
+
+            <label class="block mb-2">Time</label>
+            <input type="time" id="bookingTime"
+                   class="w-full border rounded-xl px-4 py-2 mb-6">
+
+            <div class="flex justify-end gap-3">
+                <button id="cancelDateTime" class="px-4 py-2 border rounded-xl">
+                    Cancel
+                </button>
+                <button id="saveDateTime"
+                        class="px-4 py-2 bg-primary text-white rounded-xl">
+                    Confirm
+                </button>
+            </div>
+        </div>
+    </div>
+
+</div>
+</div>
 
 </body>
 </html>

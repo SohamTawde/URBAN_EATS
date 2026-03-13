@@ -1,6 +1,177 @@
-// JAVADINE - script.js (fixed / consolidated)
-// Demo delivery delay (ms)
+
 const DELIVERY_DELAY_MS = 5000;
+let pendingEmail = null;
+
+const otpForm = document.getElementById("otpForm");
+const resendOtpBtn = document.getElementById("resendOtpBtn");
+
+function showToast(message, type = "error") {
+    const toast = document.createElement("div");
+
+    toast.className = `
+        fixed bottom-5 right-5 z-[9999]
+        px-4 py-3 rounded-xl shadow-lg text-white
+        transition-all duration-300 opacity-0 translate-y-4
+        ${type === "error" ? "bg-red-600" : "bg-green-600"}
+    `;
+
+    toast.textContent = message;
+    document.body.appendChild(toast);
+
+    // Animate in
+    requestAnimationFrame(() => {
+        toast.classList.remove("opacity-0", "translate-y-4");
+    });
+
+    // Auto remove
+    setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-4");
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
+}
+
+/* =========================
+   BOOKING + SEAT SYSTEM
+========================= */
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    const openBooking = document.getElementById("openBooking");
+    const bookingModal = document.getElementById("bookingModal");
+    const closeBooking = document.getElementById("closeBooking");
+    const bookingType = document.getElementById("bookingType");
+    const seatSection = document.getElementById("seatSection");
+    const partySection = document.getElementById("partySection");
+    const confirmBooking = document.getElementById("confirmBooking");
+
+    const dateTimeModal = document.getElementById("dateTimeModal");
+    const saveDateTime = document.getElementById("saveDateTime");
+    const cancelDateTime = document.getElementById("cancelDateTime");
+
+    const bookingDate = document.getElementById("bookingDate");
+    const bookingTime = document.getElementById("bookingTime");
+
+    let selectedSeats = [];
+
+    /* ---------- OPEN / CLOSE MODAL ---------- */
+    openBooking?.addEventListener("click", () => {
+        bookingModal.classList.remove("hidden");
+        markBookedSeats();   // live red seats
+    });
+
+    closeBooking?.addEventListener("click", () => {
+        bookingModal.classList.add("hidden");
+        resetSelection();
+    });
+
+    cancelDateTime?.addEventListener("click", () => {
+        dateTimeModal.classList.add("hidden");
+    });
+
+    /* ---------- BOOKING TYPE TOGGLE ---------- */
+    bookingType?.addEventListener("change", () => {
+        if (bookingType.value === "party") {
+            seatSection.classList.add("hidden");
+            partySection.classList.remove("hidden");
+        } else {
+            partySection.classList.add("hidden");
+            seatSection.classList.remove("hidden");
+        }
+    });
+
+    /* ---------- SEAT SELECT / UNSELECT ---------- */
+    document.querySelectorAll(".seat").forEach(seat => {
+        seat.addEventListener("click", () => {
+            if (seat.classList.contains("booked")) return;
+
+            const seatId = seat.dataset.seat;
+            if (!seatId) return;
+
+            seat.classList.toggle("selected");
+
+            if (selectedSeats.includes(seatId)) {
+                selectedSeats = selectedSeats.filter(s => s !== seatId);
+            } else {
+                selectedSeats.push(seatId);
+            }
+        });
+    });
+
+    /* ---------- CONFIRM BOOKING ---------- */
+    confirmBooking?.addEventListener("click", () => {
+        if (bookingType.value === "table" && selectedSeats.length === 0) {
+            alert("Please select at least one seat");
+            return;
+        }
+        dateTimeModal.classList.remove("hidden");
+    });
+
+    /* ---------- SAVE DATE & TIME (MONGO DB) ---------- */
+    saveDateTime.addEventListener("click", async () => {
+
+        const date = bookingDate.value;
+        const time = bookingTime.value;
+
+        if (!date || !time) {
+            showToast("Please select date & time");
+            return;
+        }
+
+        try {
+            const res = await fetch("/api/seat-bookings", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + localStorage.getItem("jwt")
+                },
+                body: JSON.stringify({
+                    userEmail: localStorage.getItem("userEmail"),
+                    bookingType: bookingType.value,
+                    seats: selectedSeats,
+                    hall: bookingType.value === "party"
+                        ? document.getElementById("hallSelect")?.value
+                        : null,
+                    date,
+                    time
+                })
+            });
+
+            // 🔴 IMPORTANT PART
+            if (!res.ok) {
+                showToast("❌ Seats already booked. Please choose different seats.");
+                return;
+            }
+
+            showToast("✅ Booking confirmed!", "success");
+
+            dateTimeModal.classList.add("hidden");
+            bookingModal.classList.add("hidden");
+
+            selectedSeats = [];
+
+        } catch (err) {
+            console.error(err);
+            showToast("⚠️ Server error. Try again.");
+        }
+    });
+
+
+    /* ---------- HELPERS ---------- */
+
+    function resetSelection() {
+        selectedSeats = [];
+        document.querySelectorAll(".seat.selected")
+            .forEach(s => s.classList.remove("selected"));
+    }
+
+    // TEMP VERSION (next step: MongoDB GET)
+    function markBookedSeats() {
+        // For now empty — MongoDB GET will come next
+        document.querySelectorAll(".seat.booked")
+            .forEach(s => s.classList.remove("booked"));
+    }
+
+});
 
 // --------------------
 // API FETCH HELPER (JWT aware)
@@ -10,7 +181,7 @@ async function apiFetch(url, options = {}) {
     const headers = {
         "Content-Type": "application/json",
         ...(token ? { Authorization: "Bearer " + token } : {}),
-        ...(options.headers || {}),
+        ...(options.headers || {})
     };
 
     let res;
@@ -40,9 +211,7 @@ async function apiFetch(url, options = {}) {
         }
     }
 
-    // 204 No Content or other non-JSON but successful
     if (res.ok) return {};
-    // otherwise try json then null
     try {
         return await res.json();
     } catch (e) {
@@ -53,28 +222,14 @@ async function apiFetch(url, options = {}) {
 // --------------------
 // Image helpers & placeholder
 // --------------------
-// ===== Image path normalizer + placeholder setup =====
-
-// Define the function first
 function normalizeImgPath(img) {
-    if (!img) return "/assets/no-image.jpeg"; // fallback if nothing passed
-
+    if (!img) return "/assets/no-image.jpeg";
     img = String(img).trim();
-
-    // Allow full URLs or already-correct absolute paths
     if (/^https?:\/\//i.test(img) || img.startsWith("/")) return img;
-
-    // Handle cases like "assets/images/pizza.jpeg" or "images/pizza.jpeg"
     img = img.replace(/^assets[./\\]*images?[./\\]*/i, "");
-
-    // Prepend your static folder
     return "/assets/" + img;
 }
-
-// Expose globally for inline handlers and other functions
 window.normalizeImgPath = normalizeImgPath;
-
-// Create a global placeholder image (used when onerror fires)
 window.placeholder = normalizeImgPath("no-image.jpeg");
 
 // --------------------
@@ -85,9 +240,7 @@ window.placeholder = normalizeImgPath("no-image.jpeg");
     const stored = localStorage.getItem("theme");
     if (
         stored === "dark" ||
-        (!stored &&
-            window.matchMedia &&
-            window.matchMedia("(prefers-color-scheme: dark)").matches)
+        (!stored && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)
     ) {
         root.classList.add("dark");
     }
@@ -96,10 +249,7 @@ window.placeholder = normalizeImgPath("no-image.jpeg");
         btn.textContent = root.classList.contains("dark") ? "🌞" : "🌙";
         btn.addEventListener("click", () => {
             root.classList.toggle("dark");
-            localStorage.setItem(
-                "theme",
-                root.classList.contains("dark") ? "dark" : "light"
-            );
+            localStorage.setItem("theme", root.classList.contains("dark") ? "dark" : "light");
             btn.textContent = root.classList.contains("dark") ? "🌞" : "🌙";
         });
     }
@@ -110,13 +260,11 @@ window.placeholder = normalizeImgPath("no-image.jpeg");
 // --------------------
 function updateNavbarAuthState() {
     const name = localStorage.getItem("userName");
-    const role = localStorage.getItem("userRole"); // expected values: "USER", "OWNER", "ADMIN"
+    const role = localStorage.getItem("userRole");
     const authLink = document.getElementById("authLink");
     const welcomeUser = document.getElementById("welcomeUser");
     const logoutBtn = document.getElementById("logoutBtn");
 
-    // Ensure there's a place to show an owner nav link — create it once if not present
-    // (we attach it to the navbar; adjust selector if your navbar markup differs)
     (function ensureOwnerNavLink() {
         if (document.getElementById("ownerNavLink")) return;
         const nav = document.querySelector("nav");
@@ -124,29 +272,16 @@ function updateNavbarAuthState() {
         const a = document.createElement("a");
         a.id = "ownerNavLink";
         a.href = "/owner.html";
-        a.className = "hidden rounded-xl px-4 py-2 border"; // hidden by default; similar styling to other nav links
+        a.className = "hidden rounded-xl px-4 py-2 border";
         a.textContent = "Owner";
-        // append near the end of nav (adjust placement as desired)
         nav.appendChild(a);
     })();
 
     const ownerNavLink = document.getElementById("ownerNavLink");
 
     if (name && name.trim() !== "") {
-        // hide auth (login) link
-        if (authLink) {
-            authLink.classList.add("hidden");
-            authLink.style.display = "none";
-        }
-
-        // show welcome
-        if (welcomeUser) {
-            const displayName = name.charAt(0).toUpperCase() + name.slice(1);
-            welcomeUser.textContent = `Hi, ${displayName}`;
-            welcomeUser.classList.remove("hidden");
-        }
-
-        // show logout and wire behavior
+        if (authLink) { authLink.classList.add("hidden"); authLink.style.display = "none"; }
+        if (welcomeUser) { welcomeUser.textContent = `Hi, ${name.charAt(0).toUpperCase() + name.slice(1)}`; welcomeUser.classList.remove("hidden"); }
         if (logoutBtn) {
             logoutBtn.classList.remove("hidden");
             logoutBtn.style.display = "";
@@ -154,41 +289,20 @@ function updateNavbarAuthState() {
                 localStorage.removeItem("jwt");
                 localStorage.removeItem("userName");
                 localStorage.removeItem("userEmail");
-                localStorage.removeItem("userRole");         // important: clear role too
+                localStorage.removeItem("userRole");
                 if (window.updateCartBadge) window.updateCartBadge();
                 window.location.href = "index.html";
             };
         }
-
-        // show owner link only for OWNER role
         if (ownerNavLink) {
-            if (role && role.toUpperCase() === "OWNER") {
-                ownerNavLink.classList.remove("hidden");
-                ownerNavLink.style.display = "";
-            } else {
-                ownerNavLink.classList.add("hidden");
-                ownerNavLink.style.display = "none";
-            }
+            if (role && role.toUpperCase() === "OWNER") { ownerNavLink.classList.remove("hidden"); ownerNavLink.style.display = ""; }
+            else { ownerNavLink.classList.add("hidden"); ownerNavLink.style.display = "none"; }
         }
     } else {
-        // no logged in user: show login, hide welcome/logout/owner
-        if (authLink) {
-            authLink.classList.remove("hidden");
-            authLink.style.display = "";
-        }
-        if (welcomeUser) {
-            welcomeUser.textContent = "";
-            welcomeUser.classList.add("hidden");
-        }
-        if (logoutBtn) {
-            logoutBtn.classList.add("hidden");
-            logoutBtn.style.display = "none";
-            logoutBtn.onclick = null;
-        }
-        if (ownerNavLink) {
-            ownerNavLink.classList.add("hidden");
-            ownerNavLink.style.display = "none";
-        }
+        if (authLink) { authLink.classList.remove("hidden"); authLink.style.display = ""; }
+        if (welcomeUser) { welcomeUser.textContent = ""; welcomeUser.classList.add("hidden"); }
+        if (logoutBtn) { logoutBtn.classList.add("hidden"); logoutBtn.style.display = "none"; logoutBtn.onclick = null; }
+        if (ownerNavLink) { ownerNavLink.classList.add("hidden"); ownerNavLink.style.display = "none"; }
     }
 }
 window.updateNavbarAuthState = updateNavbarAuthState;
@@ -204,53 +318,37 @@ function ordersKeyFor(email) {
 }
 
 // --------------------
-// CART HELPERS (robust for map-based cart: id -> item)
+// CART HELPERS (map-based cart: id -> item)
 // --------------------
 function getCart() {
-    // Returns the cart as an object map: { id: {id,name,price,img,qty}, ... }
     try {
         const raw = localStorage.getItem("cart");
         if (!raw) return {};
         const parsed = JSON.parse(raw);
-        // If it's an object map already, return as-is
         if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
-        // If it's an array (older format), convert to map by id
         if (Array.isArray(parsed)) {
             const map = {};
             parsed.forEach((it) => {
                 if (!it) return;
                 const id = it.id || it._id || (typeof it === "string" ? it : null);
                 if (!id) return;
-                map[id] = {
-                    id,
-                    name: it.name || it.title || it.productName || id,
-                    price: Number(it.price || it.cost || 0),
-                    img: it.img || it.image || "",
-                    qty: Number(it.qty || it.quantity || 1),
-                };
+                map[id] = { id, name: it.name || it.title || id, price: Number(it.price || 0), img: it.img || "", qty: Number(it.qty || 1) };
             });
             return map;
         }
-        // If it's something else, return empty
         return {};
     } catch (e) {
         console.warn("[getCart] parse error:", e);
         return {};
     }
 }
-
 function setCart(c) {
-    // expects an object map; writes to localStorage and updates badge
     try {
         localStorage.setItem("cart", JSON.stringify(c || {}));
         updateCartBadge();
-        // trigger storage event-like behavior for same-tab listeners
         try { window.dispatchEvent(new Event("storage")); } catch (_) {}
-    } catch (e) {
-        console.error("[setCart] error writing cart", e);
-    }
+    } catch (e) { console.error("[setCart] error writing cart", e); }
 }
-
 function updateCartBadge() {
     try {
         const b = document.getElementById("cartBadge");
@@ -259,16 +357,13 @@ function updateCartBadge() {
         const count = Object.values(c).reduce((s, i) => s + (Number(i.qty) || 0), 0);
         b.textContent = String(count);
         b.style.display = count > 0 ? "" : "none";
-    } catch (e) {
-        console.warn("[updateCartBadge] error", e);
-    }
+    } catch (e) { console.warn("[updateCartBadge] error", e); }
 }
 window.updateCartBadge = updateCartBadge;
 
-// convenience: addOrUpdateCartItem (keeps map form)
 function addOrUpdateCartItem(itemId, { id, name, price, img } = {}, delta = 1) {
     const cart = getCart();
-    const key = itemId || (id || null);
+    const key = itemId || id || null;
     if (!key) return;
     cart[key] = cart[key] || { id: key, name: name || key, price: Number(price || 0), img: img || "", qty: 0 };
     cart[key].qty = Number(cart[key].qty || 0) + Number(delta || 0);
@@ -276,8 +371,6 @@ function addOrUpdateCartItem(itemId, { id, name, price, img } = {}, delta = 1) {
     setCart(cart);
     return cart;
 }
-
-// convenience: remove item completely
 function removeCartItem(itemId) {
     const cart = getCart();
     if (!cart[itemId]) return;
@@ -290,8 +383,6 @@ function removeCartItem(itemId) {
 // PRODUCTS (loaded from backend)
 // --------------------
 let PRODUCTS = [];
-
-// load menu from server (or fallback)
 async function loadMenuFromServer() {
     try {
         const data = await apiFetch("/api/menu");
@@ -299,7 +390,6 @@ async function loadMenuFromServer() {
         if (data && Array.isArray(data) && data.length > 0) {
             PRODUCTS = data.map((it) => ({ ...it, img: normalizeImgPath(it.img) }));
         } else {
-            // fallback demo items
             PRODUCTS = [
                 { id: "burger_classic", name: "Classic Burger", price: 199, rating: 4.5, eta: 20, category: "Burgers", veg: false, img: normalizeImgPath("classic-burger.jpeg") },
                 { id: "pizza_margherita", name: "Margherita Pizza", price: 299, rating: 4.7, eta: 30, category: "Pizza", veg: true, img: normalizeImgPath("margherita-pizza.jpeg") },
@@ -307,7 +397,6 @@ async function loadMenuFromServer() {
                 { id: "dessert_brownie", name: "Fudge Brownie", price: 159, rating: 4.5, eta: 15, category: "Desserts", veg: true, img: normalizeImgPath("fudge-brownie.jpeg") },
             ];
         }
-        // render if pages present
         if (document.getElementById("menuGrid")) renderMenu();
         if (document.getElementById("homeCards")) renderHomeCards();
     } catch (e) {
@@ -321,31 +410,20 @@ async function loadMenuFromServer() {
 function renderAddControls(container, id, name, price, img) {
     const c = getCart();
     const qty = c[id]?.qty || 0;
-
     if (qty <= 0) {
         container.innerHTML = `<button type="button" class="add-btn" data-action="add">Add</button>`;
     } else {
-        container.innerHTML = `
-      <div class="qty-wrap">
-        <button type="button" class="qty-btn" data-action="dec">−</button>
-        <span class="qty-count">${qty}</span>
-        <button type="button" class="qty-btn" data-action="inc">+</button>
-      </div>`;
+        container.innerHTML = `<div class="qty-wrap"><button type="button" class="qty-btn" data-action="dec">−</button><span class="qty-count">${qty}</span><button type="button" class="qty-btn" data-action="inc">+</button></div>`;
     }
-
     container.onclick = (e) => {
         const btn = e.target.closest("button");
         if (!btn) return;
         const action = btn.dataset.action;
-
         const cart = getCart();
         cart[id] = cart[id] || { id, name, price: Number(price), img, qty: 0 };
-
         if (action === "add" || action === "inc") cart[id].qty += 1;
         if (action === "dec") cart[id].qty -= 1;
-
         if (cart[id].qty <= 0) delete cart[id];
-
         setCart(cart);
         renderAddControls(container, id, name, price, img);
     };
@@ -370,22 +448,10 @@ function renderMenu(filterText, filterVeg, sort) {
     const favs = JSON.parse(localStorage.getItem("favs") || "[]");
     items.forEach((it) => {
         const imgSrc = normalizeImgPath(it.img);
-        html += `<div class="card" data-id="${it.id}">
-      <img loading="lazy" decoding="async" src="${imgSrc}" class="card-img" alt="${it.name}" onerror="this.onerror=null;this.src='${placeholder}'">
-      <div class="card-body">
-        <div class="flex items-start justify-between gap-3">
-          <div><h4 class="card-title">${it.name}</h4><p class="card-desc">${it.category} · ⭐ ${it.rating} · ${it.eta} mins</p></div>
-          <div><button class="fav-btn" data-id="${it.id}">${favs.indexOf(it.id) !== -1 ? "❤️" : "🤍"}</button></div>
-        </div>
-        <div class="card-bottom"><span class="price">₹${it.price}</span>
-          <div class="add-wrap" data-id="${it.id}" data-name="${it.name}" data-price="${it.price}" data-img="${imgSrc}"></div>
-        </div>
-      </div>
-    </div>`;
+        html += `<div class="card" data-id="${it.id}"><img loading="lazy" decoding="async" src="${imgSrc}" class="card-img" alt="${it.name}" onerror="this.onerror=null;this.src='${placeholder}'"> <div class="card-body"><div class="flex items-start justify-between gap-3"><div><h4 class="card-title">${it.name}</h4><p class="card-desc">${it.category} · ⭐ ${it.rating} · ${it.eta} mins</p></div><div><button class="fav-btn" data-id="${it.id}">${favs.indexOf(it.id) !== -1 ? "❤️" : "🤍"}</button></div></div><div class="card-bottom"><span class="price">₹${it.price}</span><div class="add-wrap" data-id="${it.id}" data-name="${it.name}" data-price="${it.price}" data-img="${imgSrc}"></div></div></div></div>`;
     });
     host.innerHTML = html;
 
-    // attach add controls & fav buttons
     document.querySelectorAll(".add-wrap").forEach((w) => {
         const card = w.closest("[data-id]");
         if (!card) return;
@@ -411,33 +477,16 @@ function renderMenu(filterText, filterVeg, sort) {
     });
 }
 
-
 // --------------------
-// CART RENDER (interactive, uses same container IDs as before)
+// CART RENDER (interactive)
 // --------------------
 (function renderCartInteractiveIIFE() {
     const list = document.getElementById("cartList");
-    if (!list) return; // not a cart page
-
-    // helper: produce html for a single item (keeps your glass classes)
+    if (!list) return;
     function cartItemHtml(it) {
         const safeImg = it.img || (window.PLACEHOLDER_IMG || window.placeholder || "/assets/no-image.jpeg");
-        return `<div class="glass p-4 rounded-2xl flex items-center gap-4 cart-row" data-id="${escapeHtml(it.id)}">
-          <img src="${escapeHtml(safeImg)}" class="w-20 h-16 object-cover rounded-xl" alt="${escapeHtml(it.name)}" onerror="this.onerror=null;this.src='${escapeHtml(window.PLACEHOLDER_IMG || window.placeholder || '/assets/no-image.jpeg')}'">
-          <div class="flex-1">
-            <div class="font-semibold">${escapeHtml(it.name)}</div>
-            <div class="text-sm text-zinc-500">₹${Number(it.price).toFixed(0)} each</div>
-          </div>
-          <div class="qty-wrap">
-            <button type="button" class="qty-btn" data-id="${escapeHtml(it.id)}" data-action="dec">−</button>
-            <span class="qty-count" data-id="${escapeHtml(it.id)}">${escapeHtml(String(it.qty))}</span>
-            <button type="button" class="qty-btn" data-id="${escapeHtml(it.id)}" data-action="inc">+</button>
-          </div>
-          <div class="w-24 text-right font-semibold">₹${(Number(it.price) * Number(it.qty)).toFixed(0)}</div>
-        </div>`;
+        return `<div class="glass p-4 rounded-2xl flex items-center gap-4 cart-row" data-id="${escapeHtml(it.id)}"><img src="${escapeHtml(safeImg)}" class="w-20 h-16 object-cover rounded-xl" alt="${escapeHtml(it.name)}" onerror="this.onerror=null;this.src='${escapeHtml(window.PLACEHOLDER_IMG || window.placeholder || '/assets/no-image.jpeg')}'"><div class="flex-1"><div class="font-semibold">${escapeHtml(it.name)}</div><div class="text-sm text-zinc-500">₹${Number(it.price).toFixed(0)} each</div></div><div class="qty-wrap"><button type="button" class="qty-btn" data-id="${escapeHtml(it.id)}" data-action="dec">−</button><span class="qty-count" data-id="${escapeHtml(it.id)}">${escapeHtml(String(it.qty))}</span><button type="button" class="qty-btn" data-id="${escapeHtml(it.id)}" data-action="inc">+</button></div><div class="w-24 text-right font-semibold">₹${(Number(it.price) * Number(it.qty)).toFixed(0)}</div></div>`;
     }
-
-    // draw function: reads cart and renders UI
     function draw() {
         try {
             const c = getCart();
@@ -449,28 +498,15 @@ function renderMenu(filterText, filterVeg, sort) {
                 updateCartBadge();
                 return;
             }
-
             let html = "";
-            items.forEach((it) => {
-                html += cartItemHtml(it);
-            });
+            items.forEach((it) => { html += cartItemHtml(it); });
             list.innerHTML = html;
-
             const totalEl = document.getElementById("cartTotal");
             if (totalEl) totalEl.textContent = "₹" + items.reduce((s, i) => s + i.price * i.qty, 0);
-
             updateCartBadge();
-        } catch (e) {
-            console.error("[draw cart] error", e);
-        }
+        } catch (e) { console.error("[draw cart] error", e); }
     }
-
-    // Listen for custom repaint events (used elsewhere in your code)
-    window.addEventListener("repaintCart", function () {
-        try { draw(); } catch (e) { console.warn("repaintCart failed", e); }
-    });
-
-    // Delegated click handler for qty + removal
+    window.addEventListener("repaintCart", function () { try { draw(); } catch (e) { console.warn("repaintCart failed", e); } });
     list.addEventListener("click", function (e) {
         const btn = e.target.closest("button.qty-btn");
         if (btn) {
@@ -479,18 +515,13 @@ function renderMenu(filterText, filterVeg, sort) {
             const action = btn.getAttribute("data-action");
             const cart = getCart();
             if (!cart[id]) return;
-            if (action === "inc") {
-                cart[id].qty = Number(cart[id].qty || 0) + 1;
-            } else if (action === "dec") {
-                cart[id].qty = Number(cart[id].qty || 0) - 1;
-            }
+            if (action === "inc") { cart[id].qty = Number(cart[id].qty || 0) + 1; }
+            else if (action === "dec") { cart[id].qty = Number(cart[id].qty || 0) - 1; }
             if (cart[id].qty <= 0) delete cart[id];
             setCart(cart);
             draw();
             return;
         }
-
-        // If removal button exists in future, handle via selector
         const rem = e.target.closest(".remove-btn");
         if (rem) {
             const id = rem.getAttribute("data-id");
@@ -503,16 +534,12 @@ function renderMenu(filterText, filterVeg, sort) {
             return;
         }
     });
-
-    // Initial draw
     draw();
-
-    // expose draw for dev/debug if needed
     window._drawCart = draw;
 })();
 
 // --------------------
-// CHECKOUT (localStorage-based demo)
+// CHECKOUT
 // --------------------
 (function initCheckout() {
     const box = document.getElementById("checkoutItems");
@@ -541,9 +568,7 @@ function renderMenu(filterText, filterVeg, sort) {
             return;
         }
         let html = "";
-        items.forEach((it) => {
-            html += `<div class="flex justify-between"><div>${it.name} x ${it.qty}</div><div>₹${it.price * it.qty}</div></div>`;
-        });
+        items.forEach((it) => { html += `<div class="flex justify-between"><div>${it.name} x ${it.qty}</div><div>₹${it.price * it.qty}</div></div>`; });
         box.innerHTML = html;
         const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
         const delivery = 0;
@@ -567,87 +592,126 @@ function renderMenu(filterText, filterVeg, sort) {
             setTimeout(() => {
                 simulateUpi.disabled = false;
                 simulateUpi.textContent = "Simulate Payment";
-                placeOrder("UPI");
+                // call the server-backed placeOrder with UPI
+                if (typeof window.placeOrder === "function") window.placeOrder("UPI");
             }, 1400);
         });
 
-    const placeBtn = document.getElementById("placeOrder");
-    if (placeBtn)
-        placeBtn.addEventListener("click", () => {
-            const methodNodeList = Array.from(document.getElementsByName("pay"));
-            const checked = methodNodeList.find((r) => r.checked);
-            const method = checked ? checked.value : "CASH";
-            placeOrder(method);
-        });
-
-    window.placeOrder = function placeOrder(method) {
-        const cart = getCart();
-        if (Object.keys(cart).length === 0) {
-            alert("Cart is empty");
-            return;
-        }
-        const items = Object.values(cart);
-        const total = items.reduce((s, i) => s + i.price * i.qty, 0);
-
-        const address = (addressEl && addressEl.value && addressEl.value.trim()) || localStorage.getItem("lastAddress") || "";
-
-        if (!address) {
-            alert("Please enter your delivery address");
-            if (addressEl) addressEl.focus();
-            return;
-        }
-        localStorage.setItem("lastAddress", address);
-
-        const userEmail = getCurrentUserEmail();
-        if (!userEmail) {
-            alert("Please login to place an order.");
-            window.location.href = "auth.html#login";
-            return;
-        }
-
-        const orderId = "ORD" + Date.now().toString().slice(-6);
-        const order = {
-            id: orderId,
-            when: new Date().toISOString(),
-            items,
-            total,
-            method,
-            status: "Ongoing",
-            address,
-        };
-
-        const key = ordersKeyFor(userEmail);
-        const userOrders = JSON.parse(localStorage.getItem(key) || "[]");
-        userOrders.unshift(order);
-        localStorage.setItem(key, JSON.stringify(userOrders));
-        localStorage.removeItem("cart");
-        updateCartBadge();
-        alert("Order placed! ID: " + order.id);
-
-        setTimeout(() => {
-            try {
-                const all = JSON.parse(localStorage.getItem(key) || "[]");
-                const idx = all.findIndex((o) => o.id === orderId);
-                if (idx !== -1) {
-                    all[idx].status = "Delivered";
-                    localStorage.setItem(key, JSON.stringify(all));
-                    localStorage.setItem(key + "_last_update", Date.now().toString());
-                    const host = document.getElementById("ordersList");
-                    if (host && window.renderOrdersWithAddress) {
-                        window.renderOrdersWithAddress();
-                    }
-                }
-            } catch (e) {
-                console.warn("Failed to auto-update order status", e);
+    // Server-backed placeOrder (placed on window so other code can call it)
+    window.placeOrder = async function placeOrder(method) {
+        try {
+            const token = localStorage.getItem("jwt");
+            const email = localStorage.getItem("userEmail");
+            if (!email || !token) {
+                alert('Please login to place an order.');
+                const authPath = window.location.pathname.startsWith('/assets') ? '/assets/auth.html#login' : '/auth.html#login';
+                window.location.href = authPath;
+                return;
             }
-        }, DELIVERY_DELAY_MS);
 
-        window.location.href = "orders.html";
+            let raw = localStorage.getItem('cart') || '{}';
+            let parsed;
+            try { parsed = JSON.parse(raw); } catch (e) { parsed = {}; }
+            let cartArr = Array.isArray(parsed) ? parsed : Object.values(parsed || {});
+            if (!cartArr || cartArr.length === 0) {
+                alert('Your cart is empty.');
+                return;
+            }
+
+            const address = (addressEl && addressEl.value && addressEl.value.trim()) || localStorage.getItem('lastAddress') || '';
+            if (!address) {
+                alert('Please provide delivery address.');
+                if (addressEl) addressEl.focus();
+                return;
+            }
+
+            const subtotal = cartArr.reduce((s, it) => s + (Number(it.price || 0) * Number(it.qty || 0)), 0);
+            const delivery = 0;
+            const total = subtotal + delivery;
+
+            const payload = {
+                userEmail: email,
+                when: new Date().toISOString(),
+                items: cartArr.map(i => ({ id: i.id, name: i.name, price: i.price, qty: i.qty, img: i.img })),
+                total: total,
+                status: "Pending",
+                address: address,
+                method: method || "CASH"
+            };
+
+            const res = await fetch('/api/orders', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + token
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.status === 401) {
+                alert('Session expired. Please login again.');
+                localStorage.removeItem('jwt');
+                localStorage.removeItem('userEmail');
+                localStorage.removeItem('userName');
+                localStorage.removeItem('userRole');
+                const authPath = window.location.pathname.startsWith('/assets') ? '/assets/auth.html#login' : '/auth.html#login';
+                window.location.href = authPath;
+                return;
+            }
+
+            if (!res.ok) {
+                const txt = await res.text().catch(() => null);
+                console.error('placeOrder error response:', res.status, txt);
+                alert('Failed to place order: ' + (txt || ('HTTP ' + res.status)));
+                return;
+            }
+
+            const saved = await res.json().catch(() => null);
+            if (typeof toast === 'function') {
+                toast('Order placed! ID: ' + (saved && (saved.id || saved._id) ? (saved.id || saved._id) : '—'));
+            } else {
+                alert('Order placed!');
+            }
+
+            // clear cart
+            localStorage.removeItem('cart');
+            if (typeof updateCartBadge === 'function') updateCartBadge();
+
+            // redirect to orders page (user order history)
+            setTimeout(() => {
+                window.location.href = window.location.pathname.startsWith('/assets') ? '/assets/orders.html' : '/orders.html';
+            }, 600);
+
+        } catch (err) {
+            console.error('placeOrder exception:', err);
+            alert('Failed to place order: ' + (err && err.message ? err.message : 'unknown error'));
+        }
     };
+
+    // Attach place order button with single assignment to avoid duplicates
+    document.addEventListener('DOMContentLoaded', () => {
+        const placeBtn = document.getElementById('placeOrder');
+        if (placeBtn) {
+            // replace any previous handlers
+            placeBtn.onclick = null;
+            placeBtn.onclick = function () {
+                // Determine selected payment method at click time
+                const methodNodeList = Array.from(document.getElementsByName("pay"));
+                const checked = methodNodeList.find((r) => r.checked);
+                const method = checked ? checked.value : "CASH";
+                if (typeof window.placeOrder === "function") {
+                    window.placeOrder(method);
+                } else {
+                    console.error("placeOrder not defined");
+                }
+            };
+        }
+    });
+
 })();
 
 // --------------------
-// ORDERS RENDER + POLLING
+// ORDERS RENDER (server-preferred; no auto-status mutation)
 // --------------------
 (function renderOrdersWithAddressIIFE() {
     let pollTimer = null;
@@ -662,75 +726,47 @@ function renderMenu(filterText, filterVeg, sort) {
     function startPollingIfNeeded(userEmail) {
         stopPolling();
         pollTimer = setInterval(() => {
-            const key = ordersKeyFor(userEmail);
-            const orders = JSON.parse(localStorage.getItem(key) || "[]");
-            const now = Date.now();
-            let changed = false;
-            let anyOngoing = false;
+            try {
+                // Poll only to refresh UI while there are "Ongoing" orders — DO NOT mutate status here.
+                const key = ordersKeyFor(userEmail);
+                const ordersLocal = JSON.parse(localStorage.getItem(key) || "[]");
+                const anyOngoingLocal = (ordersLocal || []).some(o => o && o.status === "Ongoing");
 
-            const updated = orders.map((o) => {
-                if (o.status === "Ongoing" && o.when) {
-                    const placedAt = new Date(o.when).getTime();
-                    if (now - placedAt >= DELIVERY_DELAY_MS) {
-                        changed = true;
-                        return Object.assign({}, o, { status: "Delivered" });
+                // Also check server if logged in
+                const token = localStorage.getItem("jwt");
+                if (token && userEmail) {
+                    // Try server fetch but ignore errors
+                    apiFetch(`/api/orders/me?email=${encodeURIComponent(userEmail)}`).then(serverOrders => {
+                        if (Array.isArray(serverOrders)) {
+                            // if server returned orders, render using server data
+                            try { renderOrdersFromArray(serverOrders); } catch (e) {}
+                        } else if (anyOngoingLocal) {
+                            try { renderOrdersWithAddress(); } catch (e) {}
+                        }
+                    }).catch(() => {
+                        if (anyOngoingLocal) {
+                            try { renderOrdersWithAddress(); } catch (e) {}
+                        }
+                    });
+                } else {
+                    if (anyOngoingLocal) {
+                        try { renderOrdersWithAddress(); } catch (e) {}
                     } else {
-                        anyOngoing = true;
+                        stopPolling();
                     }
                 }
-                return o;
-            });
-
-            if (changed) {
-                localStorage.setItem(key, JSON.stringify(updated));
+            } catch (e) {
+                console.warn("[orders poll] error", e);
             }
-
-            if (changed || anyOngoing) {
-                try {
-                    renderOrdersWithAddress();
-                } catch (e) {
-                    console.warn("orders re-render failed", e);
-                }
-            }
-
-            if (!anyOngoing) {
-                stopPolling();
-            }
-        }, 1000);
+        }, 2000);
     }
 
-    function renderOrdersWithAddress() {
+    // Render orders given an array (used by both server and local fallback)
+    function renderOrdersFromArray(orders) {
         const host = document.getElementById("ordersList");
         if (!host) return;
 
-        const userEmail = getCurrentUserEmail();
-        if (!userEmail) {
-            host.innerHTML = '<div class="glass p-6 rounded-2xl text-center">Please <a href="/auth.html#login" class="text-primary">login</a> to view your orders.</div>';
-            stopPolling();
-            return;
-        }
-
-        const key = ordersKeyFor(userEmail);
-        let orders = JSON.parse(localStorage.getItem(key) || "[]");
-
-        const now = Date.now();
-        let changed = false;
-        let anyOngoing = false;
-        orders = orders.map((o) => {
-            if (o.status === "Ongoing" && o.when) {
-                const placedAt = new Date(o.when).getTime();
-                if (now - placedAt >= DELIVERY_DELAY_MS) {
-                    changed = true;
-                    return Object.assign({}, o, { status: "Delivered" });
-                } else {
-                    anyOngoing = true;
-                }
-            }
-            return o;
-        });
-        if (changed) localStorage.setItem(key, JSON.stringify(orders));
-
-        if (orders.length === 0) {
+        if (!Array.isArray(orders) || orders.length === 0) {
             host.innerHTML = '<div class="glass p-6 rounded-2xl text-center">No orders yet.</div>';
             stopPolling();
             return;
@@ -739,6 +775,7 @@ function renderMenu(filterText, filterVeg, sort) {
         const svgPlaceholder = encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='80' height='64'><rect fill='#f3f4f6' width='100%' height='100%'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='#9ca3af' font-size='10'>No image</text></svg>`);
         const placeholderDataUrl = `data:image/svg+xml;utf8,${svgPlaceholder}`;
 
+        let anyOngoing = false;
         let html = "";
         orders.forEach((o, idx) => {
             const when = o.when ? new Date(o.when).toLocaleString() : "";
@@ -750,33 +787,33 @@ function renderMenu(filterText, filterVeg, sort) {
                 if (p) thumb = p.img || "";
             }
             if (!thumb) thumb = placeholderDataUrl;
-
             const addressSafe = o.address ? o.address : "—";
+            if (o.status === "Ongoing") anyOngoing = true;
 
             html += `
       <div class="glass p-4 rounded-2xl">
         <div class="flex justify-between items-start">
           <div>
-            <div class="font-semibold">${o.id}</div>
+            <div class="font-semibold">${escapeHtml(o.id)}</div>
             <div class="text-sm text-zinc-500">${when}</div>
-            <div class="text-sm text-zinc-500 mt-1">Address: <span class="font-medium text-zinc-700 dark:text-zinc-200">${addressSafe}</span></div>
+            <div class="text-sm text-zinc-500 mt-1">Address: <span class="font-medium text-zinc-700 dark:text-zinc-200">${escapeHtml(addressSafe)}</span></div>
           </div>
           <div class="text-right">
-            <div class="text-sm text-zinc-500">₹${o.total}</div>
-            <div class="mt-2"><span class="inline-block px-2 py-1 rounded-full text-xs font-semibold" style="background:${ o.status === "Delivered" ? "#00c853" : o.status === "Ongoing" ? "#ffb300" : "#e53935" };color:white">${o.status}</span></div>
+            <div class="text-sm text-zinc-500">₹${escapeHtml(String(o.total || 0))}</div>
+            <div class="mt-2"><span class="inline-block px-2 py-1 rounded-full text-xs font-semibold" style="background:${ o.status === "Delivered" ? "#00c853" : o.status === "Ongoing" ? "#ffb300" : "#e53935" };color:white">${escapeHtml(o.status || "")}</span></div>
           </div>
         </div>
 
         <div class="flex items-center gap-4 mt-3">
           <img src="${thumb}" alt="thumb" class="orders-thumb" onerror="this.onerror=null;this.src='${placeholderDataUrl}'">
           <div class="flex-1">
-            <div class="text-sm text-zinc-700 dark:text-zinc-200">${itemsText}</div>
+            <div class="text-sm text-zinc-700 dark:text-zinc-200">${escapeHtml(itemsText)}</div>
           </div>
         </div>
 
         <div class="mt-4 flex items-center gap-3">
           <button type="button" class="orders-btn reorder" data-idx="${idx}">Reorder</button>
-          <a href="order-details.html?id=${o.id}" class="orders-btn view">View Details</a>
+          <a href="order-details.html?id=${encodeURIComponent(o.id)}" class="orders-btn view">View Details</a>
         </div>
       </div>
       `;
@@ -788,21 +825,14 @@ function renderMenu(filterText, filterVeg, sort) {
             btn.addEventListener("click", (ev) => {
                 ev.preventDefault();
                 const idx = Number(btn.getAttribute("data-idx"));
-                const orders = JSON.parse(localStorage.getItem(key) || "[]");
                 const order = orders[idx];
                 if (!order) return;
-                const cart = JSON.parse(localStorage.getItem("cart") || "{}");
+                const cartObj = JSON.parse(localStorage.getItem("cart") || "{}");
                 (order.items || []).forEach((it) => {
-                    cart[it.id] = cart[it.id] || {
-                        id: it.id,
-                        name: it.name,
-                        price: it.price,
-                        img: it.img,
-                        qty: 0,
-                    };
-                    cart[it.id].qty += it.qty;
+                    cartObj[it.id] = cartObj[it.id] || { id: it.id, name: it.name, price: it.price, img: it.img, qty: 0 };
+                    cartObj[it.id].qty += it.qty;
                 });
-                localStorage.setItem("cart", JSON.stringify(cart));
+                localStorage.setItem("cart", JSON.stringify(cartObj));
                 if (window.updateCartBadge) window.updateCartBadge();
                 const t = document.createElement("div");
                 t.textContent = "Added items to cart ✅";
@@ -815,10 +845,7 @@ function renderMenu(filterText, filterVeg, sort) {
                 t.style.borderRadius = "8px";
                 t.style.zIndex = "9999";
                 document.body.appendChild(t);
-                setTimeout(() => {
-                    t.style.opacity = "0";
-                    setTimeout(() => t.remove(), 300);
-                }, 1300);
+                setTimeout(() => { t.style.opacity = "0"; setTimeout(() => t.remove(), 300); }, 1300);
             });
         });
 
@@ -826,13 +853,48 @@ function renderMenu(filterText, filterVeg, sort) {
         else stopPolling();
     }
 
+    // main entry - prefer server when logged in
+    function renderOrdersWithAddress() {
+        const host = document.getElementById("ordersList");
+        if (!host) return;
+
+        const userEmail = getCurrentUserEmail();
+        if (!userEmail) {
+            host.innerHTML = '<div class="glass p-6 rounded-2xl text-center">Please <a href="/auth.html#login" class="text-primary">login</a> to view your orders.</div>';
+            stopPolling();
+            return;
+        }
+
+        const token = localStorage.getItem("jwt");
+        if (token) {
+            // try server first
+            apiFetch(`/api/orders/me?email=${encodeURIComponent(userEmail)}`).then(serverOrders => {
+                if (Array.isArray(serverOrders)) {
+                    renderOrdersFromArray(serverOrders);
+                } else {
+                    // fallback to localStorage if server didn't return array
+                    const key = ordersKeyFor(userEmail);
+                    const ordersLocal = JSON.parse(localStorage.getItem(key) || "[]");
+                    renderOrdersFromArray(ordersLocal || []);
+                }
+            }).catch((e) => {
+                console.warn("Failed to fetch orders from server, falling back to localStorage", e);
+                const key = ordersKeyFor(userEmail);
+                const ordersLocal = JSON.parse(localStorage.getItem(key) || "[]");
+                renderOrdersFromArray(ordersLocal || []);
+            });
+        } else {
+            // no JWT — local-only
+            const key = ordersKeyFor(userEmail);
+            const ordersLocal = JSON.parse(localStorage.getItem(key) || "[]");
+            renderOrdersFromArray(ordersLocal || []);
+        }
+    }
+
     window.renderOrdersWithAddress = renderOrdersWithAddress;
 
-    try {
-        renderOrdersWithAddress();
-    } catch (e) {
-        console.warn(e);
-    }
+    try { renderOrdersWithAddress(); } catch (e) { console.warn(e); }
+
 })();
 
 // --------------------
@@ -852,20 +914,13 @@ window.addEventListener("pageshow", (event) => {
             const name = w.getAttribute("data-name") || w.dataset.name;
             const price = w.getAttribute("data-price") || w.dataset.price;
             const img = w.getAttribute("data-img") || w.dataset.img;
-            try {
-                renderAddControls(w, id, name, price, img);
-            } catch (e) {}
+            try { renderAddControls(w, id, name, price, img); } catch (e) {}
         });
     }
 
-    if (document.getElementById("cartList")) {
-        window.dispatchEvent(new Event("repaintCart"));
-    }
-
+    if (document.getElementById("cartList")) { window.dispatchEvent(new Event("repaintCart")); }
     if (document.getElementById("ordersList") && window.renderOrdersWithAddress) {
-        try {
-            window.renderOrdersWithAddress();
-        } catch (e) {}
+        try { window.renderOrdersWithAddress(); } catch (e) {}
     }
 });
 
@@ -878,40 +933,25 @@ window.addEventListener("storage", (ev) => {
         document.querySelectorAll(".add-wrap").forEach((w) => {
             const card = w.closest("[data-id]");
             if (!card) return;
-            try {
-                renderAddControls(
-                    w,
-                    card.getAttribute("data-id"),
-                    w.getAttribute("data-name"),
-                    w.getAttribute("data-price"),
-                    w.getAttribute("data-img")
-                );
-            } catch (e) {}
+            try { renderAddControls(w, card.getAttribute("data-id"), w.getAttribute("data-name"), w.getAttribute("data-price"), w.getAttribute("data-img")); } catch (e) {}
         });
         if (document.getElementById("ordersList") && window.renderOrdersWithAddress) {
-            try {
-                window.renderOrdersWithAddress();
-            } catch (e) {}
+            try { window.renderOrdersWithAddress(); } catch (e) {}
         }
     }
 });
 
-// Robust renderHomeCards() — paste above initControls()
-// ===== Compatibility shim: provide renderHomeCards if missing =====
-// This ensures old callers won't throw and both index.html and menu.html render products.
-// It reuses normalizeProduct + renderMenuCards (if available) or renders a simple home-style card list.
-
+// --------------------
+// Render home cards shim & other helpers (kept unchanged except minimal safety)
+// --------------------
 (function installRenderHomeCardsShim() {
-    // If a real renderHomeCards already exists, do nothing.
     if (typeof window.renderHomeCards === "function" || typeof renderHomeCards === "function") {
-        // ensure global alias exists
         if (typeof window.renderHomeCards !== "function" && typeof renderHomeCards === "function") {
             window.renderHomeCards = renderHomeCards;
         }
         return;
     }
 
-    // Helper to generate simple home-card HTML (keeps behavior consistent with your menu cards)
     function buildHomeCardsHtml(products, placeholderImg) {
         placeholderImg = placeholderImg || (window.placeholder || "/assets/no-image.jpeg");
         const normalizeImg = (p) => (typeof window.normalizeImgPath === "function" ? window.normalizeImgPath(p) : (p || placeholderImg));
@@ -933,59 +973,38 @@ window.addEventListener("storage", (ev) => {
         }).join("");
     }
 
-    // small HTML-escape helper used above (safe to include even if already defined)
     function escapeHtml(str) {
         if (typeof str !== "string") return str ?? "";
         return str.replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
 
-    // The shim function that will be exposed globally
     function shimRenderHomeCards() {
         const host = document.getElementById("homeCards");
-        if (!host) {
-            // nothing to do on pages without the section
-            return;
-        }
-
-        // prefer any global window.PRODUCTS (already normalized)
-        let products = Array.isArray(window.PRODUCTS) && window.PRODUCTS.length > 0 ? window.PRODUCTS
-            : (Array.isArray(window._rawProducts) ? window._rawProducts.map(normalizeProduct) : []);
-
-        // if no PRODUCTS yet, try to fetch quickly from API (non-blocking)
+        if (!host) return;
+        let products = Array.isArray(window.PRODUCTS) && window.PRODUCTS.length > 0 ? window.PRODUCTS : [];
         if (!products || products.length === 0) {
-            // fire-and-forget fetch (we still render fallback immediately if nothing)
-            fetch("/api/menu").then(r => r.ok ? r.json() : Promise.reject(r.status))
-                .then(data => {
-                    const normalized = Array.isArray(data) ? data.map(normalizeProduct) : [];
-                    window.PRODUCTS = normalized;
-                    host.innerHTML = buildHomeCardsHtml(normalized, window.placeholder);
-                    // attach add/qty controls if available
-                    attachAddControlsToHost(host);
-                }).catch(() => {
-                // ignore fetch failure here; we'll render fallback below
-            });
+            fetch("/api/menu").then(r => r.ok ? r.json() : Promise.reject(r.status)).then(data => {
+                const normalized = Array.isArray(data) ? data.map(normalizeProduct) : [];
+                window.PRODUCTS = normalized;
+                host.innerHTML = buildHomeCardsHtml(normalized, window.placeholder);
+                attachAddControlsToHost(host);
+            }).catch(() => {});
         }
-
-        // If products already available, render them
         if (products && products.length > 0) {
             host.innerHTML = buildHomeCardsHtml(products, window.placeholder);
             attachAddControlsToHost(host);
             return;
         }
-
-        // Last resort: render fallback demo items (keeps UI usable)
         const fallbacks = [
             { id: "fallback_p1", name: "Margherita Pizza", price: 299, rating: 4.5, eta: 30, category: "Pizza", veg: true, img: "static/assets/margherita-pizza.jpeg" },
             { id: "fallback_p2", name: "cheese Burger", price: 149, rating: 4.2, eta: 20, category: "Burger", veg: true, img: "static/assets/classic-burger.jpeg" },
             { id: "fallback_p3", name: "fudge brownie", price: 349, rating: 4.7, eta: 40, category: "Desert", veg: true, img: "static/assets/fudge-brownie.jpeg" },
-            { id: "fallback_p4", name: "Creamy Alfredo", price: 259, rating: 4.3, eta: 25, category: "Pasta", veg: true, img: "static/assets/creamy-alfredo.jpeg" },
-
+            { id: "fallback_p4", name: "Creamy Alfredo", price: 259, rating: 4.3, eta: 25, category: "Pasta", veg: true, img: "static/assets/creamy-alfredo.jpeg" }
         ];
         host.innerHTML = buildHomeCardsHtml(fallbacks, window.placeholder);
         attachAddControlsToHost(host);
     }
 
-    // small helper to attach add/qty controls if renderAddControls exists
     function attachAddControlsToHost(host) {
         try {
             host.querySelectorAll(".add-wrap").forEach((w) => {
@@ -1002,17 +1021,11 @@ window.addEventListener("storage", (ev) => {
         }
     }
 
-    // Expose shim as global
     window.renderHomeCards = shimRenderHomeCards;
 })();
 
+const placeholder = (typeof normalizeImgPath === "function") ? normalizeImgPath("no-image.jpeg") : "/assets/no-image.jpeg";
 
-// safe placeholder for broken images
-const placeholder = (typeof normalizeImgPath === "function")
-    ? normalizeImgPath("no-image.jpeg")
-    : "/assets/no-image.jpeg";
-
-// Normalize a server product into the client-friendly shape
 function normalizeProduct(item) {
     return {
         id: item.id ?? item._id ?? item.uuid ?? `p_${Math.random().toString(36).slice(2,9)}`,
@@ -1022,21 +1035,16 @@ function normalizeProduct(item) {
         eta: Number(item.eta ?? item.prepTime ?? 30),
         category: item.category ?? item.type ?? "Food",
         veg: (typeof item.veg === "boolean") ? item.veg : Boolean(item.isVegetarian),
-        img: item.img
-            ? (typeof normalizeImgPath === "function" ? normalizeImgPath(item.img) : item.img)
-            : placeholder
+        img: item.img ? (typeof normalizeImgPath === "function" ? normalizeImgPath(item.img) : item.img) : placeholder
     };
 }
 
-// Render cards into #menuGrid (simple layout similar to home cards)
 function renderMenuCards(products) {
     const host = document.getElementById("menuGrid");
     if (!host) {
         console.warn("renderMenuCards: #menuGrid not found on this page.");
         return;
     }
-
-
     const cardsHtml = (products || []).map(it => {
         const imgSrc = it.img || placeholder;
         return `
@@ -1054,10 +1062,7 @@ function renderMenuCards(products) {
       </div>
     `;
     }).join("");
-
     host.innerHTML = cardsHtml;
-
-    // attach add/qty controls (reuse your existing helper)
     host.querySelectorAll(".add-wrap").forEach((w) => {
         const card = w.closest("[data-id]");
         if (!card) return;
@@ -1065,53 +1070,36 @@ function renderMenuCards(products) {
         const name = w.getAttribute("data-name") || w.dataset.name;
         const price = w.getAttribute("data-price") || w.dataset.price;
         const img = w.getAttribute("data-img") || w.dataset.img;
-        try {
-            if (typeof renderAddControls === "function") {
-                renderAddControls(w, id, name, price, img);
-            }
-        } catch (e) {
-            console.warn("renderAddControls missing or failed for", id, e);
-        }
+        try { if (typeof renderAddControls === "function") renderAddControls(w, id, name, price, img); } catch (e) { console.warn("renderAddControls missing or failed for", id, e); }
     });
 }
 
-
-
-// simple HTML-escape helper for safety when injecting names/categories
 function escapeHtml(str) {
     if (typeof str !== "string") return str ?? "";
     return str.replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
 }
 
-// Load products from server (or fallback to window.PRODUCTS)
+// load menu from server
 async function loadAndRenderMenu() {
     try {
-        // If PRODUCTS already exists and looks valid use it
         if (Array.isArray(window.PRODUCTS) && window.PRODUCTS.length > 0) {
-            console.log("loadAndRenderMenu: using existing window.PRODUCTS");
             const normalized = window.PRODUCTS.map(normalizeProduct);
             renderMenuCards(normalized);
             return;
         }
-
-        // Try to fetch from API
         const res = await fetch("/api/menu", { method: "GET", headers: { "Accept": "application/json" } });
         if (!res.ok) {
             console.warn("loadAndRenderMenu: /api/menu returned", res.status);
-            // fallback to empty or any existing PRODUCTS (render fallback list if you have one)
             renderMenuCards([]);
             return;
         }
-
         const data = await res.json();
         if (!Array.isArray(data)) {
             console.warn("loadAndRenderMenu: unexpected payload", data);
             renderMenuCards([]);
             return;
         }
-
         const normalized = data.map(normalizeProduct);
-        // expose globally for other pages or debugging
         window.PRODUCTS = normalized;
         renderMenuCards(normalized);
         console.log("loadAndRenderMenu: rendered", normalized.length, "items");
@@ -1121,7 +1109,6 @@ async function loadAndRenderMenu() {
     }
 }
 
-// Auto-run on pages with #menuGrid
 (function initMenuPage() {
     try {
         if (document.readyState === "loading") {
@@ -1129,38 +1116,25 @@ async function loadAndRenderMenu() {
         } else {
             loadAndRenderMenu();
         }
-    } catch (e) {
-        console.error("initMenuPage:", e);
-    }
+    } catch (e) { console.error("initMenuPage:", e); }
 })();
-
-
 
 // --------------------
 // Initialize controls + load menu from server
 // --------------------
 (function initControls() {
-    // wire search / sort / filters (if present)
     const menuSearch = document.getElementById("menuSearch");
     const sortSelect = document.getElementById("sortSelect");
     const filterVeg = document.getElementById("filterVeg");
     let vegState = "all";
-    if (menuSearch)
-        menuSearch.addEventListener("input", () =>
-            renderMenu(menuSearch.value, vegState, sortSelect ? sortSelect.value : "")
-        );
-    if (sortSelect)
-        sortSelect.addEventListener("change", () =>
-            renderMenu(menuSearch ? menuSearch.value : "", vegState, sortSelect.value)
-        );
-    if (filterVeg)
-        filterVeg.addEventListener("click", () => {
-            vegState = vegState === "all" ? "veg" : vegState === "veg" ? "nonveg" : "all";
-            filterVeg.textContent = vegState === "all" ? "All" : vegState === "veg" ? "Veg" : "Non-Veg";
-            renderMenu(menuSearch ? menuSearch.value : "", vegState, sortSelect ? sortSelect.value : "");
-        });
+    if (menuSearch) menuSearch.addEventListener("input", () => renderMenu(menuSearch.value, vegState, sortSelect ? sortSelect.value : ""));
+    if (sortSelect) sortSelect.addEventListener("change", () => renderMenu(menuSearch ? menuSearch.value : "", vegState, sortSelect.value));
+    if (filterVeg) filterVeg.addEventListener("click", () => {
+        vegState = vegState === "all" ? "veg" : vegState === "veg" ? "nonveg" : "all";
+        filterVeg.textContent = vegState === "all" ? "All" : vegState === "veg" ? "Veg" : "Non-Veg";
+        renderMenu(menuSearch ? menuSearch.value : "", vegState, sortSelect ? sortSelect.value : "");
+    });
 
-    // other simple wiring
     const checkoutBtn = document.getElementById("checkoutBtn");
     if (checkoutBtn) {
         checkoutBtn.addEventListener("click", () => {
@@ -1173,43 +1147,112 @@ async function loadAndRenderMenu() {
         });
     }
 
-    // DOM ready bootstrap
     document.addEventListener('DOMContentLoaded', async () => {
         try {
             console.log("[script] DOMContentLoaded - initializing menu");
-            // ensure PRODUCTS is loaded (will use server or fallback inside loadMenuFromServer)
             if (typeof loadMenuFromServer === 'function') {
                 await loadMenuFromServer();
                 console.log("[script] loadMenuFromServer completed, PRODUCTS length:", PRODUCTS.length);
-            } else {
-                console.warn("[script] loadMenuFromServer not defined");
-            }
+            } else { console.warn("[script] loadMenuFromServer not defined"); }
 
-            // Render home cards if present
             if (typeof renderHomeCards === 'function' && document.getElementById('homeCards')) {
-                try {
-                    renderHomeCards();
-                    console.log("[script] renderHomeCards called");
-                } catch (e) {
-                    console.error("[script] renderHomeCards failed:", e);
-                }
+                try { renderHomeCards(); console.log("[script] renderHomeCards called"); } catch (e) { console.error("[script] renderHomeCards failed:", e); }
             }
 
-            // ensure menu page is rendered if menuGrid exists
             if (typeof renderMenu === 'function' && document.getElementById('menuGrid')) {
-                try {
-                    renderMenu();
-                    console.log("[script] renderMenu called");
-                } catch (e) {
-                    console.error("[script] renderMenu failed:", e);
-                }
+                try { renderMenu(); console.log("[script] renderMenu called"); } catch (e) { console.error("[script] renderMenu failed:", e); }
             }
-
-
         } catch (err) {
             console.error("[script] init error:", err);
         }
     });
 
+    /* ---- SIGNUP (MODIFIED) ---- */
+    signupForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        clearMessage();
+
+        const name = signupName.value.trim();
+        const email = signupEmail.value.trim();
+        const password = signupPassword.value;
+
+        try {
+            const res = await fetch("/api/auth/signup", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name, email, password })
+            });
+
+            const data = await res.json().catch(() => ({}));
+
+            if (res.ok) {
+                pendingEmail = email;
+
+                signupForm.classList.add("hidden");
+                otpForm.classList.remove("hidden");
+
+                showMessage("OTP sent to your email. Please verify.");
+            } else {
+                showMessage(data.message || "Signup failed", "error");
+            }
+        } catch (err) {
+            showMessage("Server error", "error");
+        }
+    });
+
+
+    /* ===== VERIFY OTP ===== */
+    otpForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        clearMessage();
+
+        const otp = otpInput.value.trim();
+        if (!otp || otp.length !== 6) {
+            showMessage("Enter valid 6-digit OTP", "error");
+            return;
+        }
+
+        try {
+            const res = await fetch("/api/auth/verify-otp", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email: pendingEmail, otp })
+            });
+
+            const data = await res.json().catch(() => ({}));
+
+            if (res.ok) {
+                showMessage("Email verified! Please login.");
+
+                otpForm.classList.add("hidden");
+                loginForm.classList.remove("hidden");
+                loginTab.classList.add("tab-active");
+                signupTab.classList.remove("tab-active");
+
+                document.getElementById("loginEmail").value = pendingEmail;
+            } else {
+                showMessage(data.message || "Invalid OTP", "error");
+            }
+        } catch (err) {
+            console.error(err);
+            showMessage("Server error. Try again.", "error");
+        }
+    });
+
+    /* ===== RESEND OTP ===== */
+    resendBtn.addEventListener("click", async () => {
+        if (!pendingEmail) return;
+
+        try {
+            await fetch("/api/auth/resend-otp", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email: pendingEmail })
+            });
+            showMessage("OTP resent to your email");
+        } catch {
+            showMessage("Failed to resend OTP", "error");
+        }
+    });
+
 })();
-c
