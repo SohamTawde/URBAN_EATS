@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Feedback | JAVADINE</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/style.css" />
+
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: { extend: { colors: { primary: "#e11d48", accent: "#facc15" } } }
+        };
+    </script>
+    <style>
+        .star { cursor: pointer; font-size: 1.6rem; }
+        .star.inactive { color: #cbd5e1; } /* zinc-300 */
+        .star.active { color: #f59e0b; }   /* amber-500 */
+        .glass { background: rgba(255,255,255,0.6); backdrop-filter: blur(6px) }
+    </style>
+</head>
+
+<body class="bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 font-[Poppins]">
+
+<header class="backdrop-blur bg-white/70 dark:bg-zinc-900/60 shadow sticky top-0 z-50">
+    <nav class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+        <a href="index.html" class="flex items-center gap-3">
+            <img src="/assets/javadine-logo.png"
+                 class="h-9 w-auto scale-[4] -my-3"
+                 style="transform-origin: left; max-height: none; transform: scale(4) translate(-10px, 0.1px);"
+                 alt="JAVADINE logo" />
+        </a>
+        <div class="flex items-center gap-3">
+            <a href="orders.html" class="text-sm px-3 py-2 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800">My Orders</a>
+            <a href="cart.html" class="text-sm px-3 py-2 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800">Cart</a>
+        </div>
+    </nav>
+</header>
+
+<main class="max-w-4xl mx-auto px-4 py-10">
+    <h1 class="text-3xl font-bold mb-4">Share Your Feedback</h1>
+    <p class="text-sm text-zinc-500 mb-6">We’d love to hear about your experience. Your feedback helps us improve JAVADINE.</p>
+
+    <div id="toast-root" class="fixed right-4 bottom-6 z-50"></div>
+
+    <section class="glass p-6 rounded-2xl">
+        <form id="feedbackForm" class="space-y-4">
+            <input type="hidden" id="orderId" />
+
+            <div>
+                <label class="block text-sm font-medium mb-1">Order ID</label>
+                <input id="orderIdDisplay" class="input w-full bg-white/80 dark:bg-zinc-800/70" readonly />
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium mb-1">Rating</label>
+                <div id="ratingStars" class="flex gap-1" aria-label="Rating (1-5)"></div>
+                <input type="hidden" id="ratingValue" value="5" />
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium mb-1">Title</label>
+                <input id="fbTitle" type="text" class="input w-full" maxlength="80" placeholder="e.g. Great service!" />
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium mb-1">Message</label>
+                <textarea id="fbMessage" rows="5" class="input w-full" placeholder="Write your feedback here..."></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Contact email (optional)</label>
+                    <input id="fbEmail" type="email" class="input w-full" placeholder="you@example.com" />
+                </div>
+                <div class="flex items-center gap-3">
+                    <input id="fbAnonymous" type="checkbox" />
+                    <label for="fbAnonymous" class="text-sm">Post anonymously</label>
+                </div>
+            </div>
+
+            <div class="flex gap-3">
+                <button id="submitFb" type="submit" class="bg-primary text-white rounded-xl px-5 py-2">Submit Feedback</button>
+                <button id="resetFb" type="button" class="border rounded-xl px-5 py-2">Reset</button>
+            </div>
+
+            <div id="formError" class="text-sm text-red-500 hidden"></div>
+        </form>
+    </section>
+</main>
+
+<footer class="mt-16 bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300">
+    <div class="max-w-6xl mx-auto px-4 py-10">
+        <div class="text-sm text-center">© 2025 JAVADINE. All rights reserved.</div>
+    </div>
+</footer>
+
+<script>
+    (function () {
+        const q = new URLSearchParams(window.location.search);
+        const orderIdParam = q.get('orderId') || '';
+        const orderIdEl = document.getElementById('orderId');
+        const orderIdDisplay = document.getElementById('orderIdDisplay');
+        const ratingValueEl = document.getElementById('ratingValue');
+        const ratingStarsEl = document.getElementById('ratingStars');
+        const form = document.getElementById('feedbackForm');
+        const formError = document.getElementById('formError');
+
+        function toast(msg, timeout = 1800) {
+            const root = document.getElementById('toast-root');
+            const el = document.createElement('div');
+            el.className = 'p-3 rounded shadow text-sm bg-zinc-900 text-white';
+            el.textContent = msg;
+            root.appendChild(el);
+            setTimeout(()=> { el.style.opacity = '0'; setTimeout(()=> el.remove(), 220); }, timeout);
+        }
+
+        function getJwt() { return localStorage.getItem('jwt'); }
+        function getUserEmail() { return localStorage.getItem('userEmail') || ''; }
+
+        function renderStars(initial = 5) {
+            ratingStarsEl.innerHTML = '';
+            for (let i = 1; i <= 5; i++) {
+                const span = document.createElement('span');
+                span.className = 'star ' + (i <= initial ? 'active' : 'inactive');
+                span.dataset.value = i;
+                span.innerHTML = '★';
+                span.onclick = () => {
+                    ratingValueEl.value = i;
+                    updateStars(i);
+                };
+                ratingStarsEl.appendChild(span);
+            }
+        }
+
+        function updateStars(n) {
+            Array.from(ratingStarsEl.children).forEach((s, i) => {
+                s.classList.toggle('active', i < n);
+                s.classList.toggle('inactive', i >= n);
+            });
+        }
+
+        async function submitFeedback(ev) {
+            ev.preventDefault();
+            formError.classList.add('hidden');
+
+            const orderIdVal = (orderIdEl.value || '').trim();
+            const rating = Number(ratingValueEl.value || 5);
+            const title = (document.getElementById('fbTitle').value || '').trim();
+            const message = (document.getElementById('fbMessage').value || '').trim();
+            const email = (document.getElementById('fbEmail').value || '').trim();
+            const anonymous = !!document.getElementById('fbAnonymous').checked;
+
+            if (!orderIdVal) {
+                formError.textContent = 'Order ID is required.';
+                formError.classList.remove('hidden');
+                return;
+            }
+            if (!message) {
+                formError.textContent = 'Please enter your feedback message.';
+                formError.classList.remove('hidden');
+                return;
+            }
+
+            const payload = { orderId: orderIdVal, rating, title, message, email: anonymous ? '' : (email || getUserEmail()), anonymous };
+            try {
+                const headers = { 'Content-Type': 'application/json' };
+                const jwt = getJwt();
+                if (jwt) headers['Authorization'] = 'Bearer ' + jwt;
+
+                const res = await fetch('/api/feedback', {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error(await res.text());
+                toast('Feedback submitted!');
+
+                form.reset();
+                renderStars(5);
+            } catch (err) {
+                formError.textContent = 'Failed to submit: ' + (err.message || 'Server error');
+                formError.classList.remove('hidden');
+            }
+        }
+
+        document.getElementById('resetFb').onclick = () => {
+            form.reset();
+            renderStars(5);
+            formError.classList.add('hidden');
+        };
+
+        function init() {
+            orderIdEl.value = orderIdParam;
+            orderIdDisplay.value = orderIdParam;
+            renderStars(5);
+            const userEmail = getUserEmail();
+            if (userEmail) document.getElementById('fbEmail').value = userEmail;
+            form.addEventListener('submit', submitFeedback);
+        }
+
+        init();
+    })();
+</script>
+
+</body>
+</html>

@@ -69,15 +69,21 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // allow HTML pages
                         .requestMatchers(
-                                "/", "/index.html", "/auth.html", "/cart.html", "/menu.html", "/checkout.html",
-                                "/order-details.html", "/contact.html", "/orders.html", "/owner.html"
+                                "/","/favicon.ico","/javadine-logo.png" ,"/feedback.html","/forgot-password.html", "/index.html", "/auth.html", "/cart.html", "/menu.html", "/checkout.html",
+                                "/order-details.html", "/contact.html", "/orders.html", "/owner.html" ,"/owner-menu.html","/owner-orders.html", "/owner-feedback.html","/my-bookings.html"
                         ).permitAll()
+
+                        .requestMatchers("/reset-password").permitAll()
+                        .requestMatchers("/owner.js").permitAll()
+                        .requestMatchers("/api/orders/all").permitAll()
+
+
 
                         // public auth endpoints
                         .requestMatchers("/api/auth/**").permitAll()
 
                         // allow public GETs for menu API
-                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/menu", "/api/menu/**").permitAll()
+                        .requestMatchers("/api/menu/**").authenticated()
 
                         // everything else requires auth
                         .anyRequest().authenticated()

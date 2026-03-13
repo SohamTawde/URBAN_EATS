@@ -38,9 +38,8 @@ body {
 .logo {
     width: 36px;
     height: auto;
-<img src="/assets/javadine-logo.svg" alt="JAVADINE logo" class="logo" />
-
-background-size: contain;
+    background-image: url("/assets/javadine-logo.svg");
+    background-size: contain;
     background-repeat: no-repeat;
 }
 
@@ -170,6 +169,66 @@ background-size: contain;
 }
 .animate-fadeUp {
     animation: fadeUp 0.6s ease both;
+}
+.table-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* TABLE SHAPES */
+.table-shape {
+    background: #e5e7eb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    color: #111827;
+}
+
+.round {
+    width: 70px;
+    height: 70px;
+    border-radius: 9999px;
+}
+
+.rect {
+    width: 110px;
+    height: 55px;
+    border-radius: 12px;
+}
+
+.oval {
+    width: 120px;
+    height: 60px;
+    border-radius: 9999px;
+}
+
+/* SEATS */
+.seat {
+    width: 22px;
+    height: 26px;
+    background: #9ca3af;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+/* SELECTED SEAT */
+.seat.booked {
+    background-color: #dc2626; /* red */
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.seat.selected {
+    background-color: #22c55e; /* green */
 }
 
 /* Orders thumbnails */
