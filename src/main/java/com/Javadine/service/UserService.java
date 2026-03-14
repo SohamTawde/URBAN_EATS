@@ -27,7 +27,8 @@ public class UserService {
             throw new RuntimeException("Email already exists");
         }
         user.setPassword(passwordEncoder.encode(user.getPassword()));
-        user.setRole(user.getRole() == null ? "USER" : user.getRole());
+        // Force role to USER — never trust client-supplied role
+        user.setRole("USER");
         return userRepo.save(user);
     }
     public void updatePassword(String userId, String rawNewPassword) {

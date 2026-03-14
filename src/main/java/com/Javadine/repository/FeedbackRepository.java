@@ -10,4 +10,5 @@ import java.util.List;
 public interface FeedbackRepository extends MongoRepository<Feedback, String> {
     List<Feedback> findAllByOrderByWhenDesc();
     List<Feedback> findByUserEmailOrderByWhenDesc(String email);
+    boolean existsByOrderId(String orderId);
 }

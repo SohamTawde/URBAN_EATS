@@ -1,4 +1,3 @@
-
 package com.Javadine.config;
 
 import com.Javadine.model.Food;
@@ -23,8 +22,7 @@ public class DataLoader implements CommandLineRunner {
                     create("Margherita Pizza", "Pizza", 299, 4.7, 30, true, "/assets/margherita-pizza.jpeg"),
                     create("Classic Burger", "Burgers", 199, 4.5, 20, false, "/assets/classic-burger.jpeg"),
                     create("Creamy Alfredo", "Pasta", 249, 4.3, 25, true, "/assets/creamy-alfredo.jpeg"),
-                    create("Fudge Brownie", "Desserts", 159, 4.5, 15, true, "/assets/fudge-brownie.jpeg")
-            );
+                    create("Fudge Brownie", "Desserts", 159, 4.5, 15, true, "/assets/fudge-brownie.jpeg"));
             repo.saveAll(initial);
             System.out.println("Seeded foods: " + initial.size());
         }

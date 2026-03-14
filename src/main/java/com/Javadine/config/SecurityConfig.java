@@ -30,7 +30,8 @@ public class SecurityConfig {
     }
 
     /**
-     * Ignore static resources so Spring Security filter chain (and your JwtAuthFilter)
+     * Ignore static resources so Spring Security filter chain (and your
+     * JwtAuthFilter)
      * won't run for JS/CSS/images/etc.
      */
     @Bean
@@ -39,7 +40,8 @@ public class SecurityConfig {
             // Ignore Spring Boot's common static locations first (internally expanded)
             web.ignoring().requestMatchers(PathRequest.toStaticResources().atCommonLocations());
 
-            // Also ignore other patterns via AntPathRequestMatcher instances (avoids type-mix compile errors)
+            // Also ignore other patterns via AntPathRequestMatcher instances (avoids
+            // type-mix compile errors)
             web.ignoring().requestMatchers(
                     new AntPathRequestMatcher("/assets/**"),
                     new AntPathRequestMatcher("/img/**"),
@@ -51,8 +53,7 @@ public class SecurityConfig {
                     new AntPathRequestMatcher("/**/*.jpg"),
                     new AntPathRequestMatcher("/**/*.jpeg"),
                     new AntPathRequestMatcher("/**/*.svg"),
-                    new AntPathRequestMatcher("/favicon.ico")
-            );
+                    new AntPathRequestMatcher("/favicon.ico"));
         };
     }
 
@@ -67,27 +68,32 @@ public class SecurityConfig {
 
                 // authorization rules for non-ignored requests
                 .authorizeHttpRequests(auth -> auth
-                        // allow HTML pages
+                        // allow public HTML pages
                         .requestMatchers(
-                                "/","/favicon.ico","/javadine-logo.png" ,"/feedback.html","/forgot-password.html", "/index.html", "/auth.html", "/cart.html", "/menu.html", "/checkout.html",
-                                "/order-details.html", "/contact.html", "/orders.html", "/owner.html" ,"/owner-menu.html","/owner-orders.html", "/owner-feedback.html","/my-bookings.html"
-                        ).permitAll()
+                                "/", "/favicon.ico", "/javadine-logo.png", "/feedback.html", "/forgot-password.html",
+                                "/index.html", "/auth.html", "/cart.html", "/menu.html", "/checkout.html",
+                                "/order-details.html", "/contact.html", "/orders.html", "/my-bookings.html",
+                                "/careers.html", "/landing.html", "/about.html")
+                        .permitAll()
 
                         .requestMatchers("/reset-password").permitAll()
-                        .requestMatchers("/owner.js").permitAll()
-                        .requestMatchers("/api/orders/all").permitAll()
-
-
+                        
+                        // Protect owner pages and scripts
+                        .requestMatchers("/owner.html", "/owner-menu.html", "/owner-orders.html", "/owner-feedback.html").hasRole("OWNER")
+                        .requestMatchers("/owner.js").hasRole("OWNER")
 
                         // public auth endpoints
                         .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/api/chat/**").permitAll()
+                        .requestMatchers("/api/jobs").permitAll()
+                        .requestMatchers("/api/jobs/apply").permitAll()
 
                         // allow public GETs for menu API
-                        .requestMatchers("/api/menu/**").authenticated()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/menu/**").permitAll()
+                        .requestMatchers("/api/seat-bookings/**").authenticated()
 
                         // everything else requires auth
-                        .anyRequest().authenticated()
-                );
+                        .anyRequest().authenticated());
 
         // add jwt filter; it will NOT be invoked for requests matched by web.ignoring()
         http.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);

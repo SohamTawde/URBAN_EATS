@@ -8,6 +8,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.security.Principal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -62,7 +63,7 @@ public class OrderController {
             Order saved = service.createOrder(order);
             return ResponseEntity.ok(saved);
         } catch (Exception ex) {
-            return ResponseEntity.status(500).body(Map.of("error", "Failed to place order", "detail", ex.getMessage()));
+            return ResponseEntity.status(500).body(Map.of("error", "Failed to place order"));
         }
     }
 
@@ -73,10 +74,33 @@ public class OrderController {
         return ResponseEntity.ok(service.listAll());
     }
 
-    // CUSTOMER: View own orders
+    // CUSTOMER: View own orders (email extracted from JWT, preventing IDOR)
     @GetMapping("/me")
-    public ResponseEntity<List<Order>> myOrders(@RequestParam String email) {
+    public ResponseEntity<List<Order>> myOrders(Principal principal) {
+        String email = principal.getName();
         return ResponseEntity.ok(service.listForUser(email));
+    }
+
+    // CUSTOMER: View single order details
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getOrder(@PathVariable String id, Principal principal) {
+        try {
+            return service.findById(id)
+                    .map(order -> {
+                        // Security check: only the owner of the order or an actual OWNER can see it
+                        String email = principal.getName();
+                        // Assume we have role check or just check email for now as per myOrders pattern
+                        if (order.getUserEmail().equalsIgnoreCase(email)) {
+                            return ResponseEntity.ok(order);
+                        }
+                        // If roles were available in Principal we'd check for ROLE_OWNER too
+                        // For simplicity in this context, we check if it's the user's own order
+                        return ResponseEntity.status(403).body(Map.of("error", "Access denied"));
+                    })
+                    .orElseGet(() -> ResponseEntity.notFound().build());
+        } catch (Exception ex) {
+            return ResponseEntity.status(500).body(Map.of("error", "Failed to fetch order"));
+        }
     }
 
     // OWNER: Update order status manually (via owner dashboard)

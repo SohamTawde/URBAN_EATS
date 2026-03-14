@@ -20,7 +20,12 @@
         }
     </script>
 
+    <link rel="stylesheet" href="/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="/modals.js"></script>
     <script defer src="/owner.js"></script>
+    <script src="https://js.puter.com/v2/"></script>
+    <script defer src="/chatbot.js"></script>
 </head>
 
 <body class="bg-zinc-100 text-zinc-800">
@@ -28,7 +33,16 @@
 <!-- ================= HEADER ================= -->
 <header class="bg-white shadow px-6 py-4 flex justify-between items-center">
     <h1 class="text-xl font-bold">Urban <span class="text-primary">Eats</span></h1>
-    <div class="text-sm">Owner Dashboard</div>
+    <div class="flex items-center gap-4">
+        <div class="text-sm">Owner Dashboard</div>
+        <button id="logoutBtn" title="Logout" class="flex items-center justify-center p-2 rounded-lg hover:bg-zinc-100 text-zinc-600 hover:text-red-500 transition-colors shadow-sm border border-zinc-200 bg-white">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+        </button>
+    </div>
 </header>
 
 <!-- ================= MAIN ================= -->
@@ -50,6 +64,9 @@
         </button>
         <button class="tab flex-1 px-4 py-2 rounded-full text-sm font-medium" data-tab="menu">
             Menu
+        </button>
+        <button class="tab flex-1 px-4 py-2 rounded-full text-sm font-medium" data-tab="careers">
+            Careers
         </button>
         <button class="tab flex-1 px-4 py-2 rounded-full text-sm font-medium" data-tab="feedback">
             Feedback
@@ -73,11 +90,27 @@
             </div>
         </div>
 
-        <div class="bg-white rounded-xl p-6 shadow">
-            <p class="font-semibold mb-4">📊 Analytics Summary</p>
-            <p class="text-sm text-zinc-500">
-                Charts can be added later (Chart.js / Recharts).
-            </p>
+        <div class="grid md:grid-cols-2 gap-6">
+            <div class="bg-white rounded-xl p-6 shadow">
+                <h3 class="font-semibold mb-6 text-lg">Daily Revenue</h3>
+                <div class="relative h-72 w-full">
+                    <canvas id="analyticsChart"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl p-6 shadow">
+                <h3 class="font-semibold mb-6 text-lg">Top Selling Items</h3>
+                <div class="relative h-72 w-full">
+                    <canvas id="topItemsChart"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl p-6 shadow md:col-span-2 flex flex-col items-center">
+                <h3 class="font-semibold mb-6 text-lg w-full text-left">Order Status Distribution</h3>
+                <div class="relative h-72 w-full max-w-lg">
+                    <canvas id="orderStatusChart"></canvas>
+                </div>
+            </div>
         </div>
     </section>
 
@@ -101,7 +134,7 @@
             <button
                     onclick="openAddItemModal()"
                     class="px-4 py-2 rounded-xl bg-primary text-white">
-                ➕ Add Item
+                Add Item
             </button>
         </div>
 
@@ -112,7 +145,27 @@
     <!-- ================= FEEDBACK ================= -->
     <section id="feedback" class="tab-content hidden">
         <h3 class="text-xl font-bold mb-4">Customer Feedback</h3>
-        <p class="text-zinc-500">No feedback yet.</p>
+        <div id="feedbackList" class="space-y-4">
+            <p class="text-zinc-500">Loading feedback...</p>
+        </div>
+    </section>
+
+    <!-- ================= CAREERS ================= -->
+    <section id="careers" class="tab-content hidden">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="text-2xl font-bold">Job Listings</h3>
+            <button onclick="openAddJobModal()" class="px-4 py-2 rounded-xl bg-primary text-white">
+                Add Listing
+            </button>
+        </div>
+        <div id="adminJobListings" class="space-y-4 mb-8">
+            <!-- Jobs go here -->
+        </div>
+
+        <h3 class="text-2xl font-bold mb-4 pt-6 border-t border-zinc-200">Applications</h3>
+        <div id="adminJobApplications" class="space-y-4">
+            <!-- Applications go here -->
+        </div>
     </section>
 
 </main>
@@ -145,6 +198,11 @@
                    placeholder="Image URL"
                    class="w-full border rounded-xl px-4 py-2"/>
 
+            <input id="menuEta"
+                   type="number"
+                   placeholder="Prep Time (mins)"
+                   class="w-full border rounded-xl px-4 py-2"/>
+
             <label class="flex items-center gap-2 text-sm">
                 <input type="checkbox" id="menuAvailable" checked/>
                 Available
@@ -165,5 +223,24 @@
         </div>
     </div>
 </div>
+
+<!-- ADD JOB MODAL -->
+<div id="jobModal" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-50 p-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl p-6 shadow-2xl">
+        <h3 class="text-xl font-bold mb-4">Add Job Listing</h3>
+        
+        <div class="space-y-4">
+            <input id="jobTitle" placeholder="Job Title (e.g. Chef)" class="w-full border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary"/>
+            <textarea id="jobDescription" placeholder="Job Description" rows="4" class="w-full border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary"></textarea>
+            <input id="jobSkills" placeholder="Required Skills (e.g. Cooking, Management)" class="w-full border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary"/>
+        </div>
+
+        <div class="flex justify-end gap-3 mt-6">
+            <button onclick="closeJobModal()" class="px-5 py-2.5 border rounded-xl text-zinc-600 hover:bg-zinc-100 font-medium transition-colors">Cancel</button>
+            <button onclick="saveJobListing()" class="px-6 py-2.5 bg-primary text-white rounded-xl shadow-md hover:shadow-lg font-medium transition-all">Save</button>
+        </div>
+    </div>
+</div>
+
 </body>
 </html>

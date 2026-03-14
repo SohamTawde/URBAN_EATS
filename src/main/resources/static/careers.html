@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Careers | URBAN EATS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/style.css" />
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: { 
+                extend: { 
+                    colors: { primary: "#e11d48", accent: "#facc15" },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    }
+                } 
+            }
+        }
+    </script>
+    <script defer src="/script.js"></script>
+    <script src="https://js.puter.com/v2/"></script>
+    <script src="/modals.js"></script>
+    <script defer src="/chatbot.js"></script>
+    <script defer src="/careers.js"></script>
+</head>
+<body class="mesh-bg dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 font-sans">
+
+<header class="bg-white/80 dark:bg-zinc-900/80 backdrop-blur-xl border-b border-zinc-200/50 dark:border-zinc-800 sticky top-0 z-50">
+    <nav class="max-w-7xl mx-auto flex items-center justify-between gap-4 px-6 py-4">
+        
+        <!-- Logo -->
+        <a href="index.html" class="flex-shrink-0 group flex items-center gap-2">
+            <span class="text-xl md:text-2xl font-black text-zinc-900 dark:text-zinc-50 tracking-tight">URBAN<span class="text-primary">EATS</span></span>
+        </a>
+
+        <!-- Desktop Navigation Links -->
+        <div class="hidden lg:flex items-center gap-10 font-bold text-sm text-zinc-500 dark:text-zinc-400">
+            <a href="index.html" class="hover:text-primary transition-colors">Home</a>
+            <a href="menu.html" class="hover:text-primary transition-colors">Menu</a>
+            <a href="orders.html" class="hover:text-primary transition-colors">My Orders</a>
+            <a href="about.html" class="hover:text-primary transition-colors">About</a>
+            <a href="careers.html" class="text-primary">Careers</a>
+            <a href="contact.html" class="hover:text-primary transition-colors">Contact</a>
+        </div>
+
+        <!-- Right Side Actions -->
+        <div class="flex items-center gap-4">
+            <button id="themeToggle" class="p-2.5 rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">🌙</button>
+
+            <div class="hidden sm:flex items-center gap-4 border-l border-zinc-200 dark:border-zinc-700 pl-4">
+                <a href="my-bookings.html" class="text-sm font-semibold text-zinc-600 dark:text-zinc-300 hover:text-primary transition-colors">Reservations</a>
+                
+                <a href="cart.html" class="relative p-2.5 rounded-full bg-zinc-100/50 dark:bg-zinc-800/50 hover:bg-zinc-100 transition-colors">
+                    <span class="text-xl">🛒</span>
+                    <span id="cartBadge" class="absolute top-0 right-0 bg-primary text-white text-[10px] font-black px-1.5 py-0.5 rounded-full shadow-lg border-2 border-white dark:border-zinc-900">0</span>
+                </a>
+                
+                <a id="authLink" href="auth.html" class="rounded-full px-6 py-2.5 bg-zinc-900 text-white text-sm font-bold hover:bg-zinc-800 shadow-xl shadow-zinc-900/10 transition-all active:scale-95">Sign In</a>
+                <div id="welcomeUser" class="hidden text-sm font-black text-primary"></div>
+                <button id="logoutBtn" class="hidden rounded-full px-5 py-2 border-2 border-zinc-200 dark:border-zinc-700 text-sm font-bold hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-all">Log Out</button>
+            </div>
+        </div>
+    </nav>
+</header>
+
+
+<section class="relative h-72 md:h-96 flex items-center justify-center overflow-hidden">
+    <img src="https://images.unsplash.com/photo-1600565193348-f74bd3c7ccdf?q=80&w=2070&auto=format&fit=crop" class="absolute inset-0 w-full h-full object-cover" alt="Restaurant team" />
+    <div class="absolute inset-0 bg-gradient-to-b from-black/60 to-black/80"></div>
+    <div class="relative z-10 max-w-4xl mx-auto px-4 text-center mt-10">
+        <h1 class="text-4xl md:text-5xl lg:text-6xl font-extrabold text-white tracking-tight mb-4 drop-shadow-lg">Join Our <span class="text-accent">Culinary Family</span></h1>
+        <p class="text-lg md:text-xl text-zinc-200 font-medium drop-shadow">We're always looking for passionate individuals to help us deliver the best food experience.</p>
+    </div>
+</section>
+
+<main class="max-w-5xl mx-auto px-4 py-12">
+    <div class="flex justify-between items-center mb-8 border-b border-zinc-200 dark:border-zinc-800 pb-4">
+        <h2 class="text-2xl font-bold">Open Positions</h2>
+    </div>
+
+    <div id="jobListings" class="space-y-6">
+        <!-- Job items will be injected here via careers.js -->
+        <div class="text-center py-12 text-zinc-500" id="jobsLoading">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+            Loading open positions...
+        </div>
+    </div>
+</main>
+
+<footer class="mt-16 bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300">
+    <div class="max-w-7xl mx-auto px-4 py-10 grid md:grid-cols-3 gap-6">
+        <div>
+            <h4 class="font-semibold">URBAN EATS</h4>
+            <p>Delicious food delivered fast — order from our curated menu crafted fresh every day.</p>
+        </div>
+        <div>
+            <h4 class="font-semibold">Contact</h4>
+            <p>📍 123 Food Street, Mumbai, India</p>
+            <p>📞 +91 98765 43210</p>
+            <p>📧 support@urbaneats.com</p>
+        </div>
+    </div>
+    <div class="border-t py-4 text-center text-sm">© 2026 URBAN EATS. All rights reserved.</div>
+</footer>
+
+<!-- Application Modal -->
+<div id="applicationModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white dark:bg-zinc-900 rounded-2xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden transform transition-all">
+        <div class="bg-zinc-100 dark:bg-zinc-800 px-6 py-4 flex justify-between items-center border-b dark:border-zinc-700">
+            <div>
+                <h3 class="text-xl font-bold" id="modalJobTitle">Apply for Position</h3>
+                <p class="text-sm text-zinc-500 dark:text-zinc-400">Urban Eats Careers</p>
+            </div>
+            <button id="closeApplicationBtn" class="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 bg-zinc-200 dark:bg-zinc-700 hover:bg-zinc-300 dark:hover:bg-zinc-600 rounded-full w-8 h-8 flex items-center justify-center transition-colors">
+                <svg xmlns="http://www.w3.org/2001/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
+            </button>
+        </div>
+        
+        <div class="p-6 overflow-y-auto custom-scrollbar">
+            <form id="applicationForm" class="space-y-5">
+                <input type="hidden" id="applyPositionName" name="positionAppliedFor" />
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-zinc-700 dark:text-zinc-300" for="applicantName">Full Name *</label>
+                        <input required type="text" id="applicantName" name="applicantName" placeholder="John Doe"
+                               class="w-full border dark:border-zinc-700 dark:bg-zinc-800 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all" />
+                    </div>
+                    
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-zinc-700 dark:text-zinc-300" for="applicantPhone">Phone Number *</label>
+                        <input required type="tel" id="applicantPhone" name="phoneNumber" placeholder="+1 (555) 000-0000"
+                               class="w-full border dark:border-zinc-700 dark:bg-zinc-800 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all" />
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="block text-sm font-semibold text-zinc-700 dark:text-zinc-300" for="applicantEmail">Email Address *</label>
+                    <input required type="email" id="applicantEmail" name="email" placeholder="john.doe@example.com"
+                           class="w-full border dark:border-zinc-700 dark:bg-zinc-800 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all" />
+                </div>
+
+                <div class="space-y-2 pt-2">
+                    <label class="block text-sm font-semibold text-zinc-700 dark:text-zinc-300" for="applicantCv">Upload Resume/CV *</label>
+                    <div class="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-zinc-300 dark:border-zinc-700 border-dashed rounded-xl bg-zinc-50 dark:bg-zinc-800/50 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors group cursor-pointer relative" id="dropZone">
+                        <div class="space-y-2 text-center">
+                            <svg class="mx-auto h-10 w-10 text-zinc-400 group-hover:text-primary transition-colors" stroke="currentColor" fill="none" viewBox="0 0 48 48" aria-hidden="true">
+                                <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                            <div class="flex text-sm text-zinc-600 dark:text-zinc-400 justify-center">
+                                <label for="applicantCv" class="relative cursor-pointer rounded-md font-medium text-primary hover:text-rose-600 focus-within:outline-none">
+                                    <span>Upload a file</span>
+                                    <input id="applicantCv" name="cv" type="file" class="sr-only" required accept=".pdf,.doc,.docx" />
+                                </label>
+                                <p class="pl-1">or drag and drop</p>
+                            </div>
+                            <p class="text-xs text-zinc-500" id="fileNameDisplay">PDF, DOC, DOCX up to 10MB</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-4 flex justify-end gap-3 border-t dark:border-zinc-700 mt-4">
+                    <button type="button" class="px-5 py-2.5 border dark:border-zinc-700 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 font-medium transition-colors" id="cancelApplicationBtn">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-6 py-2.5 bg-primary hover:bg-rose-700 text-white rounded-xl shadow-md hover:shadow-lg transform active:scale-95 transition-all font-medium flex items-center gap-2" id="submitBtn">
+                        <span id="submitText">Submit Application</span>
+                        <div id="submitSpinner" class="hidden animate-spin rounded-full h-4 w-4 border-2 border-white/30 border-t-white"></div>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Custom scrollbar for modal */
+.custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background-color: #cbd5e1;
+    border-radius: 10px;
+}
+html.dark .custom-scrollbar::-webkit-scrollbar-thumb {
+    background-color: #475569;
+}
+</style>
+
+</body>
+</html>

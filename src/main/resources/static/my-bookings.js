@@ -57,7 +57,7 @@ async function loadMyBookings() {
 }
 
 async function cancelBooking(id) {
-    if (!confirm("Are you sure you want to cancel this booking?")) return;
+    if (!(await window.showConfirm("Cancel Booking", "Are you sure you want to cancel this booking?"))) return;
 
     try {
         const res = await fetch("/api/seat-bookings", {

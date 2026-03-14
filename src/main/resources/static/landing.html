@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Welcome | URBAN EATS</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Adding Playfair Display for the serif headers like the reference -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Poppins:wght@300;400;500;600;700;900&display=swap" rel="stylesheet" />
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/style.css" />
+    
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: { 
+                extend: { 
+                    colors: { primary: "#e11d48", accent: "#facc15" },
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'serif'],
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                } 
+            }
+        }
+    </script>
+    
+    <style>
+        /* Hide native cursor to emphasize the Figma cursor */
+        body { cursor: none; background-color: #fafafa; }
+        
+        /* Custom Figma-style Cursor */
+        #custom-cursor {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 24px;
+            height: 36px;
+            pointer-events: none;
+            z-index: 99999;
+            background-image: url('data:image/svg+xml;utf8,<svg width="24" height="36" viewBox="0 0 24 36" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5.65376 33.1598L0.124512 0L24.1245 15.65L12.9238 18.2575L5.65376 33.1598Z" fill="%23e11d48" stroke="white" stroke-width="2" stroke-linejoin="round"/></svg>');
+            background-size: contain;
+            background-repeat: no-repeat;
+            transform: translate(-5px, -5px);
+            transition: transform 0.1s cubic-bezier(0.2, 0, 0, 1);
+        }
+        #custom-cursor.clicking { transform: translate(-5px, -5px) scale(0.9); }
+        a, button, input, select, textarea { cursor: none !important; }
+
+        /* Staggered entrance animations */
+        @keyframes fadeUp {
+            0% { opacity: 0; transform: translateY(40px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fadeUp { animation: fadeUp 1s cubic-bezier(0.16, 1, 0.3, 1) both; }
+        .delay-100 { animation-delay: 100ms; }
+        .delay-200 { animation-delay: 200ms; }
+        .delay-300 { animation-delay: 300ms; }
+        
+        /* Floating animation for decorative elements */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+            100% { transform: translateY(0px); }
+        }
+        .animate-float { animation: float 6s ease-in-out infinite; }
+        
+        /* Hide scrollbar for carousel */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="mesh-bg text-zinc-900 font-sans overflow-x-hidden selection:bg-primary selection:text-white">
+
+<!-- Custom Cursor element -->
+<div id="custom-cursor"></div>
+
+<!-- Header -->
+<header class="bg-[#fafafa]/90 backdrop-blur-md sticky top-0 z-50 transition-all duration-300 pt-2">
+    <nav class="max-w-7xl mx-auto flex items-center justify-between gap-4 px-6 py-5">
+        
+        <a href="landing.html" class="flex-shrink-0 group flex items-center gap-2">
+            <span class="text-2xl font-black text-zinc-900 tracking-tight">URBAN<span class="text-primary">EATS</span></span>
+        </a>
+
+        <div class="hidden lg:flex items-center gap-12 font-medium text-[15px] text-zinc-600">
+            <a href="index.html" class="text-primary font-bold">Home</a>
+            <a href="menu.html" class="hover:text-primary transition-colors">Menu</a>
+            <a href="about.html" class="hover:text-primary transition-colors">About Us</a>
+            <a href="careers.html" class="hover:text-primary transition-colors">Careers</a>
+            <a href="contact.html" class="hover:text-primary transition-colors">Contact</a>
+        </div>
+
+        <div class="flex items-center gap-4 hidden sm:flex">
+            <a href="index.html" class="rounded-full px-8 py-3 bg-primary text-white text-sm font-bold hover:bg-rose-600 shadow-lg shadow-primary/20 hover:shadow-primary/40 transform hover:-translate-y-0.5 transition-all outline-none focus:ring-4 focus:ring-primary/30">
+                Book A Table
+            </a>
+        </div>
+    </nav>
+</header>
+
+<!-- Hero Section -->
+<main class="relative bg-[#fafafa] pt-12 pb-24">
+    <!-- Two Column Layout -->
+    <div class="max-w-7xl mx-auto px-6 flex flex-col lg:flex-row items-center justify-between">
+        
+        <!-- Left Text Content -->
+        <div class="lg:w-1/2 flex flex-col items-start space-y-6 animate-fadeUp z-10 lg:pr-10">
+            <h1 class="text-6xl md:text-7xl lg:text-[5.5rem] font-serif font-bold text-zinc-900 leading-[1.05] tracking-tight">
+                The Best Quality <br>
+                <span class="text-primary">Food</span> Of Your <br>
+                Choice.
+            </h1>
+            <p class="text-zinc-500 max-w-[420px] text-lg font-medium leading-relaxed pt-2 opacity-90">
+                Experience urban dining redefined. Order your favourite meals with guaranteed taste, quality, and freshness delivered right to you.
+            </p>
+            <div class="pt-6 flex gap-4">
+                <a href="menu.html" class="px-10 py-4 rounded-full bg-primary text-white font-bold text-lg hover:bg-rose-600 shadow-xl shadow-primary/30 transform hover:-translate-y-1 transition-all">
+                    View Menu
+                </a>
+            </div>
+        </div>
+
+        <!-- Right Image Content -->
+        <div class="lg:w-1/2 mt-20 lg:mt-0 relative flex justify-center animate-fadeUp delay-200 z-10 w-full">
+            <!-- Decorative circle behind image (adds a subtle colored glow) -->
+            <div class="absolute inset-0 bg-gradient-to-tr from-rose-100 to-rose-50 rounded-full blur-3xl scale-75 -z-10 aspect-square"></div>
+            
+            <img src="/assets/hero_food_transparent.png" class="w-full max-w-[600px] object-contain animate-float drop-shadow-2xl scale-110 lg:scale-125 lg:ml-10" alt="Delicious Food Bowl">
+            
+            <!-- Floating accent elements -->
+            <div class="absolute top-10 right-0 lg:-right-4 w-12 h-12 bg-white rounded-full shadow-lg flex items-center justify-center animate-float delay-100 text-2xl">🌶️</div>
+            <div class="absolute bottom-10 left-0 lg:left-10 w-16 h-16 bg-white rounded-full shadow-xl flex items-center justify-center animate-float delay-300 text-3xl">🍲</div>
+        </div>
+    </div>
+</main>
+
+<!-- Bottom Carousel Section -->
+<section class="max-w-7xl mx-auto px-6 pb-24 mt-4">
+    <div id="landingCarousel" class="flex items-center gap-8 overflow-x-auto no-scrollbar snap-x py-12 px-4 -mx-4 min-h-[400px]">
+        <!-- Skeleton placeholders -->
+        <div class="min-w-[280px] h-64 bg-zinc-100 animate-pulse rounded-[2rem]"></div>
+        <div class="min-w-[280px] h-64 bg-zinc-100 animate-pulse rounded-[2rem]"></div>
+        <div class="min-w-[280px] h-64 bg-zinc-100 animate-pulse rounded-[2rem]"></div>
+        <div class="min-w-[280px] h-64 bg-zinc-100 animate-pulse rounded-[2rem]"></div>
+    </div>
+</section>
+
+<script>
+    async function initLandingCarousel() {
+        const host = document.getElementById("landingCarousel");
+        if (!host) return;
+
+        try {
+            const res = await fetch("/api/menu");
+            if (!res.ok) throw new Error("Failed to fetch menu");
+            const data = await res.json();
+            
+            if (!Array.isArray(data) || data.length === 0) return;
+
+            // Shuffle items
+            const shuffle = (array) => {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+                return array;
+            };
+
+            const items = shuffle([...data]).slice(0, 4);
+
+            host.innerHTML = items.map(it => `
+                <div class="min-w-[280px] bg-white rounded-[2rem] p-6 pb-8 text-center shadow-[0_15px_40px_rgb(0,0,0,0.04)] snap-center relative mt-20 border border-zinc-100 hover:shadow-[0_20px_40px_rgba(225,29,72,0.12)] transition-all cursor-none group hover:-translate-y-2">
+                    <img src="${it.img || '/assets/no-image.jpeg'}" 
+                         class="w-44 h-44 rounded-full object-cover mx-auto -mt-28 border-[10px] border-white shadow-xl group-hover:scale-105 transition-transform duration-500" 
+                         alt="${it.name || 'Dish'}">
+                    <h3 class="text-2xl font-bold text-zinc-900 mt-6 font-serif">${it.name || 'Delicious Dish'}</h3>
+                    <p class="text-zinc-500 mt-3 px-2 line-clamp-2 leading-relaxed opacity-90">${it.category || 'Specialty'} · ⭐ ${it.rating || 4.5}</p>
+                    <div class="text-2xl font-black text-rose-600 mt-6">₹${Number(it.price || 0).toFixed(0)}</div>
+                </div>
+            `).join("");
+
+        } catch (err) {
+            console.error("Landing carousel error:", err);
+            host.innerHTML = '<div class="text-zinc-400">Unable to load specials at the moment.</div>';
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", initLandingCarousel);
+</script>
+
+<script>
+    // Custom Cursor Interaction Logic
+    document.addEventListener("DOMContentLoaded", () => {
+        if ('ontouchstart' in window || navigator.maxTouchPoints > 0) return;
+        
+        const cursor = document.getElementById('custom-cursor');
+        
+        window.addEventListener('mousemove', (e) => {
+            requestAnimationFrame(() => {
+                cursor.style.left = e.clientX + 'px';
+                cursor.style.top = e.clientY + 'px';
+            });
+        });
+        
+        window.addEventListener('mousedown', () => cursor.classList.add('clicking'));
+        window.addEventListener('mouseup', () => cursor.classList.remove('clicking'));
+    });
+</script>
+
+</body>
+</html>

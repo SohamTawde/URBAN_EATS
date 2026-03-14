@@ -15,6 +15,7 @@ public class Feedback {
     @Id
     private String id;
     private String userEmail;
+    private String orderId;       // Link to the specific order
     private String name;
     private int rating;           // 1..5
     private String message;

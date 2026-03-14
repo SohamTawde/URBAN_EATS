@@ -31,3 +31,18 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Secrets and Config ###
+src/main/resources/application.properties
+.env
+*.env
+.env.*
+
+### Node / Electron ###
+electron_app/node_modules/
+node_modules/
+npm-debug.log*
+
+### System ###
+.DS_Store
+Thumbs.db
