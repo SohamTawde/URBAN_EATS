@@ -1,0 +1,30 @@
+{
+  "version": 2,
+  "public": true,
+  "name": "urban-eats-frontend",
+  "builds": [
+    {
+      "src": "src/main/resources/static/**/*",
+      "use": "@vercel/static"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/assets/(.*)",
+      "dest": "src/main/resources/static/assets/$1"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "src/main/resources/static/$1",
+      "continue": true
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "/.*",
+      "status": 404,
+      "dest": "src/main/resources/static/index.html"
+    }
+  ]
+}
