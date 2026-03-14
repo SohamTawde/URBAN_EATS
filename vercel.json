@@ -10,6 +10,10 @@
   ],
   "routes": [
     {
+      "src": "/api/(.*)",
+      "dest": "https://javadine-production.up.railway.app/api/$1"
+    },
+    {
       "src": "/assets/(.*)",
       "dest": "src/main/resources/static/assets/$1"
     },
