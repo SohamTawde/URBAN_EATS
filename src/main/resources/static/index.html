@@ -6,284 +6,317 @@
     <title>Home | URBAN EATS</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="/style.css" />
     <script>
         tailwind.config = {
             darkMode: "class",
-            theme: { extend: { colors: { primary: "#e11d48", accent: "#facc15" } } }
+            theme: { 
+                extend: { 
+                    colors: { primary: "#e11d48", accent: "#facc15" },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    animation: {
+                        'infinite-scroll': 'infinite-scroll 25s linear infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        'infinite-scroll': {
+                            from: { transform: 'translateX(0)' },
+                            to: { transform: 'translateX(-100%)' },
+                        },
+                        'float': {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        }
+                    }
+                } 
+            }
         }
     </script>
     <script defer src="/script.js"></script>
-    <link rel="preload" as="image" href="/assets/background.jpeg" />
-</head>
-<body class="bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 font-[Poppins]">
+    <script src="https://js.puter.com/v2/"></script>
+    <script src="/modals.js"></script>
+    <script defer src="/chatbot.js"></script>
+<body class="mesh-bg dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 font-sans">
 
-<header class="backdrop-blur bg-white/70 dark:bg-zinc-900/60 shadow-md sticky top-0 z-50">
-    <nav class="max-w-7xl mx-auto flex justify-between items-center gap-4 px-4 py-3">
-        <a href="index.html" class="flex items-center gap-3">
-            <img src="/assets/ChatGPT%20Image%20Feb%2017,%202026,%2007_59_03%20AM.png"
-                 class="h-9 w-auto scale-[4] -my-3"
-                 style="transform-origin: left; max-height: none; transform: scale(4) translate(-10px, 0.1px);"
-                 alt="JAVADINE logo" />
-
+<header class="bg-white/80 dark:bg-zinc-900/80 backdrop-blur-xl border-b border-zinc-200/50 dark:border-zinc-800 sticky top-0 z-50">
+    <nav class="max-w-7xl mx-auto flex items-center justify-between gap-4 px-6 py-4">
+        
+        <!-- Logo -->
+        <a href="index.html" class="flex-shrink-0 group flex items-center gap-2">
+            <span class="text-xl md:text-2xl font-black text-zinc-900 dark:text-zinc-50 tracking-tight">URBAN<span class="text-primary">EATS</span></span>
         </a>
-        <div class="hidden md:flex items-center gap-3 flex-1 max-w-xl mx-6">
-            <div class="relative w-full">
-                <label for="globalSearch" class="sr-only">Search dishes</label>
-                <input id="globalSearch" type="text" placeholder="Search for dishes or cuisines"
-                       class="w-full rounded-2xl border px-4 py-2 pl-10 outline-none focus:ring-2 focus:ring-primary" />
-                <span class="absolute left-3 top-2.5">🔎</span>
+
+        <!-- Desktop Navigation Links -->
+        <div class="hidden lg:flex items-center gap-10 font-bold text-sm text-zinc-500 dark:text-zinc-400">
+            <a href="index.html" class="text-primary">Home</a>
+            <a href="menu.html" class="hover:text-primary transition-colors">Menu</a>
+            <a href="orders.html" class="hover:text-primary transition-colors">My Orders</a>
+            <a href="about.html" class="hover:text-primary transition-colors">About</a>
+            <a href="careers.html" class="hover:text-primary transition-colors">Careers</a>
+            <a href="contact.html" class="hover:text-primary transition-colors">Contact</a>
+        </div>
+
+        <!-- Right Side Actions -->
+        <div class="flex items-center gap-4">
+            <button id="themeToggle" class="p-2.5 rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">🌙</button>
+
+            <div class="hidden sm:flex items-center gap-4 border-l border-zinc-200 dark:border-zinc-700 pl-4">
+                <a href="my-bookings.html" class="text-sm font-semibold text-zinc-600 dark:text-zinc-300 hover:text-primary transition-colors">Reservations</a>
+                
+                <a href="cart.html" class="relative p-2.5 rounded-full bg-zinc-100/50 dark:bg-zinc-800/50 hover:bg-zinc-100 transition-colors">
+                    <span class="text-xl">🛒</span>
+                    <span id="cartBadge" class="absolute top-0 right-0 bg-primary text-white text-[10px] font-black px-1.5 py-0.5 rounded-full shadow-lg border-2 border-white dark:border-zinc-900">0</span>
+                </a>
+                
+                <a id="authLink" href="auth.html" class="rounded-full px-6 py-2.5 bg-zinc-900 text-white text-sm font-bold hover:bg-zinc-800 shadow-xl shadow-zinc-900/10 transition-all active:scale-95">Sign In</a>
+                <div id="welcomeUser" class="hidden text-sm font-black text-primary"></div>
+                <button id="logoutBtn" class="hidden rounded-full px-5 py-2 border-2 border-zinc-200 dark:border-zinc-700 text-sm font-bold hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-all">Log Out</button>
             </div>
         </div>
-        <div class="flex items-center gap-2">
-            <button id="themeToggle" class="rounded-xl px-3 py-2 border">🌙</button>
-            <a id="authLink" href="auth.html" class="hidden md:inline rounded-xl px-4 py-2 bg-primary text-white">Login</a>
-            <span id="welcomeUser" class="hidden md:inline text-sm font-medium"></span>
-            <button id="logoutBtn" class="hidden rounded-xl px-3 py-2 border">Logout</button>
-            <a href="cart.html" class="relative rounded-xl px-4 py-2 border">🛒
-                <span id="cartBadge" class="absolute -top-2 -right-2 bg-primary text-white text-xs px-1.5 py-0.5 rounded-full">0</span>
-            </a>
-            <a href="my-bookings.html" class="rounded-xl px-4 py-2 border">My-Bookings</a>
-            </a>
-            <a href="orders.html" class="rounded-xl px-4 py-2 border">📦 My Orders</a>
-        </div>
-
     </nav>
 </header>
 
-<section class="relative h-[70vh] flex items-center justify-center">
-    <img src="/assets/background.jpeg" class="absolute inset-0 w-full h-full object-cover" alt="Restaurant background" />
-    <div class="absolute inset-0 bg-gradient-to-b from-black/50 to-black/70"></div>
-    <div class="relative z-10 max-w-3xl text-center px-4">
-        <h1 class="text-4xl md:text-6xl font-extrabold text-white">Crave it. Click it.</h1>
-        <h1 class="text-4xl md:text-6xl font-extrabold text-white"> <span class="text-accent">URBAN EATS</span>.</h1>
-        <p class="mt-3 text-zinc-100/90">Order your favourites from our chef-crafted menu — fast delivery, hot & fresh.</p>
-        <div class="mt-6 flex gap-3 justify-center">
-            <a href="menu.html" class="px-6 py-3 rounded-2xl bg-primary text-white hover:bg-rose-700">Order Now</a>
-            <a href="#recommended" class="px-6 py-3 rounded-2xl bg-white/90 text-zinc-900 hover:bg-white">See Popular</a>
-        </div>
-        <div class="mt-4 flex justify-center">
-            <button id="openBooking"
-                    class="px-6 py-3 rounded-2xl bg-accent text-zinc-900 font-semibold hover:bg-yellow-400">
-                🪑 Reserve Seats / Party
-            </button>
+<!-- Hero Section -->
+<section class="relative min-h-[85vh] flex items-center pt-10 pb-20 overflow-hidden">
+    <div class="max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-12 items-center relative z-10">
+        <!-- Left content -->
+        <div class="max-w-xl">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-50 border border-rose-100 text-primary text-xs font-bold mb-8">
+                <span class="relative flex h-2 w-2">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
+                </span>
+                FRESH & HOT DELIVERY
+            </div>
+            <h1 class="text-6xl md:text-7xl font-serif font-bold text-zinc-900 dark:text-white leading-[1.1] mb-8">
+                Crave it. <br> Click it. <br> <span class="text-primary italic">Enjoy it.</span>
+            </h1>
+            <p class="text-lg text-zinc-500 dark:text-zinc-400 leading-relaxed mb-10 max-w-md">
+                Experience the finest cuisines delivered with lightning speed. Your favorite city flavors, just one tap away.
+            </p>
+            
+            <div class="flex flex-wrap gap-4 mb-12">
+                <a href="menu.html" class="px-10 py-4 rounded-full bg-primary text-white font-bold text-lg hover:bg-rose-700 shadow-2xl shadow-rose-500/30 transition-all hover:-translate-y-1 active:scale-95">
+                    Order Now 🔥
+                </a>
+                <button id="openBooking" class="px-10 py-4 rounded-full bg-white text-zinc-900 border-2 border-zinc-100 font-bold text-lg hover:bg-zinc-50 shadow-xl shadow-zinc-200/20 transition-all hover:-translate-y-1">
+                    Book a Table 🪑
+                </button>
+            </div>
+
+            <!-- Stats -->
+            <div class="flex items-center gap-10">
+                <div>
+                    <div class="text-3xl font-black text-zinc-900 dark:text-white">12k+</div>
+                    <div class="text-sm text-zinc-500 font-medium">Happy Clients</div>
+                </div>
+                <div class="h-10 w-px bg-zinc-200"></div>
+                <div>
+                    <div class="text-3xl font-black text-zinc-900 dark:text-white">50+</div>
+                    <div class="text-sm text-zinc-500 font-medium">Awarded Chefs</div>
+                </div>
+            </div>
         </div>
 
-        <div class="mt-6 max-w-xl mx-auto">
-            <div class="relative">
-                <label for="heroSearch" class="sr-only">Search</label>
-                <input id="heroSearch" type="text" placeholder="Search for dishes or cuisines"
-                       class="w-full rounded-2xl bg-white/95 px-5 py-3 pl-12 outline-none focus:ring-2 focus:ring-primary" />
-                <span class="absolute left-4 top-3.5">🔎</span>
+        <!-- Right Content: Floating 3D Image -->
+        <div class="relative hidden lg:block">
+            <div class="absolute inset-0 bg-primary/5 rounded-full blur-3xl opacity-30 -z-10 animate-pulse"></div>
+            <img src="/assets/hero_food_transparent.png" alt="Delicious Food" class="w-full h-auto animate-float object-contain max-h-[600px] drop-shadow-2xl">
+            
+            <!-- Float Badges -->
+            <div class="absolute top-1/4 -left-10 bg-white/90 dark:bg-zinc-800/90 backdrop-blur p-4 rounded-2xl shadow-2xl border border-white/50 animate-float" style="animation-delay: 1s;">
+                <div class="flex items-center gap-3">
+                    <span class="text-2xl">🍕</span>
+                    <div>
+                        <div class="font-bold text-sm">Hot Pizza</div>
+                        <div class="text-xs text-zinc-500 italic">20 min delivery</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="absolute bottom-1/4 -right-10 bg-white/90 dark:bg-zinc-800/90 backdrop-blur p-4 rounded-2xl shadow-2xl border border-white/50 animate-float" style="animation-delay: 2.5s;">
+                <div class="flex items-center gap-3">
+                    <span class="text-2xl">🍔</span>
+                    <div>
+                        <div class="font-bold text-sm">Juicy Burger</div>
+                        <div class="text-xs text-rose-500 font-bold">Best Seller!</div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 </section>
 
-<section id="recommended" class="max-w-7xl mx-auto px-4 py-12">
-    <div class="flex items-end justify-between mb-6">
-        <h2 class="text-2xl md:text-3xl font-bold">Recommended For You 🍽️</h2>
-        <a href="menu.html" class="text-primary hover:underline">View full menu →</a>
+<!-- Infinite Marquee Section -->
+<section class="py-10 border-y border-zinc-100 overflow-hidden relative marquee-container">
+    <div id="marqueeContent" class="flex animate-infinite-scroll whitespace-nowrap gap-12 items-center">
+        <!-- Dynamically populated by script.js -->
+        <span class="text-3xl font-serif italic text-zinc-300 dark:text-zinc-800">LOADING DELICIOUSNESS...</span>
     </div>
-    <div id="homeCards" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
 </section>
 
-<footer class="mt-16 bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300">
-    <div class="max-w-7xl mx-auto px-4 py-10 grid md:grid-cols-3 gap-6">
+<!-- Main Dashboard Content -->
+<section id="recommended" class="max-w-7xl mx-auto px-6 py-24">
+    <div class="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-4">
         <div>
-            <h4 class="font-semibold">URBAN EATS</h4>
-            <p>Delicious food delivered fast — order from our curated menu crafted fresh every day.</p>
+            <div class="text-primary font-bold text-sm tracking-widest uppercase mb-2">Curated for you</div>
+            <h2 class="text-5xl font-serif font-bold text-zinc-900 dark:text-white">Todays Special 🍽️</h2>
         </div>
-        <div>
-            <h4 class="font-semibold">Contact</h4>
-            <p>📍 123 Food Street, Mumbai, India</p>
-            <p>📞 +91 98765 43210</p>
-            <p>📧 support@URBAN EATS.com</p>
-        </div>
-        <div>
-            <h4 class="font-semibold">Follow</h4>
-            <p>Instagram • Facebook • X</p>
+        <div class="flex items-center gap-4">
+            <div class="relative">
+                <input id="sectionSearch" type="text" placeholder="Search dish..." class="rounded-full bg-white dark:bg-zinc-800 border-2 border-zinc-100 dark:border-zinc-700 px-6 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary w-64 shadow-sm">
+                <span class="absolute right-4 top-2.5">🔎</span>
+            </div>
+            <a href="menu.html" class="px-6 py-2.5 rounded-full bg-zinc-900 text-white font-bold text-sm hover:bg-zinc-800 transition-all flex items-center gap-2">
+                Explore All <span class="text-lg">→</span>
+            </a>
         </div>
     </div>
-    <div class="border-t py-4 text-center text-sm">© 2025 URBAN EATS. All rights reserved.</div>
+
+    <!-- Recommended Items: This will be populated by script.js -->
+    <div id="homeCards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
+        <!-- Loading state -->
+        <div class="h-96 bg-zinc-100 animate-pulse rounded-[2.5rem]"></div>
+        <div class="h-96 bg-zinc-100 animate-pulse rounded-[2.5rem]"></div>
+        <div class="h-96 bg-zinc-100 animate-pulse rounded-[2.5rem]"></div>
+    </div>
+</section>
+
+<!-- Footer -->
+<footer class="bg-zinc-900 text-zinc-400 pt-24 pb-12 overflow-hidden relative">
+    <div class="absolute top-0 right-0 w-96 h-96 bg-primary/5 rounded-full blur-[120px]"></div>
+    <div class="max-w-7xl mx-auto px-6 grid md:grid-cols-4 gap-12 mb-20">
+        <div class="col-span-1 md:col-span-2">
+            <h4 class="text-2xl font-black text-white mb-6">URBAN<span class="text-primary">EATS</span></h4>
+            <p class="max-w-sm text-lg leading-relaxed mb-8">
+                Bringing the world's most exquisite flavors directly to your doorstep. We redefine convenience with a touch of luxury.
+            </p>
+            <div class="flex gap-4">
+                <a href="#" class="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center text-white hover:bg-primary transition-colors">f</a>
+                <a href="#" class="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center text-white hover:bg-primary transition-colors">ig</a>
+                <a href="#" class="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center text-white hover:bg-primary transition-colors">𝕏</a>
+            </div>
+        </div>
+        <div>
+            <h5 class="text-white font-bold mb-6">Quick Links</h5>
+            <ul class="space-y-4 font-medium">
+                <li><a href="menu.html" class="hover:text-primary transition-colors">Explore Menu</a></li>
+                <li><a href="about.html" class="hover:text-primary transition-colors">Our Story</a></li>
+                <li><a href="careers.html" class="hover:text-primary transition-colors">Join the Team</a></li>
+                <li><a href="contact.html" class="hover:text-primary transition-colors">Contact Us</a></li>
+            </ul>
+        </div>
+        <div>
+            <h5 class="text-white font-bold mb-6">Support</h5>
+            <ul class="space-y-4 font-medium">
+                <li><a href="#" class="hover:text-primary transition-colors">Tracking</a></li>
+                <li><a href="#" class="hover:text-primary transition-colors">Help Center</a></li>
+                <li><a href="#" class="hover:text-primary transition-colors">Privacy Policy</a></li>
+                <li><a href="#" class="hover:text-primary transition-colors">Terms of Use</a></li>
+            </ul>
+        </div>
+    </div>
+    <div class="max-w-7xl mx-auto px-6 pt-8 border-t border-zinc-800 text-center text-sm">
+        © 2026 URBAN EATS. All rights reserved. Crafted with passion by Urban Eats Team.
+    </div>
 </footer>
-<!-- BOOKING MODAL -->
-<div id="bookingModal"
-     class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-50">
 
-    <div
-            class="bg-white dark:bg-zinc-900 rounded-2xl
-         w-[95%] max-w-6xl h-[85vh]
-         p-8 relative flex flex-col">
-
-        <!-- HEADER -->
-        <h2 class="text-2xl font-bold mb-4">Table / Party Booking</h2>
-
-        <!-- BOOKING TYPE (FIXED) -->
-        <label class="font-medium mb-2">Booking Type</label>
-        <select id="bookingType"
-                class="w-full border rounded-xl px-4 py-2 mb-4">
-            <option value="table">Table Booking</option>
-            <option value="party">Party / Event</option>
-        </select>
-
-        <!-- PARTY HALL (TOGGLE) -->
-        <div id="partySection" class="hidden mb-4">
-            <label class="font-medium mb-2 block">Select Hall</label>
-            <select id="hallSelect"
-                    class="w-full border rounded-xl px-4 py-2">
-                <option>Banquet Hall</option>
-                <option>Rooftop Hall</option>
-                <option>Private Lounge</option>
-            </select>
+<!-- BOOKING MODAL (Kept for functionality) -->
+<div id="bookingModal" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-[100] backdrop-blur-sm">
+    <div class="bg-white dark:bg-zinc-900 rounded-3xl w-[95%] max-w-6xl h-[85vh] p-8 relative flex flex-col shadow-2xl">
+        <div class="flex items-center justify-between mb-8">
+            <h2 class="text-3xl font-serif font-bold">Reserve a Table</h2>
+            <button id="closeBooking" class="p-2 hover:bg-zinc-100 rounded-full">✕</button>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+            <div>
+                <label class="font-bold text-sm text-zinc-400 uppercase tracking-widest block mb-2">Booking Type</label>
+                <select id="bookingType" class="w-full bg-zinc-50 dark:bg-zinc-800 border-2 border-zinc-100 dark:border-zinc-700 rounded-2xl px-6 py-4 outline-none focus:ring-2 focus:ring-primary appearance-none">
+                    <option value="table">Premium Dining Table</option>
+                    <option value="party">VIP Party / Event Hall</option>
+                </select>
+            </div>
+            <div id="partySection" class="hidden">
+                <label class="font-bold text-sm text-zinc-400 uppercase tracking-widest block mb-2">Select Venue</label>
+                <select id="hallSelect" class="w-full bg-zinc-50 dark:bg-zinc-800 border-2 border-zinc-100 dark:border-zinc-700 rounded-2xl px-6 py-4 outline-none focus:ring-2 focus:ring-primary appearance-none">
+                    <option>Grand Banquet Hall</option>
+                    <option>Starlight Rooftop Lounge</option>
+                    <option>The Private Cellar</option>
+                </select>
+            </div>
         </div>
 
-        <!-- SEAT AREA (SCROLLABLE ONLY THIS) -->
-        <div id="seatSection" class="flex-1 overflow-y-auto pr-6">
-            <p class="font-medium mb-6">Select Seats</p>
-
-            <div class="grid grid-cols-2 md:grid-cols-3 gap-20 justify-items-center">
-
-                <!-- ========= T1 ROUND (4 SEATS) ========= -->
+        <div id="seatSection" class="flex-1 overflow-y-auto pr-6 custom-scrollbar">
+            <p class="font-bold text-sm text-zinc-400 uppercase tracking-widest mb-10">Select your preferred seating</p>
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-24 justify-items-center py-10">
+                <!-- Seating layout inherited from original -->
+                <!-- T1 ROUND -->
                 <div class="table-block">
                     <div class="seat top" data-seat="T1-S1"></div>
                     <div class="row">
                         <div class="seat left" data-seat="T1-S2"></div>
-                        <div class="table-shape round">T1</div>
+                        <div class="table-shape round bg-zinc-100 dark:bg-zinc-800">T1</div>
                         <div class="seat right" data-seat="T1-S3"></div>
                     </div>
                     <div class="seat bottom" data-seat="T1-S4"></div>
                 </div>
-
-                <!-- ========= T2 RECTANGLE (6 SEATS) ========= -->
+                <!-- T2 RECT -->
                 <div class="table-block">
-                    <div class="row">
-                        <div class="seat" data-seat="T2-S1"></div>
-                        <div class="seat" data-seat="T2-S2"></div>
-                    </div>
+                    <div class="row"><div class="seat" data-seat="T2-S1"></div><div class="seat" data-seat="T2-S2"></div></div>
                     <div class="row">
                         <div class="seat left" data-seat="T2-S3"></div>
-                        <div class="table-shape rect">T2</div>
+                        <div class="table-shape rect bg-zinc-100 dark:bg-zinc-800">T2</div>
                         <div class="seat right" data-seat="T2-S4"></div>
                     </div>
-                    <div class="row">
-                        <div class="seat" data-seat="T2-S5"></div>
-                        <div class="seat" data-seat="T2-S6"></div>
-                    </div>
+                    <div class="row"><div class="seat" data-seat="T2-S5"></div><div class="seat" data-seat="T2-S6"></div></div>
                 </div>
-
-                <!-- ========= T3 OVAL (8 SEATS) ========= -->
+                <!-- T3 OVAL -->
                 <div class="table-block">
-                    <div class="row">
-                        <div class="seat" data-seat="T3-S1"></div>
-                        <div class="seat" data-seat="T3-S2"></div>
-                    </div>
+                    <div class="row"><div class="seat" data-seat="T3-S1"></div><div class="seat" data-seat="T3-S2"></div></div>
                     <div class="row">
                         <div class="seat left" data-seat="T3-S3"></div>
-                        <div class="table-shape oval">T3</div>
+                        <div class="table-shape oval bg-zinc-100 dark:bg-zinc-800">T3</div>
                         <div class="seat right" data-seat="T3-S4"></div>
                     </div>
-                    <div class="row">
-                        <div class="seat" data-seat="T3-S5"></div>
-                        <div class="seat" data-seat="T3-S6"></div>
-                        <div class="seat" data-seat="T3-S7"></div>
-                        <div class="seat" data-seat="T3-S8"></div>
-                    </div>
+                    <div class="row"><div class="seat" data-seat="T3-S5"></div><div class="seat" data-seat="T3-S6"></div><div class="seat" data-seat="T3-S7"></div><div class="seat" data-seat="T3-S8"></div></div>
                 </div>
-
-                <!-- ========= T4 ROUND (4 SEATS) ========= -->
-                <div class="table-block">
-                    <div class="seat top" data-seat="T4-S1"></div>
-                    <div class="row">
-                        <div class="seat left" data-seat="T4-S2"></div>
-                        <div class="table-shape round">T4</div>
-                        <div class="seat right" data-seat="T4-S3"></div>
-                    </div>
-                    <div class="seat bottom" data-seat="T4-S4"></div>
-                </div>
-
-                <!-- ========= T5 RECTANGLE (6 SEATS) ========= -->
-                <div class="table-block">
-                    <div class="row">
-                        <div class="seat" data-seat="T5-S1"></div>
-                        <div class="seat" data-seat="T5-S2"></div>
-                    </div>
-                    <div class="row">
-                        <div class="seat left" data-seat="T5-S3"></div>
-                        <div class="table-shape rect">T5</div>
-                        <div class="seat right" data-seat="T5-S4"></div>
-                    </div>
-                    <div class="row">
-                        <div class="seat" data-seat="T5-S5"></div>
-                        <div class="seat" data-seat="T5-S6"></div>
-                    </div>
-                </div>
-
-                <!-- ========= T6 OVAL (8 SEATS) ========= -->
-                <div class="table-block">
-                    <div class="row">
-                        <div class="seat" data-seat="T6-S1"></div>
-                        <div class="seat" data-seat="T6-S2"></div>
-                    </div>
-                    <div class="row">
-                        <div class="seat left" data-seat="T6-S3"></div>
-                        <div class="table-shape oval">T6</div>
-                        <div class="seat right" data-seat="T6-S4"></div>
-                    </div>
-                    <div class="row">
-                        <div class="seat" data-seat="T6-S5"></div>
-                        <div class="seat" data-seat="T6-S6"></div>
-                        <div class="seat" data-seat="T6-S7"></div>
-                        <div class="seat" data-seat="T6-S8"></div>
-                    </div>
-                </div>
-
             </div>
         </div>
 
-
-        <!-- ACTION BUTTONS (FIXED BOTTOM) -->
-        <div class="flex justify-end gap-4 pt-4 mt-4 border-t">
-            <button id="closeBooking"
-                    class="px-5 py-2 rounded-xl border">
-                Cancel
-            </button>
-            <button id="confirmBooking"
-                    class="px-5 py-2 rounded-xl bg-primary text-white">
-                Confirm Booking
-            </button>
+        <div class="flex justify-end gap-4 pt-8 mt-8 border-t border-zinc-100">
+            <button id="closeBooking" class="px-8 py-3 rounded-full border-2 border-zinc-200 font-bold hover:bg-zinc-50">Cancel</button>
+            <button id="confirmBooking" class="px-10 py-3 rounded-full bg-primary text-white font-bold hover:bg-rose-700 shadow-xl shadow-rose-500/20 active:scale-95 transition-all">Continue to Reservation ➔</button>
         </div>
     </div>
-    <!-- DATE TIME MODAL -->
-    <div id="dateTimeModal"
-         class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-50">
-
-        <div class="bg-white rounded-2xl p-6 w-full max-w-md">
-            <h3 class="text-xl font-bold mb-4">Select Date & Time</h3>
-
-            <label class="block mb-2">Date</label>
-            <input type="date" id="bookingDate"
-                   class="w-full border rounded-xl px-4 py-2 mb-4">
-
-            <label class="block mb-2">Time</label>
-            <input type="time" id="bookingTime"
-                   class="w-full border rounded-xl px-4 py-2 mb-6">
-
-            <div class="flex justify-end gap-3">
-                <button id="cancelDateTime" class="px-4 py-2 border rounded-xl">
-                    Cancel
-                </button>
-                <button id="saveDateTime"
-                        class="px-4 py-2 bg-primary text-white rounded-xl">
-                    Confirm
-                </button>
-            </div>
-        </div>
-    </div>
-
 </div>
+
+<!-- Date/Time Selection for Booking -->
+<div id="dateTimeModal" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-[110] backdrop-blur-sm">
+    <div class="bg-white dark:bg-zinc-900 rounded-[2.5rem] p-10 w-full max-w-md shadow-2xl">
+        <h3 class="text-3xl font-serif font-bold mb-8">Pick your spot</h3>
+        
+        <div class="space-y-6 mb-10">
+            <div>
+                <label class="font-bold text-xs text-zinc-400 uppercase tracking-tighter block mb-2">Preferred Date</label>
+                <input type="date" id="bookingDate" class="w-full bg-zinc-50 dark:bg-zinc-800 border-2 border-zinc-100 dark:border-zinc-700 rounded-2xl px-6 py-4 outline-none focus:ring-2 focus:ring-primary transition-all">
+            </div>
+            <div>
+                <label class="font-bold text-xs text-zinc-400 uppercase tracking-tighter block mb-2">Arrival Time</label>
+                <input type="time" id="bookingTime" class="w-full bg-zinc-50 dark:bg-zinc-800 border-2 border-zinc-100 dark:border-zinc-700 rounded-2xl px-6 py-4 outline-none focus:ring-2 focus:ring-primary transition-all">
+            </div>
+        </div>
+
+        <div class="flex flex-col gap-3">
+            <button id="saveDateTime" class="w-full py-4 bg-primary text-white font-bold rounded-2xl shadow-xl shadow-rose-500/20 hover:bg-rose-700 transition-all active:scale-95">Complete Reservation</button>
+            <button id="cancelDateTime" class="w-full py-4 text-zinc-500 font-bold hover:text-zinc-900 transition-colors">Go Back</button>
+        </div>
+    </div>
 </div>
 
 </body>

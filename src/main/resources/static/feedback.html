@@ -3,48 +3,78 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Feedback | JAVADINE</title>
-
+    <title>Feedback | URBAN EATS</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="/style.css" />
-
     <script>
         tailwind.config = {
             darkMode: "class",
-            theme: { extend: { colors: { primary: "#e11d48", accent: "#facc15" } } }
+            theme: { 
+                extend: { 
+                    colors: { primary: "#e11d48", accent: "#facc15" },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    }
+                } 
+            }
         };
     </script>
+    <script defer src="/script.js"></script>
+    <script src="/modals.js"></script>
+    <script src="https://js.puter.com/v2/"></script>
+    <script defer src="/chatbot.js"></script>
     <style>
         .star { cursor: pointer; font-size: 1.6rem; }
         .star.inactive { color: #cbd5e1; } /* zinc-300 */
         .star.active { color: #f59e0b; }   /* amber-500 */
-        .glass { background: rgba(255,255,255,0.6); backdrop-filter: blur(6px) }
     </style>
 </head>
+<body class="mesh-bg dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 font-sans">
 
-<body class="bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 font-[Poppins]">
-
-<header class="backdrop-blur bg-white/70 dark:bg-zinc-900/60 shadow sticky top-0 z-50">
-    <nav class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-        <a href="index.html" class="flex items-center gap-3">
-            <img src="/assets/javadine-logo.png"
-                 class="h-9 w-auto scale-[4] -my-3"
-                 style="transform-origin: left; max-height: none; transform: scale(4) translate(-10px, 0.1px);"
-                 alt="JAVADINE logo" />
+<header class="bg-white/80 dark:bg-zinc-900/80 backdrop-blur-xl border-b border-zinc-200/50 dark:border-zinc-800 sticky top-0 z-50">
+    <nav class="max-w-7xl mx-auto flex items-center justify-between gap-4 px-6 py-4">
+        
+        <!-- Logo -->
+        <a href="index.html" class="flex-shrink-0 group flex items-center gap-2">
+            <span class="text-xl md:text-2xl font-black text-zinc-900 dark:text-zinc-50 tracking-tight">URBAN<span class="text-primary">EATS</span></span>
         </a>
-        <div class="flex items-center gap-3">
-            <a href="orders.html" class="text-sm px-3 py-2 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800">My Orders</a>
-            <a href="cart.html" class="text-sm px-3 py-2 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800">Cart</a>
+
+        <!-- Desktop Navigation Links -->
+        <div class="hidden lg:flex items-center gap-10 font-bold text-sm text-zinc-500 dark:text-zinc-400">
+            <a href="index.html" class="hover:text-primary transition-colors">Home</a>
+            <a href="menu.html" class="hover:text-primary transition-colors">Menu</a>
+            <a href="about.html" class="hover:text-primary transition-colors">About</a>
+            <a href="careers.html" class="hover:text-primary transition-colors">Careers</a>
+            <a href="contact.html" class="hover:text-primary transition-colors">Contact</a>
+        </div>
+
+        <!-- Right Side Actions -->
+        <div class="flex items-center gap-4">
+            <button id="themeToggle" class="p-2.5 rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">🌙</button>
+
+            <div class="hidden sm:flex items-center gap-4 border-l border-zinc-200 dark:border-zinc-700 pl-4">
+                <a href="my-bookings.html" class="text-sm font-semibold text-zinc-600 dark:text-zinc-300 hover:text-primary transition-colors">Reservations</a>
+                
+                <a href="cart.html" class="relative p-2.5 rounded-full bg-zinc-100/50 dark:bg-zinc-800/50 hover:bg-zinc-100 transition-colors">
+                    <span class="text-xl">🛒</span>
+                    <span id="cartBadge" class="absolute top-0 right-0 bg-primary text-white text-[10px] font-black px-1.5 py-0.5 rounded-full shadow-lg border-2 border-white dark:border-zinc-900">0</span>
+                </a>
+                
+                <a id="authLink" href="auth.html" class="rounded-full px-6 py-2.5 bg-zinc-900 text-white text-sm font-bold hover:bg-zinc-800 shadow-xl shadow-zinc-900/10 transition-all active:scale-95">Sign In</a>
+                <div id="welcomeUser" class="hidden text-sm font-black text-primary"></div>
+                <button id="logoutBtn" class="hidden rounded-full px-5 py-2 border-2 border-zinc-200 dark:border-zinc-700 text-sm font-bold hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-all">Log Out</button>
+            </div>
         </div>
     </nav>
 </header>
 
 <main class="max-w-4xl mx-auto px-4 py-10">
     <h1 class="text-3xl font-bold mb-4">Share Your Feedback</h1>
-    <p class="text-sm text-zinc-500 mb-6">We’d love to hear about your experience. Your feedback helps us improve JAVADINE.</p>
+    <p class="text-sm text-zinc-500 mb-6">We’d love to hear about your experience. Your feedback helps us improve URBAN EATS.</p>
 
     <div id="toast-root" class="fixed right-4 bottom-6 z-50"></div>
 
@@ -96,7 +126,7 @@
 
 <footer class="mt-16 bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300">
     <div class="max-w-6xl mx-auto px-4 py-10">
-        <div class="text-sm text-center">© 2025 JAVADINE. All rights reserved.</div>
+        <div class="text-sm text-center">© 2025 URBAN EATS. All rights reserved.</div>
     </div>
 </footer>
 
@@ -179,7 +209,9 @@
                     body: JSON.stringify(payload)
                 });
                 if (!res.ok) throw new Error(await res.text());
-                toast('Feedback submitted!');
+                
+                await window.showAlert('Success', 'Feedback submitted successfully! Thank you for your time.');
+                window.location.href = 'orders.html';
 
                 form.reset();
                 renderStars(5);

@@ -100,7 +100,7 @@ document.addEventListener("DOMContentLoaded", () => {
     /* ---------- CONFIRM BOOKING ---------- */
     confirmBooking?.addEventListener("click", () => {
         if (bookingType.value === "table" && selectedSeats.length === 0) {
-            alert("Please select at least one seat");
+            window.showAlert("Reservation", "Please select at least one seat");
             return;
         }
         dateTimeModal.classList.remove("hidden");
@@ -193,7 +193,7 @@ async function apiFetch(url, options = {}) {
     }
 
     if (res.status === 401) {
-        alert("Session expired. Please login again.");
+        window.showAlert("Session expired. Please login again.");
         localStorage.removeItem("jwt");
         localStorage.removeItem("userEmail");
         localStorage.removeItem("userName");
@@ -386,7 +386,7 @@ let PRODUCTS = [];
 async function loadMenuFromServer() {
     try {
         const data = await apiFetch("/api/menu");
-        console.log("[script] /api/menu ->", data);
+        // "[script] /api/menu ->", data);
         if (data && Array.isArray(data) && data.length > 0) {
             PRODUCTS = data.map((it) => ({ ...it, img: normalizeImgPath(it.img) }));
         } else {
@@ -436,7 +436,13 @@ function renderMenu(filterText, filterVeg, sort) {
     const host = document.getElementById("menuGrid");
     if (!host) return;
     let items = PRODUCTS.slice();
-    if (filterText) items = items.filter((i) => i.name.toLowerCase().includes(filterText.toLowerCase()));
+    if (filterText) {
+        const query = filterText.toLowerCase();
+        items = items.filter((i) => 
+            i.name.toLowerCase().includes(query) || 
+            (i.category && i.category.toLowerCase().includes(query))
+        );
+    }
     if (filterVeg === "veg") items = items.filter((i) => i.veg);
     if (filterVeg === "nonveg") items = items.filter((i) => !i.veg);
     if (sort === "price_asc") items.sort((a, b) => a.price - b.price);
@@ -603,7 +609,7 @@ function renderMenu(filterText, filterVeg, sort) {
             const token = localStorage.getItem("jwt");
             const email = localStorage.getItem("userEmail");
             if (!email || !token) {
-                alert('Please login to place an order.');
+                window.showAlert("Authentication Required", 'Please login to place an order.');
                 const authPath = window.location.pathname.startsWith('/assets') ? '/assets/auth.html#login' : '/auth.html#login';
                 window.location.href = authPath;
                 return;
@@ -614,13 +620,13 @@ function renderMenu(filterText, filterVeg, sort) {
             try { parsed = JSON.parse(raw); } catch (e) { parsed = {}; }
             let cartArr = Array.isArray(parsed) ? parsed : Object.values(parsed || {});
             if (!cartArr || cartArr.length === 0) {
-                alert('Your cart is empty.');
+                window.showAlert("Cart Empty", 'Your cart is empty.');
                 return;
             }
 
             const address = (addressEl && addressEl.value && addressEl.value.trim()) || localStorage.getItem('lastAddress') || '';
             if (!address) {
-                alert('Please provide delivery address.');
+                window.showAlert("Address Required", 'Please provide delivery address.');
                 if (addressEl) addressEl.focus();
                 return;
             }
@@ -649,7 +655,7 @@ function renderMenu(filterText, filterVeg, sort) {
             });
 
             if (res.status === 401) {
-                alert('Session expired. Please login again.');
+                window.showAlert("Session Expired", 'Session expired. Please login again.');
                 localStorage.removeItem('jwt');
                 localStorage.removeItem('userEmail');
                 localStorage.removeItem('userName');
@@ -662,7 +668,7 @@ function renderMenu(filterText, filterVeg, sort) {
             if (!res.ok) {
                 const txt = await res.text().catch(() => null);
                 console.error('placeOrder error response:', res.status, txt);
-                alert('Failed to place order: ' + (txt || ('HTTP ' + res.status)));
+                window.showAlert("Order Failed", 'Failed to place order: ' + (txt || ('HTTP ' + res.status)));
                 return;
             }
 
@@ -670,7 +676,7 @@ function renderMenu(filterText, filterVeg, sort) {
             if (typeof toast === 'function') {
                 toast('Order placed! ID: ' + (saved && (saved.id || saved._id) ? (saved.id || saved._id) : '—'));
             } else {
-                alert('Order placed!');
+                window.showAlert("Order Success", 'Order placed!');
             }
 
             // clear cart
@@ -684,7 +690,7 @@ function renderMenu(filterText, filterVeg, sort) {
 
         } catch (err) {
             console.error('placeOrder exception:', err);
-            alert('Failed to place order: ' + (err && err.message ? err.message : 'unknown error'));
+            window.showAlert("Order Error", 'Failed to place order: ' + (err && err.message ? err.message : 'unknown error'));
         }
     };
 
@@ -790,17 +796,29 @@ function renderMenu(filterText, filterVeg, sort) {
             const addressSafe = o.address ? o.address : "—";
             if (o.status === "Ongoing") anyOngoing = true;
 
+            const firstItemName = o.items && o.items[0] ? o.items[0].name : "Order";
+            const orderTitle = o.items && o.items.length > 1 ? `Order for ${firstItemName} + ${o.items.length - 1} more...` : `Order for ${firstItemName}`;
+            
+            const statusLower = (o.status || "").toLowerCase();
+            let statusColor = "#dc2626"; // Default/Preparing/Pending (Red)
+            if (statusLower === "delivered") {
+                statusColor = "#16a34a"; // Green
+            } else if (statusLower === "out for delivery" || statusLower === "ongoing") {
+                statusColor = "#ca8a04"; // Yellow/Amber
+            }
+
             html += `
       <div class="glass p-4 rounded-2xl">
         <div class="flex justify-between items-start">
           <div>
-            <div class="font-semibold">${escapeHtml(o.id)}</div>
-            <div class="text-sm text-zinc-500">${when}</div>
-            <div class="text-sm text-zinc-500 mt-1">Address: <span class="font-medium text-zinc-700 dark:text-zinc-200">${escapeHtml(addressSafe)}</span></div>
+            <div class="font-bold text-lg text-zinc-900 dark:text-zinc-50">${escapeHtml(orderTitle)}</div>
+            <div class="text-xs text-zinc-400 font-mono mt-0.5">ID: ${escapeHtml(o.id)}</div>
+            <div class="text-sm text-zinc-500 mt-1">${when}</div>
+            <div class="text-sm text-zinc-500 mt-1 italic">To: ${escapeHtml(addressSafe)}</div>
           </div>
           <div class="text-right">
-            <div class="text-sm text-zinc-500">₹${escapeHtml(String(o.total || 0))}</div>
-            <div class="mt-2"><span class="inline-block px-2 py-1 rounded-full text-xs font-semibold" style="background:${ o.status === "Delivered" ? "#00c853" : o.status === "Ongoing" ? "#ffb300" : "#e53935" };color:white">${escapeHtml(o.status || "")}</span></div>
+            <div class="text-lg font-black text-primary">₹${escapeHtml(String(o.total || 0))}</div>
+            <div class="mt-2"><span class="inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider" style="background:${statusColor};color:white">${escapeHtml(o.status || "")}</span></div>
           </div>
         </div>
 
@@ -893,8 +911,108 @@ function renderMenu(filterText, filterVeg, sort) {
 
     window.renderOrdersWithAddress = renderOrdersWithAddress;
 
-    try { renderOrdersWithAddress(); } catch (e) { console.warn(e); }
+    async function renderOrderDetails() {
+        const host = document.getElementById("orderDetails");
+        if (!host) return;
 
+        const urlParams = new URLSearchParams(window.location.search);
+        const orderId = urlParams.get('id');
+        if (!orderId) {
+            host.innerHTML = '<div class="glass p-6 rounded-2xl text-center">Order ID not found.</div>';
+            return;
+        }
+
+        host.innerHTML = '<div class="text-center py-10"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div><p class="mt-4 text-zinc-500">Loading order details...</p></div>';
+
+        try {
+            const order = await apiFetch(`/api/orders/${orderId}`);
+            if (!order || order.error) {
+                host.innerHTML = `<div class="glass p-6 rounded-2xl text-center text-red-500">${order ? order.error : 'Order not found or access denied.'}</div>`;
+                return;
+            }
+
+            const when = new Date(order.when).toLocaleString();
+            const statusLower = (order.status || "").toLowerCase();
+            let statusColor = "#dc2626";
+            if (statusLower === "delivered") statusColor = "#16a34a";
+            else if (statusLower === "out for delivery" || statusLower === "ongoing") statusColor = "#ca8a04";
+
+            const itemsHtml = (order.items || []).map(it => `
+                <div class="flex items-center gap-4 py-3 border-b border-zinc-100 dark:border-zinc-800 last:border-0">
+                    <img src="${normalizeImgPath(it.img)}" class="w-16 h-16 rounded-xl object-cover" alt="${escapeHtml(it.name)}">
+                    <div class="flex-1">
+                        <div class="font-bold text-zinc-900 dark:text-zinc-50">${escapeHtml(it.name)}</div>
+                        <div class="text-sm text-zinc-400">₹${it.price} × ${it.qty}</div>
+                    </div>
+                    <div class="font-black text-zinc-900 dark:text-zinc-50">₹${it.price * it.qty}</div>
+                </div>
+            `).join("");
+
+            host.innerHTML = `
+                <div class="flex flex-col md:flex-row justify-between items-start gap-6 border-b border-zinc-200 dark:border-zinc-800 pb-6 mb-6">
+                    <div>
+                        <h2 class="text-3xl font-black text-zinc-900 dark:text-zinc-50 mb-1">Order Details</h2>
+                        <div class="text-sm font-mono text-zinc-400">ID: ${escapeHtml(order.id)}</div>
+                        <div class="text-sm text-zinc-500 mt-2">${when}</div>
+                    </div>
+                    <div class="text-right">
+                        <span class="inline-block px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest text-white shadow-lg" style="background:${statusColor}">
+                            ${escapeHtml(order.status)}
+                        </span>
+                        <div class="mt-4 text-sm text-zinc-500 italic">Delivering to:<br><span class="font-bold text-zinc-700 dark:text-zinc-200 not-italic">${escapeHtml(order.address)}</span></div>
+                    </div>
+                </div>
+
+                <div class="mb-8">
+                    <h3 class="text-lg font-bold mb-4 flex items-center gap-2">
+                        <span>📦</span> Items Ordered
+                    </h3>
+                    <div class="bg-zinc-50/50 dark:bg-zinc-900/50 rounded-2xl p-4 border border-zinc-100 dark:border-zinc-800">
+                        ${itemsHtml}
+                    </div>
+                </div>
+
+                <div class="bg-primary/5 dark:bg-primary/10 rounded-3xl p-6 border-2 border-primary/10">
+                    <h3 class="text-lg font-black text-primary mb-4 flex items-center gap-2 underline underline-offset-4">
+                        <span>💳</span> Digital Receipt
+                    </h3>
+                    <div class="space-y-3 font-medium">
+                        <div class="flex justify-between text-zinc-600 dark:text-zinc-400">
+                            <span>Subtotal</span>
+                            <span>₹${order.total}</span>
+                        </div>
+                        <div class="flex justify-between text-zinc-600 dark:text-zinc-400">
+                            <span>Delivery Fee</span>
+                            <span class="text-green-600 dark:text-green-500">FREE</span>
+                        </div>
+                        <div class="flex justify-between text-zinc-600 dark:text-zinc-400">
+                            <span>Tax (Included)</span>
+                            <span>₹0</span>
+                        </div>
+                        <div class="pt-3 border-t-2 border-dotted border-zinc-200 dark:border-zinc-700 flex justify-between items-center text-xl font-black text-zinc-900 dark:text-zinc-50">
+                            <span>Total Amount</span>
+                            <span class="text-primary">₹${order.total}</span>
+                        </div>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-zinc-200/50 dark:border-zinc-800/50 text-center text-[10px] text-zinc-400 uppercase tracking-[0.2em] font-black">
+                        Thank you for ordering with Urban Eats!
+                    </div>
+                </div>
+
+                <div class="mt-8 flex gap-4">
+                    <a href="orders.html" class="flex-1 text-center bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 font-bold py-3 rounded-2xl transition-all">← Back to Orders</a>
+                    <button onclick="window.print()" class="px-6 py-3 bg-zinc-900 text-white font-bold rounded-2xl hover:bg-zinc-800 transition-all">Print Bill</button>
+                </div>
+            `;
+        } catch (err) {
+            console.error(err);
+            host.innerHTML = '<div class="glass p-6 rounded-2xl text-center text-red-500">Failed to load order details.</div>';
+        }
+    }
+    window.renderOrderDetails = renderOrderDetails;
+
+    try { renderOrdersWithAddress(); } catch (e) { console.warn(e); }
+    if (document.getElementById("orderDetails")) { renderOrderDetails(); }
 })();
 
 // --------------------
@@ -952,20 +1070,36 @@ window.addEventListener("storage", (ev) => {
         return;
     }
 
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
     function buildHomeCardsHtml(products, placeholderImg) {
         placeholderImg = placeholderImg || (window.placeholder || "/assets/no-image.jpeg");
         const normalizeImg = (p) => (typeof window.normalizeImgPath === "function" ? window.normalizeImgPath(p) : (p || placeholderImg));
         return (products || []).slice(0, 6).map(it => {
             const imgSrc = normalizeImg(it.img);
             return `
-        <div class="card" data-id="${it.id}">
-          <img loading="lazy" decoding="async" src="${imgSrc}" class="card-img" alt="${escapeHtml(it.name)}"
-               onerror="this.onerror=null;this.src='${placeholderImg}'" />
-          <div class="card-body">
-            <h4 class="card-title">${escapeHtml(it.name)}</h4>
-            <p class="card-desc">${escapeHtml(it.category)} · ⭐ ${it.rating} · ${it.eta} mins</p>
-            <div class="card-bottom">
-              <span class="price">₹${Number(it.price || 0).toFixed(0)}</span>
+        <div class="card group" data-id="${it.id}">
+          <div class="relative overflow-hidden rounded-3xl mb-4 h-64 md:h-72">
+             <img loading="lazy" decoding="async" src="${imgSrc}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" alt="${escapeHtml(it.name)}"
+                  onerror="this.onerror=null;this.src='${placeholderImg}'" />
+             <div class="absolute top-4 right-4 px-3 py-1 bg-white/90 backdrop-blur-sm rounded-full text-[10px] font-black uppercase text-primary border border-rose-100 italic">
+                ${escapeHtml(it.category)}
+             </div>
+          </div>
+          <div class="px-2">
+            <div class="flex items-center justify-between mb-2">
+                <h4 class="text-xl font-bold text-zinc-900 dark:text-zinc-50 font-serif">${escapeHtml(it.name)}</h4>
+                <div class="text-sm font-black text-zinc-400">⭐ ${it.rating}</div>
+            </div>
+            <p class="text-sm text-zinc-500 mb-6 font-medium">${it.eta} mins delivery time</p>
+            <div class="flex items-center justify-between pt-4 border-t border-zinc-100">
+              <span class="text-2xl font-black text-primary">₹${Number(it.price || 0).toFixed(0)}</span>
               <div class="add-wrap" data-id="${it.id}" data-name="${escapeHtml(it.name)}" data-price="${it.price}" data-img="${imgSrc}"></div>
             </div>
           </div>
@@ -973,9 +1107,23 @@ window.addEventListener("storage", (ev) => {
         }).join("");
     }
 
-    function escapeHtml(str) {
-        if (typeof str !== "string") return str ?? "";
-        return str.replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    function renderMarquee(products) {
+        const marquee = document.getElementById("marqueeContent");
+        if (!marquee) return;
+        
+        let shuffled = shuffleArray([...(products || [])]);
+        const items = shuffled.slice(0, 8);
+        if (items.length === 0) return;
+
+        const contentHtml = items.map(it => `
+            <div class="flex items-center gap-6 px-4">
+                <img src="${normalizeImgPath(it.img)}" class="w-16 h-16 rounded-full object-cover border-4 border-white shadow-lg" alt="${it.name}">
+                <span class="text-2xl font-black tracking-tighter text-zinc-400 dark:text-zinc-700 uppercase group-hover:text-primary transition-colors">${escapeHtml(it.name)}</span>
+            </div>
+        `).join("");
+
+        // Duplicate for infinite effect
+        marquee.innerHTML = contentHtml + contentHtml;
     }
 
     function shimRenderHomeCards() {
@@ -986,20 +1134,24 @@ window.addEventListener("storage", (ev) => {
             fetch("/api/menu").then(r => r.ok ? r.json() : Promise.reject(r.status)).then(data => {
                 const normalized = Array.isArray(data) ? data.map(normalizeProduct) : [];
                 window.PRODUCTS = normalized;
-                host.innerHTML = buildHomeCardsHtml(normalized, window.placeholder);
+                let shuffled = shuffleArray([...normalized]);
+                host.innerHTML = buildHomeCardsHtml(shuffled, window.placeholder);
+                renderMarquee(normalized);
                 attachAddControlsToHost(host);
             }).catch(() => {});
         }
         if (products && products.length > 0) {
-            host.innerHTML = buildHomeCardsHtml(products, window.placeholder);
+            let shuffled = shuffleArray([...products]);
+            host.innerHTML = buildHomeCardsHtml(shuffled, window.placeholder);
+            renderMarquee(products);
             attachAddControlsToHost(host);
             return;
         }
         const fallbacks = [
-            { id: "fallback_p1", name: "Margherita Pizza", price: 299, rating: 4.5, eta: 30, category: "Pizza", veg: true, img: "static/assets/margherita-pizza.jpeg" },
-            { id: "fallback_p2", name: "cheese Burger", price: 149, rating: 4.2, eta: 20, category: "Burger", veg: true, img: "static/assets/classic-burger.jpeg" },
-            { id: "fallback_p3", name: "fudge brownie", price: 349, rating: 4.7, eta: 40, category: "Desert", veg: true, img: "static/assets/fudge-brownie.jpeg" },
-            { id: "fallback_p4", name: "Creamy Alfredo", price: 259, rating: 4.3, eta: 25, category: "Pasta", veg: true, img: "static/assets/creamy-alfredo.jpeg" }
+            { id: "fallback_p1", name: "Margherita Pizza", price: 299, rating: 4.5, eta: 30, category: "Pizza", veg: true, img: "/assets/margherita-pizza.jpeg" },
+            { id: "fallback_p2", name: "Cheese Burger", price: 149, rating: 4.2, eta: 20, category: "Burger", veg: true, img: "/assets/classic-burger.jpeg" },
+            { id: "fallback_p3", name: "Fudge Brownie", price: 349, rating: 4.7, eta: 40, category: "Dessert", veg: true, img: "/assets/fudge-brownie.jpeg" },
+            { id: "fallback_p4", name: "Creamy Alfredo", price: 259, rating: 4.3, eta: 25, category: "Pasta", veg: true, img: "/assets/creamy-alfredo.jpeg" }
         ];
         host.innerHTML = buildHomeCardsHtml(fallbacks, window.placeholder);
         attachAddControlsToHost(host);
@@ -1101,8 +1253,17 @@ async function loadAndRenderMenu() {
         }
         const normalized = data.map(normalizeProduct);
         window.PRODUCTS = normalized;
-        renderMenuCards(normalized);
-        console.log("loadAndRenderMenu: rendered", normalized.length, "items");
+        const menuSearch = document.getElementById("menuSearch");
+        if (menuSearch && menuSearch.value) {
+            if (typeof renderMenu === "function") {
+                renderMenu(menuSearch.value, "all", ""); 
+            } else {
+                renderMenuCards(normalized.filter(i => i.name.toLowerCase().includes(menuSearch.value.toLowerCase())));
+            }
+        } else {
+            renderMenuCards(normalized);
+        }
+        // "loadAndRenderMenu: rendered", normalized.length, "items");
     } catch (err) {
         console.error("loadAndRenderMenu error:", err);
         renderMenuCards([]);
@@ -1126,8 +1287,44 @@ async function loadAndRenderMenu() {
     const menuSearch = document.getElementById("menuSearch");
     const sortSelect = document.getElementById("sortSelect");
     const filterVeg = document.getElementById("filterVeg");
+    const globalSearch = document.getElementById("globalSearch");
     let vegState = "all";
-    if (menuSearch) menuSearch.addEventListener("input", () => renderMenu(menuSearch.value, vegState, sortSelect ? sortSelect.value : ""));
+
+    if (globalSearch) {
+        globalSearch.addEventListener("keypress", (e) => {
+            if (e.key === "Enter" && globalSearch.value.trim() !== "") {
+                window.location.href = `/menu.html?q=${encodeURIComponent(globalSearch.value.trim())}`;
+            }
+        });
+        
+        const searchIcon = globalSearch.nextElementSibling;
+        if (searchIcon && searchIcon.tagName === "SPAN") {
+            searchIcon.style.cursor = "pointer";
+            searchIcon.addEventListener("click", () => {
+                if (globalSearch.value.trim() !== "") {
+                    window.location.href = `/menu.html?q=${encodeURIComponent(globalSearch.value.trim())}`;
+                }
+            });
+        }
+    }
+
+    if (menuSearch) {
+        const urlParams = new URLSearchParams(window.location.search);
+        const query = urlParams.get('q');
+        if (query) {
+            menuSearch.value = query;
+        }
+        menuSearch.addEventListener("input", () => {
+            if (typeof renderMenu === "function") renderMenu(menuSearch.value, vegState, sortSelect ? sortSelect.value : "");
+            else if (typeof renderMenuCards === "function") {
+                const query = menuSearch.value.toLowerCase();
+                renderMenuCards(window.PRODUCTS.filter(i => 
+                    i.name.toLowerCase().includes(query) || 
+                    (i.category && i.category.toLowerCase().includes(query))
+                ));
+            }
+        });
+    }
     if (sortSelect) sortSelect.addEventListener("change", () => renderMenu(menuSearch ? menuSearch.value : "", vegState, sortSelect.value));
     if (filterVeg) filterVeg.addEventListener("click", () => {
         vegState = vegState === "all" ? "veg" : vegState === "veg" ? "nonveg" : "all";
@@ -1149,18 +1346,18 @@ async function loadAndRenderMenu() {
 
     document.addEventListener('DOMContentLoaded', async () => {
         try {
-            console.log("[script] DOMContentLoaded - initializing menu");
+            // "[script] DOMContentLoaded - initializing menu");
             if (typeof loadMenuFromServer === 'function') {
                 await loadMenuFromServer();
-                console.log("[script] loadMenuFromServer completed, PRODUCTS length:", PRODUCTS.length);
+                // "[script] loadMenuFromServer completed, PRODUCTS length:", PRODUCTS.length);
             } else { console.warn("[script] loadMenuFromServer not defined"); }
 
             if (typeof renderHomeCards === 'function' && document.getElementById('homeCards')) {
-                try { renderHomeCards(); console.log("[script] renderHomeCards called"); } catch (e) { console.error("[script] renderHomeCards failed:", e); }
+                try { renderHomeCards(); /* "[script] renderHomeCards called"); */ } catch (e) { console.error("[script] renderHomeCards failed:", e); }
             }
 
             if (typeof renderMenu === 'function' && document.getElementById('menuGrid')) {
-                try { renderMenu(); console.log("[script] renderMenu called"); } catch (e) { console.error("[script] renderMenu failed:", e); }
+                try { renderMenu(); /* "[script] renderMenu called"); */ } catch (e) { console.error("[script] renderMenu failed:", e); }
             }
         } catch (err) {
             console.error("[script] init error:", err);

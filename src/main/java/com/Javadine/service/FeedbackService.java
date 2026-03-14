@@ -42,4 +42,8 @@ public class FeedbackService {
         f.setReplyWhen(Instant.now());
         return repo.save(f);
     }
+
+    public boolean hasFeedbackForOrder(String orderId) {
+        return repo.existsByOrderId(orderId);
+    }
 }

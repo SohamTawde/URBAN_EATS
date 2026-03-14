@@ -15,6 +15,15 @@ body {
     font-family: "Poppins", sans-serif;
 }
 
+.mesh-bg {
+    background-color: #fafafa;
+    background-image: 
+        radial-gradient(at 0% 0%, hsla(348,83%,95%,1) 0, transparent 50%), 
+        radial-gradient(at 50% 0%, hsla(348,83%,98%,1) 0, transparent 50%), 
+        radial-gradient(at 100% 0%, hsla(348,83%,95%,1) 0, transparent 50%);
+    background-attachment: fixed;
+}
+
 /* Glass effect containers */
 .glass {
     background: var(--glass);
@@ -238,4 +247,85 @@ body {
     object-fit: cover;
     border-radius: 8px;
     background: #f3f4f6;
+}
+
+/* Custom Modal (Urban Eats Style) */
+.custom-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 1.5rem;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+.custom-modal-backdrop.show {
+    opacity: 1;
+}
+
+.custom-modal {
+    background: white;
+    width: 100%;
+    max-width: 420px;
+    border-radius: 1.5rem;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    padding: 2rem;
+    transform: scale(0.9);
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.custom-modal-backdrop.show .custom-modal {
+    transform: scale(1);
+}
+
+.custom-modal h3 {
+    font-size: 1.25rem;
+    font-weight: 800;
+    margin-bottom: 0.75rem;
+    color: #18181b;
+}
+
+.custom-modal p {
+    color: #52525b;
+    line-height: 1.6;
+    margin-bottom: 2rem;
+}
+
+.custom-modal-actions {
+    display: flex;
+    gap: 0.75rem;
+    justify-content: flex-end;
+}
+
+.modal-btn {
+    padding: 0.75rem 1.5rem;
+    border-radius: 1rem;
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.modal-btn-confirm {
+    background: #e11d48;
+    color: white;
+    border: none;
+    box-shadow: 0 4px 14px 0 rgba(225, 29, 72, 0.39);
+}
+.modal-btn-confirm:hover {
+    filter: brightness(1.1);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(225, 29, 72, 0.45);
+}
+
+.modal-btn-cancel {
+    background: #f4f4f5;
+    color: #3f3f46;
+    border: none;
+}
+.modal-btn-cancel:hover {
+    background: #e4e4e7;
 }

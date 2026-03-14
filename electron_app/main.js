@@ -3,11 +3,12 @@ const { spawn } = require("child_process");
 const path = require("path");
 const http = require("http");
 
-Menu.setApplicationMenu(null);
 
 let splash;
 let mainWindow;
 let backendProcess;
+
+// We'll set the menu after the app is ready
 
 /* ---------------- BACKEND ---------------- */
 
@@ -100,6 +101,9 @@ async function createWindows() {
 /* ---------------- APP LIFECYCLE ---------------- */
 
 app.whenReady().then(() => {
+    if (Menu) {
+        Menu.setApplicationMenu(null);
+    }
     startBackend();
     createWindows();
 });

@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Random;
+import java.security.SecureRandom;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -26,8 +26,7 @@ public class AuthController {
             UserRepository userRepo,
             PasswordEncoder passwordEncoder,
             JwtUtil jwtUtil,
-            EmailService emailService
-    ) {
+            EmailService emailService) {
         this.userRepo = userRepo;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
@@ -35,8 +34,10 @@ public class AuthController {
     }
 
     /* ---------------- OTP helper ---------------- */
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+
     private String generateOtp() {
-        return String.valueOf(100000 + new Random().nextInt(900000));
+        return String.valueOf(100000 + SECURE_RANDOM.nextInt(900000));
     }
 
     /* ---------------- SIGNUP ---------------- */
@@ -48,21 +49,20 @@ public class AuthController {
         }
 
         user.setPassword(passwordEncoder.encode(user.getPassword()));
-        user.setRole(user.getRole() == null ? "USER" : user.getRole().toUpperCase());
+        // Force role to USER — never trust client-supplied role on signup
+        user.setRole("USER");
 
         String otp = generateOtp();
         user.setEmailOtp(otp);
         user.setEmailOtpExpiry(Instant.now().plusSeconds(300)); // 5 minutes
         user.setEmailVerified(false);
 
-
         userRepo.save(user);
         emailService.sendOtp(user.getEmail(), otp);
 
         return ResponseEntity.ok(Map.of(
                 "message", "OTP sent to email. Please verify.",
-                "email", user.getEmail()
-        ));
+                "email", user.getEmail()));
     }
 
     /* ---------------- VERIFY OTP ---------------- */
@@ -88,6 +88,11 @@ public class AuthController {
                     .body(Map.of("message", "OTP expired"));
         }
 
+        // Verify OTP matches
+        if (!otp.equals(user.getEmailOtp())) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "Invalid OTP"));
+        }
 
         user.setEmailVerified(true);
         user.setEmailOtp(null);
@@ -119,7 +124,6 @@ public class AuthController {
         userRepo.save(user);
         emailService.sendOtp(email, otp);
 
-
         return ResponseEntity.ok(Map.of("message", "OTP resent successfully"));
     }
 
@@ -140,8 +144,7 @@ public class AuthController {
         if (!user.isEmailVerified()) {
             return ResponseEntity.status(403).body(Map.of(
                     "message", "Email not verified",
-                    "email", user.getEmail()
-            ));
+                    "email", user.getEmail()));
         }
 
         String token = jwtUtil.generateToken(user.getEmail());
@@ -150,7 +153,6 @@ public class AuthController {
                 "token", token,
                 "name", user.getName(),
                 "email", user.getEmail(),
-                "role", user.getRole()
-        ));
+                "role", user.getRole()));
     }
 }

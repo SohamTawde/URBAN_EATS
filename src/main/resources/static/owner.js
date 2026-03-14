@@ -12,6 +12,19 @@ let MENU_ITEMS = [];
 ================================ */
 document.addEventListener("DOMContentLoaded", () => {
 
+    const logoutBtn = document.getElementById("logoutBtn");
+    if (logoutBtn) {
+        logoutBtn.addEventListener("click", async () => {
+            if (await window.showConfirm("Logout", "Are you sure you want to log out?")) {
+                localStorage.removeItem("jwt");
+                localStorage.removeItem("userEmail");
+                localStorage.removeItem("userName");
+                localStorage.removeItem("userRole");
+                window.location.href = "/auth.html";
+            }
+        });
+    }
+
     /* ---------- TAB SWITCH ---------- */
     document.querySelectorAll(".tab").forEach(tab => {
         tab.addEventListener("click", () => {
@@ -32,6 +45,10 @@ document.addEventListener("DOMContentLoaded", () => {
             if (target === "orders") loadOrders();
             if (target === "reservations") loadReservations();
             if (target === "menu") loadMenu();
+            if (target === "careers") {
+                loadAdminJobs();
+                loadAdminApplications();
+            }
             if (target === "feedback") loadFeedback();
         });
     });
@@ -51,6 +68,10 @@ function authHeader() {
 /* ===============================
    ANALYTICS
 ================================ */
+let analyticsChartInstance = null;
+let topItemsChartInstance = null;
+let orderStatusChartInstance = null;
+
 async function loadAnalytics() {
     try {
         const res = await fetch("/api/orders", { headers: authHeader() });
@@ -65,6 +86,123 @@ async function loadAnalytics() {
         document.getElementById("totalRevenue").textContent = `₹${totalRevenue}`;
         document.getElementById("totalOrders").textContent = totalOrders;
         document.getElementById("avgOrder").textContent = `₹${avg.toFixed(2)}`;
+
+        // Process data for Charts
+        const dailyData = {};
+        const itemSales = {};
+        const statusCounts = { "Ongoing": 0, "Delivered": 0, "Cancelled": 0 };
+
+        orders.forEach(o => {
+            const dateStr = new Date(o.when).toLocaleDateString();
+            if(!dailyData[dateStr]) dailyData[dateStr] = 0;
+            dailyData[dateStr] += (o.total || 0);
+
+            // Status counts
+            const stat = o.status || "Ongoing";
+            if(statusCounts[stat] === undefined) statusCounts[stat] = 0;
+            statusCounts[stat]++;
+
+            // Item counts
+            if (o.items && Array.isArray(o.items)) {
+                o.items.forEach(it => {
+                    const itemName = it.name || "Unknown";
+                    if(!itemSales[itemName]) itemSales[itemName] = 0;
+                    itemSales[itemName] += (it.qty || 1);
+                });
+            }
+        });
+
+        // 1. Daily Revenue Chart
+        const dates = Object.keys(dailyData).sort((a,b) => new Date(a) - new Date(b));
+        const revenues = dates.map(d => dailyData[d]);
+
+        const ctx = document.getElementById('analyticsChart');
+        if(ctx) {
+            if (analyticsChartInstance) analyticsChartInstance.destroy();
+            analyticsChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: dates.length > 0 ? dates : ['No Data'],
+                    datasets: [{
+                        label: 'Daily Revenue (₹)',
+                        data: revenues.length > 0 ? revenues : [0],
+                        backgroundColor: 'rgba(255, 122, 24, 0.8)',
+                        borderColor: '#ff7a18',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'top' } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { callback: function(v) { return '₹' + v; } } }
+                    }
+                }
+            });
+        }
+
+        // 2. Top Selling Items Chart
+        const sortedItems = Object.keys(itemSales).sort((a,b) => itemSales[b] - itemSales[a]).slice(0, 5);
+        const topItemQtys = sortedItems.map(name => itemSales[name]);
+
+        const ctxTop = document.getElementById('topItemsChart');
+        if(ctxTop) {
+            if (topItemsChartInstance) topItemsChartInstance.destroy();
+            topItemsChartInstance = new Chart(ctxTop, {
+                type: 'bar',
+                data: {
+                    labels: sortedItems.length > 0 ? sortedItems : ['No Data'],
+                    datasets: [{
+                        label: 'Quantity Sold',
+                        data: topItemQtys.length > 0 ? topItemQtys : [0],
+                        backgroundColor: 'rgba(52, 211, 153, 0.8)', // emerald
+                        borderColor: '#10b981',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y', // Horizontal bar char
+                    plugins: { legend: { position: 'top' } },
+                    scales: {
+                        x: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        // 3. Order Status Distribution Chart
+        const statusLabels = Object.keys(statusCounts);
+        const statusData = statusLabels.map(l => statusCounts[l]);
+
+        const ctxStatus = document.getElementById('orderStatusChart');
+        if(ctxStatus) {
+            if (orderStatusChartInstance) orderStatusChartInstance.destroy();
+            orderStatusChartInstance = new Chart(ctxStatus, {
+                type: 'doughnut',
+                data: {
+                    labels: statusLabels,
+                    datasets: [{
+                        data: statusData,
+                        backgroundColor: [
+                            'rgba(59, 130, 246, 0.8)', // blue (Ongoing)
+                            'rgba(16, 185, 129, 0.8)', // green (Delivered)
+                            'rgba(239, 68, 68, 0.8)'   // red (Cancelled)
+                        ],
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+        }
 
     } catch (e) {
         console.error("Analytics error", e);
@@ -89,24 +227,34 @@ async function loadOrders() {
 
         orders.forEach(o => {
             box.innerHTML += `
-            <div class="bg-white p-4 rounded-xl shadow space-y-2">
-                <div class="flex justify-between">
+            <div class="bg-white rounded-2xl shadow-sm border border-zinc-200 overflow-hidden hover:shadow-md transition-shadow">
+                <div class="p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-zinc-50/50 border-b border-zinc-100">
                     <div>
-                        <p class="font-semibold">${o.userEmail}</p>
-                        <p class="text-sm text-zinc-500">
-                            ${new Date(o.when).toLocaleString()}
-                        </p>
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="bg-primary/10 text-primary text-xs font-bold px-2 py-0.5 rounded-md uppercase tracking-wider">Order #${o.id ? o.id.substring(o.id.length - 6).toUpperCase() : 'N/A'}</span>
+                            <p class="text-sm font-medium text-zinc-500">${new Date(o.when).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'})}</p>
+                        </div>
+                        <p class="font-bold text-zinc-800 text-lg">${o.userEmail}</p>
                     </div>
-                    <span class="font-bold">₹${o.total}</span>
+                    <div class="text-right">
+                        <p class="text-xs text-zinc-500 font-medium uppercase tracking-wider mb-1">Total Amount</p>
+                        <span class="text-2xl font-black text-primary">₹${o.total.toFixed(2)}</span>
+                    </div>
                 </div>
 
-                <div class="flex justify-between items-center">
-                    <span class="text-sm font-medium">Status</span>
-                    <select
-                        onchange="updateOrderStatus('${o.id}', this.value)"
-                        class="border rounded px-2 py-1 text-sm">
-                        ${orderStatusOptions(o.status)}
-                    </select>
+                <div class="p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div class="flex-1">
+                        <!-- Future: Put order items list here if the backend sends it -->
+                        <p class="text-sm text-zinc-600 font-medium">Customer Order Details</p>
+                    </div>
+                    <div class="flex items-center gap-3 bg-zinc-50 px-4 py-2 rounded-xl border border-zinc-200">
+                        <span class="text-sm font-bold text-zinc-600 uppercase tracking-wider">Status:</span>
+                        <select
+                            onchange="updateOrderStatus('${o.id}', this.value)"
+                            class="bg-white border border-zinc-300 rounded-lg px-3 py-1.5 text-sm font-medium text-zinc-800 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer shadow-sm">
+                            ${orderStatusOptions(o.status)}
+                        </select>
+                    </div>
                 </div>
             </div>`;
         });
@@ -124,15 +272,25 @@ function orderStatusOptions(current) {
 }
 
 async function updateOrderStatus(id, status) {
-    await fetch(`/api/orders/status/${id}`, {
-        method: "PUT",
-        headers: {
-            ...authHeader(),
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ status })
-    });
-    loadOrders();
+    try {
+        const res = await fetch(`/api/orders/${id}`, {
+            method: "PUT",
+            headers: {
+                ...authHeader(),
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ status })
+        });
+        if (!res.ok) {
+            window.showAlert("Error", "Failed to update order status.");
+            loadOrders(); // revert on failure
+        }
+        // On success, the dropdown already shows the new value, so we don't re-render the whole list to prevent scroll jumping.
+    } catch (e) {
+        console.error(e);
+        window.showAlert("Error", "Network error while updating status.");
+        loadOrders();
+    }
 }
 
 /* ===============================
@@ -153,33 +311,47 @@ async function loadReservations() {
 
         bookings.forEach(b => {
             box.innerHTML += `
-            <div class="bg-white rounded-xl shadow p-4 flex justify-between items-center">
-                <div>
-                    <p class="font-semibold">${b.userEmail}</p>
-                    <p class="text-sm text-zinc-500">${b.date} • ${b.time}</p>
-                    <p class="text-sm">Seats: ${b.seats?.join(", ") || "-"}</p>
+            <div id="booking-card-${b.id}" class="bg-white rounded-2xl shadow-sm border border-zinc-200 overflow-hidden hover:shadow-md transition-shadow">
+                <div class="p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-zinc-50/50 border-b border-zinc-100">
+                    <div>
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="bg-primary/10 text-primary text-xs font-bold px-2 py-0.5 rounded-md uppercase tracking-wider">Booking #${b.id ? b.id.substring(b.id.length - 6).toUpperCase() : 'N/A'}</span>
+                            <span class="status-badge px-2 py-0.5 rounded-md text-xs font-bold tracking-wider uppercase
+                                ${b.status === "ACTIVE"
+                                    ? "bg-yellow-100 text-yellow-700"
+                                    : b.status === "CONFIRMED"
+                                        ? "bg-green-100 text-green-700"
+                                        : "bg-red-100 text-red-700"}">
+                                ${b.status}
+                            </span>
+                        </div>
+                        <p class="font-bold text-zinc-800 text-lg">${b.userEmail}</p>
+                    </div>
+                    <div class="action-buttons flex items-center gap-2">
+                        ${b.status === "ACTIVE" ? `
+                            <button onclick="updateBookingStatus('${b.id}','CONFIRMED')"
+                                class="bg-green-500 hover:bg-green-600 transition-colors text-white font-medium px-4 py-2 rounded-xl text-sm shadow-sm">
+                                Confirm
+                            </button>
+                            <button onclick="updateBookingStatus('${b.id}','REJECTED')"
+                                class="bg-red-50 hover:bg-red-100 transition-colors text-red-600 font-medium px-4 py-2 rounded-xl text-sm border border-red-200">
+                                Reject
+                            </button>
+                        ` : ""}
+                    </div>
                 </div>
 
-                <div class="flex gap-2 items-center">
-                    <span class="px-3 py-1 rounded-full text-xs
-                        ${b.status === "ACTIVE"
-                ? "bg-yellow-100 text-yellow-700"
-                : b.status === "CONFIRMED"
-                    ? "bg-green-100 text-green-700"
-                    : "bg-red-100 text-red-700"}">
-                        ${b.status}
-                    </span>
-
-                    ${b.status === "ACTIVE" ? `
-                        <button onclick="updateBookingStatus('${b.id}','CONFIRMED')"
-                            class="bg-green-500 text-white px-3 py-1 rounded">
-                            Confirm
-                        </button>
-                        <button onclick="updateBookingStatus('${b.id}','REJECTED')"
-                            class="bg-red-500 text-white px-3 py-1 rounded">
-                            Reject
-                        </button>
-                    ` : ""}
+                <div class="p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div class="flex items-center gap-6">
+                        <div>
+                            <p class="text-xs text-zinc-500 font-medium uppercase tracking-wider mb-1">Date & Time</p>
+                            <p class="text-sm font-bold text-zinc-700">${b.date} &bull; ${b.time}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-zinc-500 font-medium uppercase tracking-wider mb-1">Seats reserved</p>
+                            <p class="text-sm font-bold text-zinc-700">${b.seats?.join(", ") || "N/A"}</p>
+                        </div>
+                    </div>
                 </div>
             </div>`;
         });
@@ -190,7 +362,7 @@ async function loadReservations() {
 }
 
 async function updateBookingStatus(id, status) {
-    await fetch(`/api/seat-bookings/status/${id}`, {
+    const res = await fetch(`/api/seat-bookings/status/${id}`, {
         method: "PUT",
         headers: {
             ...authHeader(),
@@ -198,7 +370,27 @@ async function updateBookingStatus(id, status) {
         },
         body: JSON.stringify({ status })
     });
-    loadReservations();
+    
+    if (res.ok) {
+        const card = document.getElementById(`booking-card-${id}`);
+        if (card) {
+            const badge = card.querySelector(".status-badge");
+            if (badge) {
+                badge.textContent = status;
+                badge.className = `status-badge px-2 py-0.5 rounded-md text-xs font-bold tracking-wider uppercase ${
+                    status === "ACTIVE" ? "bg-yellow-100 text-yellow-700" :
+                    status === "CONFIRMED" ? "bg-green-100 text-green-700" :
+                    "bg-red-100 text-red-700"
+                }`;
+            }
+            const actions = card.querySelector(".action-buttons");
+            if (actions) actions.innerHTML = "";
+        } else {
+            loadReservations();
+        }
+    } else {
+        window.showAlert("Error", "Failed to update booking status.");
+    }
 }
 
 /* ===============================
@@ -222,33 +414,21 @@ async function loadMenu() {
             box.innerHTML = "<p class='text-zinc-500'>No menu items</p>";
             return;
         }
-
         items.forEach(item => {
             box.innerHTML += `
-            <div class="bg-white rounded-2xl shadow overflow-hidden">
-                <img src="${item.img || '/assets/no-image.jpeg'}"
-                     class="h-44 w-full object-cover"
-                     onerror="this.src='/assets/no-image.jpeg'" />
-
-                <div class="p-4 space-y-2">
-                    <h4 class="font-semibold text-lg">${item.name}</h4>
-                    <p class="text-sm text-zinc-500">${item.category || "-"}</p>
-
-                    <div class="flex justify-between">
-                        <span class="font-bold text-primary">₹${item.price}</span>
-                    </div>
-
-                    <div class="flex gap-2 pt-2">
-                        <button onclick="editMenuItem('${item.id}')"
-                                class="flex-1 border rounded-lg py-1">
-                            ✏️ Edit
-                        </button>
-
-                        <button onclick="deleteMenuItem('${item.id}')"
-                                class="flex-1 bg-red-100 text-red-600 rounded-lg py-1">
-                            🗑 Delete
-                        </button>
-                    </div>
+            <div id="menu-card-${item.id}" class="bg-white p-4 rounded-xl shadow-sm border border-zinc-100 flex items-center gap-4">
+                <img src="${item.img || '/placeholder-food.jpg'}" class="w-16 h-16 rounded-lg object-cover">
+                <div class="flex-1">
+                    <h4 class="font-bold">${item.name}</h4>
+                    <p class="text-sm text-zinc-500">₹${item.price} • ${item.category}</p>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="editMenuItem('${item.id}')" class="p-2 text-zinc-400 hover:text-primary transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                    </button>
+                    <button onclick="deleteMenuItem('${item.id}')" class="p-2 text-zinc-400 hover:text-red-500 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
                 </div>
             </div>`;
         });
@@ -266,13 +446,14 @@ function openAddItemModal() {
     document.getElementById("menuCategory").value = "";
     document.getElementById("menuPrice").value = "";
     document.getElementById("menuImage").value = "";
+    document.getElementById("menuEta").value = "";
     document.getElementById("menuAvailable").checked = true;
     document.getElementById("menuModal").classList.remove("hidden");
 }
 
 function editMenuItem(id) {
     const item = MENU_ITEMS.find(i => String(i.id) === String(id));
-    if (!item) return alert("Item not found");
+    if (!item) return window.showAlert("Error", "Item not found");
 
     document.getElementById("menuModalTitle").textContent = "Edit Menu Item";
     document.getElementById("menuItemId").value = item.id;
@@ -280,6 +461,7 @@ function editMenuItem(id) {
     document.getElementById("menuCategory").value = item.category || "";
     document.getElementById("menuPrice").value = item.price;
     document.getElementById("menuImage").value = item.img || "";
+    document.getElementById("menuEta").value = item.eta || "";
     document.getElementById("menuAvailable").checked = item.available !== false;
     document.getElementById("menuModal").classList.remove("hidden");
 }
@@ -292,6 +474,7 @@ async function saveMenuItem() {
         category: document.getElementById("menuCategory").value.trim(),
         price: Number(document.getElementById("menuPrice").value),
         img: document.getElementById("menuImage").value.trim(),
+        eta: Number(document.getElementById("menuEta").value) || 15,
         available: document.getElementById("menuAvailable").checked
     };
 
@@ -307,7 +490,7 @@ async function saveMenuItem() {
         body: JSON.stringify(payload)
     });
 
-    if (!res.ok) return alert("Save failed");
+    if (!res.ok) return window.showAlert("Error", "Save failed");
 
     closeMenuModal();
     loadMenu();
@@ -318,15 +501,26 @@ function closeMenuModal() {
 }
 
 async function deleteMenuItem(id) {
-    if (!confirm("Delete this menu item?")) return;
+    if (!(await window.showConfirm("Delete Item", "Are you sure you want to delete this menu item?"))) return;
 
     const res = await fetch(`/api/menu/${id}`, {
         method: "DELETE",
         headers: authHeader()
     });
 
-    if (!res.ok) return alert("Delete failed");
-    loadMenu();
+    if (!res.ok) return window.showAlert("Error", "Delete failed");
+    
+    const card = document.getElementById(`menu-card-${id}`);
+    if (card) {
+        card.style.opacity = "0";
+        card.style.transform = "translateX(20px)";
+        setTimeout(() => {
+            card.remove();
+            if (document.getElementById("menuItemsList").children.length === 0) loadMenu();
+        }, 300);
+    } else {
+        loadMenu();
+    }
 }
 
 /* ===============================
@@ -334,7 +528,277 @@ async function deleteMenuItem(id) {
 ================================ */
 async function loadFeedback() {
     const box = document.getElementById("feedbackList");
-    box.innerHTML = "<p class='text-zinc-500'>No feedback yet.</p>";
+    if (!box) return;
+    box.innerHTML = "<p class='text-zinc-500'>Loading feedback...</p>";
+
+    try {
+        const res = await fetch("/api/feedback/all", { headers: authHeader() });
+        if (!res.ok) throw new Error("Failed to load feedback");
+
+        const feedbacks = await res.json();
+        if (feedbacks.length === 0) {
+            box.innerHTML = "<p class='text-zinc-500'>No feedback yet.</p>";
+            return;
+        }
+
+        box.innerHTML = feedbacks.map(fb => `
+            <div id="fb-card-${fb.id}" class="bg-white rounded-2xl shadow-sm border border-zinc-200 overflow-hidden hover:shadow-md transition-shadow">
+                <div class="p-5">
+                    <div class="flex flex-col sm:flex-row justify-between items-start gap-3 mb-4">
+                        <div>
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="bg-primary/10 text-primary text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md">Feedback</span>
+                                <span class="text-xs font-medium text-zinc-400 font-mono">${new Date(fb.when).toLocaleString()}</span>
+                            </div>
+                            <h4 class="font-black text-zinc-900 text-lg">${fb.name || fb.userEmail}</h4>
+                            <p class="text-xs text-zinc-500 font-medium">${fb.userEmail}</p>
+                        </div>
+                        <div class="flex items-center gap-1 bg-zinc-50 px-3 py-1.5 rounded-xl border border-zinc-100">
+                            <div class="flex text-amber-400 text-sm">
+                                ${Array(5).fill(0).map((_, i) => i < fb.rating ? '★' : '☆').join('')}
+                            </div>
+                            <span class="text-xs font-black text-zinc-900 ml-1">${fb.rating}/5</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-zinc-50 rounded-xl p-4 border border-zinc-100 mb-4">
+                        <p class="text-zinc-700 leading-relaxed font-medium">"${fb.message}"</p>
+                        ${fb.orderId ? `<div class="mt-2 text-[10px] font-bold text-primary uppercase tracking-wider">Order ID: ${fb.orderId}</div>` : ''}
+                    </div>
+
+                    <div id="reply-container-${fb.id}">
+                        ${fb.reply ? `
+                            <div class="bg-primary/5 rounded-xl p-4 border-l-4 border-primary">
+                                <div class="flex justify-between items-center mb-1">
+                                    <span class="text-[10px] font-black uppercase tracking-widest text-primary">Owner's Reply</span>
+                                    <span class="text-[10px] text-zinc-400 font-mono">${fb.replyWhen ? new Date(fb.replyWhen).toLocaleString() : ''}</span>
+                                </div>
+                                <p class="text-sm font-bold text-zinc-900">${fb.reply}</p>
+                            </div>
+                        ` : `
+                            <div class="flex gap-2">
+                                <input id="reply-input-${fb.id}" type="text" placeholder="Write a reply..." 
+                                    class="flex-1 bg-zinc-100 border-none rounded-xl px-4 py-2 text-sm focus:ring-2 focus:ring-primary outline-none transition-all">
+                                <button onclick="sendFeedbackReply('${fb.id}')" 
+                                    class="bg-zinc-900 text-white px-4 py-2 rounded-xl text-sm font-black hover:bg-primary transition-all shadow-sm">
+                                    Reply
+                                </button>
+                            </div>
+                        `}
+                    </div>
+                </div>
+            </div>
+        `).join("");
+
+    } catch (e) {
+        console.error("Feedback load error", e);
+        box.innerHTML = "<p class='text-red-500'>Failed to load feedback.</p>";
+    }
+}
+
+async function sendFeedbackReply(id) {
+    const input = document.getElementById(`reply-input-${id}`);
+    const reply = input.value.trim();
+    if (!reply) return;
+
+    try {
+        const res = await fetch(`/api/feedback/${id}/reply`, {
+            method: "PUT",
+            headers: {
+                ...authHeader(),
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ reply, replyBy: "Owner" })
+        });
+
+        if (!res.ok) throw new Error("Failed to send reply");
+
+        // Success: re-load to show the reply
+        loadFeedback();
+    } catch (e) {
+        console.error(e);
+        window.showAlert("Error", "Failed to send reply.");
+    }
+}
+
+window.sendFeedbackReply = sendFeedbackReply;
+
+/* ===============================
+   CAREERS
+================================ */
+async function loadAdminJobs() {
+    const box = document.getElementById("adminJobListings");
+    box.innerHTML = "";
+
+    try {
+        const res = await fetch("/api/jobs");
+        const jobs = await res.json();
+
+        if (jobs.length === 0) {
+            box.innerHTML = "<p class='text-zinc-500'>No jobs listed.</p>";
+            return;
+        }
+
+        jobs.forEach(job => {
+            box.innerHTML += `
+            <div id="job-card-${job.id}" class="bg-white p-4 rounded-xl shadow flex flex-col md:flex-row justify-between md:items-center gap-4 transition-all duration-300">
+                <div>
+                    <h4 class="font-bold text-lg">${job.title}</h4>
+                    <p class="text-sm text-zinc-600 line-clamp-2">${job.description}</p>
+                    <p class="text-xs text-zinc-500 mt-1">Skills: ${job.requiredSkills}</p>
+                </div>
+                <button onclick="deleteJob('${job.id}')" class="px-4 py-2 bg-red-50 text-red-600 rounded-lg shrink-0 hover:bg-red-100 transition-colors">
+                    Delete
+                </button>
+            </div>
+            `;
+        });
+    } catch(e) { console.error(e); }
+}
+
+async function loadAdminApplications() {
+    const box = document.getElementById("adminJobApplications");
+    box.innerHTML = "";
+
+    try {
+        const res = await fetch("/api/admin/jobs/applications", { headers: authHeader() });
+        const apps = await res.json();
+
+        if (apps.length === 0) {
+            box.innerHTML = "<p class='text-zinc-500'>No applications received.</p>";
+            return;
+        }
+
+        apps.forEach(app => {
+            let statusColor = "bg-yellow-100 text-yellow-700";
+            if(app.status === 'Accepted') statusColor = "bg-green-100 text-green-700";
+            if(app.status === 'Rejected') statusColor = "bg-red-100 text-red-700";
+
+            box.innerHTML += `
+            <div id="app-card-${app.id}" class="bg-white p-4 rounded-xl shadow space-y-3 transition-all duration-300">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <h4 class="font-bold">${app.applicantName} <span class="text-sm font-normal text-zinc-500">applied for</span> ${app.positionAppliedFor}</h4>
+                        <p class="text-sm text-zinc-600">📧 ${app.email} | 📞 ${app.phoneNumber}</p>
+                        <p class="text-xs text-zinc-400">Applied: ${new Date(app.appliedAt).toLocaleString()}</p>
+                    </div>
+                    <span class="status-badge px-2 py-1 text-xs rounded-full ${statusColor}">${app.status}</span>
+                </div>
+                
+                <div class="flex flex-wrap gap-2 items-center bg-zinc-50 p-2 rounded-lg border border-zinc-100 text-sm">
+                    <span class="text-zinc-500 font-medium">Resume:</span>
+                    <a href="data:${app.cvContentType};base64,${app.cvBase64}" download="${app.cvFileName}" class="text-primary hover:underline flex items-center gap-1">
+                        Download ${app.cvFileName}
+                    </a>
+                </div>
+
+                ${app.status === 'Pending' ? `
+                <div class="action-buttons flex gap-2 pt-2 border-t border-zinc-100">
+                    <button onclick="updateAppStatus('${app.id}', 'Accepted')" class="px-3 py-1.5 bg-green-500 text-white rounded text-sm hover:bg-green-600">Accept</button>
+                    <button onclick="updateAppStatus('${app.id}', 'Rejected')" class="px-3 py-1.5 bg-red-500 text-white rounded text-sm hover:bg-red-600">Reject</button>
+                </div>
+                ` : ""}
+            </div>
+            `;
+        });
+    } catch(e) { console.error(e); }
+}
+
+function openAddJobModal() {
+    document.getElementById("jobTitle").value = "";
+    document.getElementById("jobDescription").value = "";
+    document.getElementById("jobSkills").value = "";
+    document.getElementById("jobModal").classList.remove("hidden");
+    document.getElementById("jobModal").classList.add("flex");
+}
+
+function closeJobModal() {
+    document.getElementById("jobModal").classList.add("hidden");
+    document.getElementById("jobModal").classList.remove("flex");
+}
+
+async function saveJobListing() {
+    const title = document.getElementById("jobTitle").value;
+    const description = document.getElementById("jobDescription").value;
+    const requiredSkills = document.getElementById("jobSkills").value;
+
+    if (!title || !description) return window.showAlert("Required Fields", "Title and Description are required");
+
+    const payload = { title, description, requiredSkills };
+
+    const res = await fetch("/api/admin/jobs", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            ...authHeader()
+        },
+        body: JSON.stringify(payload)
+    });
+
+    if (res.ok) {
+        closeJobModal();
+        loadAdminJobs();
+    } else {
+        window.showAlert("Error", "Failed to save job");
+    }
+}
+
+async function deleteJob(id) {
+    if(!(await window.showConfirm("Delete Job", "Delete this job listing?"))) return;
+    
+    const res = await fetch(`/api/admin/jobs/${id}`, {
+        method: "DELETE",
+        headers: authHeader()
+    });
+    
+    if (res.ok) {
+        const card = document.getElementById(`job-card-${id}`);
+        if (card) {
+            card.style.opacity = "0";
+            card.style.transform = "scale(0.95)";
+            setTimeout(() => {
+                card.remove();
+                if (document.getElementById("adminJobList").children.length === 0) loadAdminJobs();
+            }, 300);
+        } else {
+            loadAdminJobs();
+        }
+    } else {
+        window.showAlert("Error", "Failed to delete job");
+    }
+}
+
+async function updateAppStatus(id, status) {
+    if(!(await window.showConfirm("Update Status", `Mark this application as ${status}?`))) return;
+
+    const res = await fetch(`/api/admin/jobs/applications/${id}/status`, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json",
+            ...authHeader()
+        },
+        body: JSON.stringify({ status })
+    });
+
+    if (res.ok) {
+        const card = document.getElementById(`app-card-${id}`);
+        if (card) {
+            const badge = card.querySelector(".status-badge");
+            if (badge) {
+                let statusColor = "bg-yellow-100 text-yellow-700";
+                if(status === 'Accepted') statusColor = "bg-green-100 text-green-700";
+                if(status === 'Rejected') statusColor = "bg-red-100 text-red-700";
+                badge.textContent = status;
+                badge.className = `status-badge px-2 py-1 text-xs rounded-full ${statusColor}`;
+            }
+            const actions = card.querySelector(".action-buttons");
+            if (actions) actions.remove();
+        } else {
+            loadAdminApplications();
+        }
+    } else {
+        window.showAlert("Error", "Failed to update status");
+    }
 }
 
 /* ===============================
@@ -345,3 +809,8 @@ window.editMenuItem = editMenuItem;
 window.saveMenuItem = saveMenuItem;
 window.closeMenuModal = closeMenuModal;
 window.deleteMenuItem = deleteMenuItem;
+window.openAddJobModal = openAddJobModal;
+window.closeJobModal = closeJobModal;
+window.saveJobListing = saveJobListing;
+window.deleteJob = deleteJob;
+window.updateAppStatus = updateAppStatus;

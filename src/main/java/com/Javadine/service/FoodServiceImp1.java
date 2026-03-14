@@ -11,9 +11,11 @@ import java.util.Optional;
 public class FoodServiceImp1 implements FoodService {
 
     private final FoodRepository repo;
+    private final ImageDownloaderService imageDownloader;
 
-    public FoodServiceImp1(FoodRepository repo) {
+    public FoodServiceImp1(FoodRepository repo, ImageDownloaderService imageDownloader) {
         this.repo = repo;
+        this.imageDownloader = imageDownloader;
     }
 
     @Override
@@ -30,6 +32,12 @@ public class FoodServiceImp1 implements FoodService {
     public Food create(Food food) {
         // ensure it's treated as new
         food.setId(null);
+        
+        // Handle image downloading if URL
+        if (food.getImg() != null) {
+            food.setImg(imageDownloader.downloadImage(food.getImg()));
+        }
+        
         return repo.save(food);
     }
 
@@ -42,10 +50,20 @@ public class FoodServiceImp1 implements FoodService {
             existing.setRating(food.getRating());
             existing.setEta(food.getEta());
             existing.setVeg(food.isVeg());
-            existing.setImg(food.getImg());
+            
+            // Handle image downloading if URL changed or is new URL
+            if (food.getImg() != null && !food.getImg().equals(existing.getImg())) {
+                existing.setImg(imageDownloader.downloadImage(food.getImg()));
+            } else if (food.getImg() != null) {
+                existing.setImg(food.getImg());
+            }
+            
             return repo.save(existing);
         }).orElseGet(() -> {
             food.setId(id);
+            if (food.getImg() != null) {
+                food.setImg(imageDownloader.downloadImage(food.getImg()));
+            }
             return repo.save(food);
         });
     }

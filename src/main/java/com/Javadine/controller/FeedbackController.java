@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.List;
 import java.util.Map;
 
@@ -19,11 +20,20 @@ public class FeedbackController {
         this.service = service;
     }
 
-    // Anyone (auth or not) can post feedback — include userEmail if logged-in
+    // Authenticated users can post feedback — userEmail set from JWT to prevent spoofing
     @PostMapping
-    public ResponseEntity<?> postFeedback(@RequestBody Feedback fb) {
+    public ResponseEntity<?> postFeedback(@RequestBody Feedback fb, Principal principal) {
         if (fb == null || (fb.getMessage() == null || fb.getMessage().isBlank())) {
             return ResponseEntity.badRequest().body(Map.of("error", "message is required"));
+        }
+        if (fb.getOrderId() != null && !fb.getOrderId().isBlank()) {
+            if (service.hasFeedbackForOrder(fb.getOrderId())) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Feedback already submitted for this order"));
+            }
+        }
+        // Set userEmail from authenticated principal, not from client payload
+        if (principal != null) {
+            fb.setUserEmail(principal.getName());
         }
         Feedback saved = service.createFeedback(fb);
         return ResponseEntity.ok(saved);
@@ -36,9 +46,10 @@ public class FeedbackController {
         return ResponseEntity.ok(service.listAll());
     }
 
-    // User: list own feedback by email
+    // User: list own feedback (email extracted from JWT, preventing IDOR)
     @GetMapping("/me")
-    public ResponseEntity<List<Feedback>> myFeedback(@RequestParam String email) {
+    public ResponseEntity<List<Feedback>> myFeedback(Principal principal) {
+        String email = principal.getName();
         return ResponseEntity.ok(service.listForUser(email));
     }
 
