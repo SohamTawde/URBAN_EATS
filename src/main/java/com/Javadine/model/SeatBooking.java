@@ -20,6 +20,8 @@ public class SeatBooking {
     private String time;
     // 🔥 MOST IMPORTANT PART
     private String status;   // 👈 THIS FIELD IS REQUIRED
+    
+    private java.util.Date createdAt;
 
     // ===== GETTERS & SETTERS =====
 
@@ -53,6 +55,14 @@ public class SeatBooking {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public void setCreatedAt(java.util.Date createdAt) {
+        this.createdAt = createdAt;
+    }
+    
+    public java.util.Date getCreatedAt() {
+        return this.createdAt;
     }
 }
 

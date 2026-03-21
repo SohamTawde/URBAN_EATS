@@ -69,19 +69,17 @@ public class SecurityConfig {
 
                 // authorization rules for non-ignored requests
                 .authorizeHttpRequests(auth -> auth
-                        // allow public HTML pages
+                        // allow public HTML pages and scripts
                         .requestMatchers(
                                 "/", "/favicon.ico", "/javadine-logo.png", "/feedback.html", "/forgot-password.html",
                                 "/index.html", "/auth.html", "/cart.html", "/menu.html", "/checkout.html",
                                 "/order-details.html", "/contact.html", "/orders.html", "/my-bookings.html",
-                                "/careers.html", "/landing.html", "/about.html")
+                                "/careers.html", "/landing.html", "/about.html",
+                                "/owner.html", "/owner-menu.html", "/owner-orders.html", "/owner-feedback.html",
+                                "/*.js")
                         .permitAll()
 
                         .requestMatchers("/reset-password").permitAll()
-                        
-                        // Protect owner pages and scripts
-                        .requestMatchers("/owner.html", "/owner-menu.html", "/owner-orders.html", "/owner-feedback.html").hasRole("OWNER")
-                        .requestMatchers("/owner.js").hasRole("OWNER")
 
                         // public auth endpoints
                         .requestMatchers("/api/auth/**").permitAll()
