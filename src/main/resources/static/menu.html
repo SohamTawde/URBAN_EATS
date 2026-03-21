@@ -9,6 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="/style.css" />
+    <script defer src="/cursor.js"></script>
     <script>
         tailwind.config = {
             darkMode: "class",
@@ -73,12 +74,21 @@
     <div class="flex items-center gap-3 mb-6">
         <label for="menuSearch" class="sr-only">Search menu items</label>
         <input id="menuSearch" type="text" placeholder="Search menu..." class="input" />
-        <select id="sortSelect" class="input w-48">
-            <option value="">Sort</option>
-            <option value="price_asc">Price: Low → High</option>
-            <option value="price_desc">Price: High → Low</option>
-            <option value="rating">Best Rated</option>
-        </select>
+        <div class="custom-select-wrapper relative w-56 z-50">
+            <button type="button" class="select-trigger input w-full flex justify-between items-center text-left">
+                <span class="select-text overflow-hidden text-ellipsis whitespace-nowrap">Sort</span>
+                <svg class="w-4 h-4 text-zinc-400 transition-transform select-icon shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </button>
+            <div class="select-options absolute top-full left-0 right-0 mt-2 bg-white dark:bg-zinc-800 border-2 border-zinc-100 dark:border-zinc-700 rounded-2xl shadow-xl overflow-hidden opacity-0 pointer-events-none transition-all scale-95 origin-top">
+                <div class="p-2 flex flex-col gap-1 text-sm font-medium">
+                    <div data-value="" class="select-option w-full text-left px-4 py-3 rounded-xl hover:bg-rose-50 hover:text-primary dark:hover:bg-zinc-700 transition-colors cursor-pointer text-primary bg-rose-50 dark:bg-zinc-700">Sort</div>
+                    <div data-value="price_asc" class="select-option w-full text-left px-4 py-3 rounded-xl hover:bg-rose-50 hover:text-primary dark:hover:bg-zinc-700 transition-colors cursor-pointer">Price: Low → High</div>
+                    <div data-value="price_desc" class="select-option w-full text-left px-4 py-3 rounded-xl hover:bg-rose-50 hover:text-primary dark:hover:bg-zinc-700 transition-colors cursor-pointer">Price: High → Low</div>
+                    <div data-value="rating" class="select-option w-full text-left px-4 py-3 rounded-xl hover:bg-rose-50 hover:text-primary dark:hover:bg-zinc-700 transition-colors cursor-pointer">Best Rated</div>
+                </div>
+            </div>
+            <input type="hidden" id="sortSelect" value="">
+        </div>
         <div class="ml-auto flex gap-2">
             <button id="filterVeg" class="btn">All</button>
         </div>

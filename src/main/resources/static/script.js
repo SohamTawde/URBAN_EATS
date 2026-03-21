@@ -39,6 +39,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const openBooking = document.getElementById("openBooking");
     const bookingModal = document.getElementById("bookingModal");
     const closeBooking = document.getElementById("closeBooking");
+    const cancelBookingBtn = document.getElementById("cancelBookingBtn");
     const bookingType = document.getElementById("bookingType");
     const seatSection = document.getElementById("seatSection");
     const partySection = document.getElementById("partySection");
@@ -59,10 +60,13 @@ document.addEventListener("DOMContentLoaded", () => {
         markBookedSeats();   // live red seats
     });
 
-    closeBooking?.addEventListener("click", () => {
+    const closeModalFn = () => {
         bookingModal.classList.add("hidden");
         resetSelection();
-    });
+    };
+
+    closeBooking?.addEventListener("click", closeModalFn);
+    cancelBookingBtn?.addEventListener("click", closeModalFn);
 
     cancelDateTime?.addEventListener("click", () => {
         dateTimeModal.classList.add("hidden");
@@ -107,7 +111,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     /* ---------- SAVE DATE & TIME (MONGO DB) ---------- */
-    saveDateTime.addEventListener("click", async () => {
+    saveDateTime?.addEventListener("click", async () => {
 
         const date = bookingDate.value;
         const time = bookingTime.value;
@@ -138,7 +142,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // 🔴 IMPORTANT PART
             if (!res.ok) {
-                showToast("❌ Seats already booked. Please choose different seats.");
+                try {
+                    const errData = await res.json();
+                    showToast("❌ " + (errData.error || "Seats already booked. Please choose different seats."));
+                } catch {
+                    showToast("❌ Seats already booked. Please choose different seats.");
+                }
                 return;
             }
 
@@ -155,6 +164,57 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
+
+    /* ---------- CUSTOM SELECT UI LOGIC ---------- */
+    document.querySelectorAll(".custom-select-wrapper").forEach(wrapper => {
+        const trigger = wrapper.querySelector(".select-trigger");
+        const optionsDiv = wrapper.querySelector(".select-options");
+        const textSpan = wrapper.querySelector(".select-text");
+        const hiddenInput = wrapper.querySelector("input[type='hidden']");
+        const allOptions = wrapper.querySelectorAll(".select-option");
+
+        trigger.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const isOpen = !optionsDiv.classList.contains("opacity-0");
+            
+            // Close all other dropdowns first
+            document.querySelectorAll(".select-options").forEach(opt => {
+                opt.classList.add("opacity-0", "pointer-events-none", "scale-95");
+                const icon = opt.previousElementSibling?.querySelector(".select-icon");
+                if(icon) icon.style.transform = "rotate(0deg)";
+            });
+
+            if (!isOpen) {
+                optionsDiv.classList.remove("opacity-0", "pointer-events-none", "scale-95");
+                trigger.querySelector(".select-icon").style.transform = "rotate(180deg)";
+            }
+        });
+
+        allOptions.forEach(opt => {
+            opt.addEventListener("click", (e) => {
+                e.stopPropagation();
+                textSpan.textContent = opt.textContent;
+                hiddenInput.value = opt.dataset.value;
+                
+                allOptions.forEach(o => o.classList.remove("text-primary", "bg-rose-50", "dark:bg-zinc-700"));
+                opt.classList.add("text-primary", "bg-rose-50", "dark:bg-zinc-700");
+
+                optionsDiv.classList.add("opacity-0", "pointer-events-none", "scale-95");
+                trigger.querySelector(".select-icon").style.transform = "rotate(0deg)";
+
+                // Extremely important: manually trigger the 'change' event right after updating the hidden input
+                hiddenInput.dispatchEvent(new Event("change"));
+            });
+        });
+    });
+
+    document.addEventListener("click", () => {
+        document.querySelectorAll(".select-options").forEach(opt => {
+            opt.classList.add("opacity-0", "pointer-events-none", "scale-95");
+            const icon = opt.previousElementSibling?.querySelector(".select-icon");
+            if (icon) icon.style.transform = "rotate(0deg)";
+        });
+    });
 
     /* ---------- HELPERS ---------- */
 
@@ -387,15 +447,8 @@ async function loadMenuFromServer() {
     try {
         const data = await apiFetch("/api/menu");
         // "[script] /api/menu ->", data);
-        if (data && Array.isArray(data) && data.length > 0) {
+        if (data && Array.isArray(data)) {
             PRODUCTS = data.map((it) => ({ ...it, img: normalizeImgPath(it.img) }));
-        } else {
-            PRODUCTS = [
-                { id: "burger_classic", name: "Classic Burger", price: 199, rating: 4.5, eta: 20, category: "Burgers", veg: false, img: normalizeImgPath("classic-burger.jpeg") },
-                { id: "pizza_margherita", name: "Margherita Pizza", price: 299, rating: 4.7, eta: 30, category: "Pizza", veg: true, img: normalizeImgPath("margherita-pizza.jpeg") },
-                { id: "pasta_alfredo", name: "Creamy Alfredo", price: 249, rating: 4.3, eta: 25, category: "Pasta", veg: true, img: normalizeImgPath("creamy-alfredo.jpeg") },
-                { id: "dessert_brownie", name: "Fudge Brownie", price: 159, rating: 4.5, eta: 15, category: "Desserts", veg: true, img: normalizeImgPath("fudge-brownie.jpeg") },
-            ];
         }
         if (document.getElementById("menuGrid")) renderMenu();
         if (document.getElementById("homeCards")) renderHomeCards();
@@ -437,11 +490,12 @@ function renderMenu(filterText, filterVeg, sort) {
     if (!host) return;
     let items = PRODUCTS.slice();
     if (filterText) {
-        const query = filterText.toLowerCase();
-        items = items.filter((i) => 
-            i.name.toLowerCase().includes(query) || 
-            (i.category && i.category.toLowerCase().includes(query))
-        );
+        const query = (filterText || "").toString().toLowerCase();
+        items = items.filter((i) => {
+            const matchName = i.name && i.name.toLowerCase().includes(query);
+            const matchCat = i.category && i.category.toLowerCase().includes(query);
+            return matchName || matchCat;
+        });
     }
     if (filterVeg === "veg") items = items.filter((i) => i.veg);
     if (filterVeg === "nonveg") items = items.filter((i) => !i.veg);
@@ -449,7 +503,7 @@ function renderMenu(filterText, filterVeg, sort) {
     if (sort === "price_desc") items.sort((a, b) => b.price - a.price);
     if (sort === "rating") items.sort((a, b) => b.rating - a.rating);
 
-    const placeholder = PLACEHOLDER_IMG;
+    const placeholder = window.placeholder || "/assets/no-image.jpeg";
     let html = "";
     const favs = JSON.parse(localStorage.getItem("favs") || "[]");
     items.forEach((it) => {
@@ -482,6 +536,51 @@ function renderMenu(filterText, filterVeg, sort) {
         };
     });
 }
+
+// --------------------
+// MENU PAGE FILTER BINDINGS
+// --------------------
+(function initMenuFilters() {
+    document.addEventListener("DOMContentLoaded", () => {
+        const menuSearch = document.getElementById("menuSearch");
+        const sortSelect = document.getElementById("sortSelect");
+        const filterVegBtn = document.getElementById("filterVeg");
+
+        if (menuSearch && sortSelect && filterVegBtn) {
+            let currentFilterVeg = "all"; // 'all', 'veg', 'nonveg'
+            
+            const updateMenu = () => {
+                renderMenu(menuSearch.value, currentFilterVeg, sortSelect.value);
+            };
+
+            menuSearch.addEventListener("input", updateMenu);
+            sortSelect.addEventListener("change", updateMenu);
+            
+            // Add initial active style
+            filterVegBtn.classList.add("bg-zinc-900", "text-white", "border-zinc-900");
+
+            filterVegBtn.addEventListener("click", () => {
+                if (currentFilterVeg === "all") {
+                    currentFilterVeg = "veg";
+                    filterVegBtn.textContent = "Veg Only";
+                    filterVegBtn.classList.remove("bg-zinc-900", "text-white", "border-zinc-900");
+                    filterVegBtn.classList.add("bg-green-100", "text-green-700", "border-green-200");
+                } else if (currentFilterVeg === "veg") {
+                    currentFilterVeg = "nonveg";
+                    filterVegBtn.textContent = "Non-Veg";
+                    filterVegBtn.classList.remove("bg-green-100", "text-green-700", "border-green-200");
+                    filterVegBtn.classList.add("bg-red-100", "text-red-700", "border-red-200");
+                } else {
+                    currentFilterVeg = "all";
+                    filterVegBtn.textContent = "All";
+                    filterVegBtn.classList.remove("bg-red-100", "text-red-700", "border-red-200");
+                    filterVegBtn.classList.add("bg-zinc-900", "text-white", "border-zinc-900");
+                }
+                updateMenu();
+            });
+        }
+    });
+})();
 
 // --------------------
 // CART RENDER (interactive)
@@ -1154,6 +1253,7 @@ window.addEventListener("storage", (ev) => {
             { id: "fallback_p4", name: "Creamy Alfredo", price: 259, rating: 4.3, eta: 25, category: "Pasta", veg: true, img: "/assets/creamy-alfredo.jpeg" }
         ];
         host.innerHTML = buildHomeCardsHtml(fallbacks, window.placeholder);
+        renderMarquee(fallbacks); // Add fallback to marquee
         attachAddControlsToHost(host);
     }
 

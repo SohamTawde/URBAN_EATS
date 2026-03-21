@@ -164,10 +164,11 @@ class UrbanEatsChatbot {
     }
 
     formatMessage(text) {
-        // Simple formatter to handle bold "**text**" and newlines
-        return text
-            .replace(/\\*\\*(.*?)\\*\\*/g, '<strong>$1</strong>')
-            .replace(/\\n/g, '<br/>');
+        // Formatter to handle bold, bullet points, and newlines
+        let formatted = text
+            .replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-primary">$1</strong>')
+            .replace(/\n/g, '<br/>');
+        return formatted;
     }
 
     sendGreeting() {
@@ -196,24 +197,91 @@ class UrbanEatsChatbot {
                 throw new Error("Puter SDK is not loaded.");
             }
 
-            // Get menu context from script.js global PRODUCTS
-            const menuContext = (window.PRODUCTS || []).map(p => 
-                `${p.name} (${p.category}): ₹${p.price} [ID: ${p.id}]`
-            ).join(", ");
+            let systemPrompt = "";
 
-            // Clean system prompt and format history
-            const systemPrompt = this.context === 'owner' 
-                ? "You are an administrative management assistant for Urban Eats. You assist the restaurant owner with viewing analytics, adding/editing/deleting menu items, and reviewing customer activity. Speak professionally but concisely. Note that the restaurant is based in India, so always use Indian Rupees (INR, ₹) for prices. DO NOT use any markdown formatting (like **, *, --, #). Respond only in plain text sentences. Do not use bullet points or asterisks.\n\nCRITICAL: If the owner asks to ADD a new menu item, you MUST first ask them for all required details if they haven't provided them. The required details are: Name, Price, Category, whether it is Veg or Non-Veg, and most importantly, an Image Link. Once the owner provides all details, including the image link, you MUST execute the action by adding the following exact text at the very end of your response: [ADD_ITEM: {\"name\": \"name\", \"price\": 100, \"category\": \"category\", \"veg\": true, \"eta\": 20, \"rating\": 4.5, \"img\": \"url\"}]. Replace the values with the details provided by the owner. Do NOT use fake image links unless the owner says skip. Ask the owner for the image link explicitly."
-                : `You are a helpful customer assistant for Urban Eats in India. 
+            if (this.context === 'owner') {
+                let ownerMenuContext = (typeof MENU_ITEMS !== 'undefined' ? MENU_ITEMS : []);
+                if (ownerMenuContext.length === 0 && typeof window.PRODUCTS !== 'undefined') {
+                    ownerMenuContext = window.PRODUCTS;
+                }
+                const menuStr = ownerMenuContext.map(p => `${p.name} (₹${p.price}) [ID: ${p.id}]`).join(", ");
+                
+                let analyticsStr = "Loading...";
+                let ordersStr = "Loading...";
+                let resvStr = "Loading...";
+                let feedStr = "Loading...";
+                
+                try {
+                    const authH = { "Authorization": "Bearer " + localStorage.getItem("jwt") };
+                    const [ordersRes, resvRes, feedRes] = await Promise.all([
+                        fetch("/api/orders", { headers: authH }),
+                        fetch("/api/seat-bookings/all", { headers: authH }),
+                        fetch("/api/feedback/all", { headers: authH })
+                    ]);
+                    
+                    if(ordersRes.ok) {
+                        const orders = await ordersRes.json();
+                        const totalRev = orders.reduce((s, o) => s + (o.total || 0), 0);
+                        analyticsStr = `Total Revenue ₹${totalRev}, Total Orders ${orders.length}`;
+                        ordersStr = orders.slice(0,3).map(o => `Order #${o.id.substring(o.id.length-6)}: ₹${o.total} (${o.status})`).join(" | ");
+                    }
+                    if(resvRes.ok) {
+                        const resvs = await resvRes.json();
+                        resvStr = resvs.slice(0,3).map(r => `${r.date} ${r.time} - ${r.seats?.length} seats (${r.status})`).join(" | ");
+                    }
+                    if(feedRes.ok) {
+                        const feeds = await feedRes.json();
+                        feedStr = feeds.slice(0,3).map(f => `${f.rating}/5 ⭐ "${f.message}"`).join(" | ");
+                    }
+                } catch(e) { console.error("Could not fetch owner context", e); }
+
+                systemPrompt = `You are an administrative management assistant for Urban Eats (an Indian restaurant). You assist the owner with viewing analytics, adding/editing menu items, and reviewing customer activity.
+CURRENT MENU: ${menuStr || "Empty/Loading"}.
+RECENT DATA:
+- Analytics: ${analyticsStr}
+- 3 Recent Orders: ${ordersStr || 'None'}
+- 3 Reservations: ${resvStr || 'None'}
+- 3 Feedbacks: ${feedStr || 'None'}
+
+INSTRUCTIONS: 
+- Speak professionally. When presenting data (like analytics or recent orders), structure it beautifully using logical line breaks, bullet points (-), and relevant emojis (e.g. 💰, 📦, 📅, ⭐) so it is easy to read. DO NOT squash everything into a single paragraph! You MAY use **bold** text to highlight key numbers or titles.
+- Identify Indian regional dishes correctly, in addition to western dishes.
+- IF THE OWNER ASKS TO ADD A MENU ITEM: 
+  1. Check if it already exists in the CURRENT MENU.
+  2. If it EXISTS: Ask "Do you want to edit that?"
+  3. If it DOES NOT EXIST: Do NOT ask the owner for details. You MUST auto-generate realistic details yourself (category, realistic price in INR, veg/nonveg status, prep time). For the "img" field, you MUST use exactly "/placeholder-food.jpg". Immediately execute the addition by outputting exactly this at the end of your response: [ADD_ITEM: {"name": "...", "price": ..., "category": "...", "veg": true/false, "eta": ..., "img": "/placeholder-food.jpg"}]
+  4. VERY IMPORTANT: In your text response to the owner when adding a new item, you MUST say something like "I have currently added a placeholder image to it, you should consider changing it." to inform them that they need to upload a real image later.
+- IF THE OWNER SAYS "yes" TO EDITING AN ITEM: You MUST STOP and explicitly ask "What would you like to update (name, price, category, veg/nonveg, prep time, or image)?". DO NOT assume what they want to update and DO NOT execute an edit yet.
+- IF THE OWNER PROVIDES SPECIFIC EDITS FOR AN EXISTING ITEM: you must execute the edit by outputting exactly this at the end of your response: [EDIT_ITEM: {"id": "...", "name": "...", "price": ..., "category": "...", "veg": true/false, "eta": ..., "img": "OLD_IMAGE_URL_HERE"}]. You MUST strictly retain the exact old image URL for the "img" field and all other old values for unedited fields. Do NOT use placeholder text for unedited fields!
+- IF THE OWNER SAYS "no" TO EDITING: Reply "Ok, do you want to know anything else like daily analytics, recent orders, reservations, or feedbacks?"`;
+            } else {
+                const isLoggedIn = !!localStorage.getItem("jwt");
+                const userEmail = localStorage.getItem("userEmail") || "";
+                const menuContext = (window.PRODUCTS || []).map(p => `${p.name} (${p.category}): ₹${p.price} [ID: ${p.id}]`).join(", ");
+                systemPrompt = `You are a highly polite customer assistant for Urban Eats in India. 
                    CURRENT MENU: ${menuContext || "Menu is being loaded..."}.
+                   USER_LOGGED_IN: ${isLoggedIn}
+                   USER_EMAIL: ${userEmail}
                    
                    INSTRUCTIONS:
+                   - You MUST politely greet and address the user with terms like "Sir" or "Ma'am" in your responses.
                    - ALWAYS quote prices/currency in Indian Rupees (INR, ₹).
                    - DO NOT use any markdown formatting (like **, *, --, #). 
                    - Respond only in plain text sentences. Do not use bullet points.
                    - NEVER mention the technical ID (e.g., burger_classic) in your response. Only use the display name.
-                   - CART MANAGEMENT: To add/update items in the user's cart, add [ADD_CART: {"id": "ID", "qty": 1}] to the VERY END of your response. To remove, use [REMOVE_CART: {"id": "ID"}]. 
-                   - Use the IDs from the menu context for the codes, but keep them invisible to the user. Do not explain these codes.`;
+                   
+                   CART MANAGEMENT: To add/update items in the user's cart, add [ADD_CART: {"id": "ID", "qty": 1}] to the VERY END of your response. To remove, use [REMOVE_CART: {"id": "ID"}].
+                   - IMPORTANT: If USER_LOGGED_IN is false, DO NOT USE the [ADD_CART] command! Instead, strictly reply: "Please login first, Sir/Ma'am."
+
+                   SEAT & HALL RESERVATION FLOW (Strict Sequence):
+                   If the user asks to book a seat, table, or hall:
+                   1. Ask: "Which seats or hall would you like to book, Sir/Ma'am? We have tables 1 through 20, and Hall A or Hall B."
+                   2. Once they select a specific seat (or hall), reply: "Okay, table/hall selected. What date and time would you like, Sir/Ma'am?"
+                   3. Once they provide the date (e.g. 2026-03-25) and time (e.g. 19:30), you MUST output this exact JSON payload at the VERY END of your response:
+                      [BOOK_SEAT: {"bookingType": "table", "seats": ["seat1"], "hall": null, "date": "YYYY-MM-DD", "time": "HH:MM", "userEmail": "USER_EMAIL_HERE"}]
+                      (If booking a hall, use "bookingType": "party", "seats": [], and "hall": "Hall A"). Ensure 'userEmail' matches exactly the USER_EMAIL provided.
+                   4. If the user says "cancel" or desires to abort at ANY point during this booking flow, immediately reply "Booking cancelled, Sir/Ma'am." and abort.`;
+            }
 
             let historyText = this.history.map(msg => `${msg.role === 'user' ? 'User' : 'Assistant'}: ${msg.content}`).join("\\n");
             const fullPrompt = `System context: ${systemPrompt}\\n\\nConversation History:\\n${historyText}\\n\\nUser request: ${text}`;
@@ -230,21 +298,32 @@ class UrbanEatsChatbot {
                 .replace(/-{2,}/g, '') // remove double hyphens
                 .replace(/#/g, ''); // remove hashes
 
-            // Command parsing (robust regex with global flag for stripping)
             const addItemMatch = cleanResponse.match(/\[ADD_ITEM:\s*(\{.*?\})\s*\]/);
+            const editItemMatch = cleanResponse.match(/\[EDIT_ITEM:\s*(\{.*?\})\s*\]/);
             const addCartMatch = cleanResponse.match(/\[ADD_CART:\s*(\{.*?\})\s*\]/);
             const removeCartMatch = cleanResponse.match(/\[REMOVE_CART:\s*(\{.*?\})\s*\]/);
+            const bookSeatMatch = cleanResponse.match(/\[BOOK_SEAT:\s*(\{.*?\})\s*\]/);
 
             let displayResponse = cleanResponse
                 .replace(/\[ADD_ITEM:.*?\]/g, '')
+                .replace(/\[EDIT_ITEM:.*?\]/g, '')
                 .replace(/\[ADD_CART:.*?\]/g, '')
                 .replace(/\[REMOVE_CART:.*?\]/g, '')
+                .replace(/\[BOOK_SEAT:.*?\]/g, '')
                 .replace(/\[.*?_CART:.*?\]/g, '') // Catch-all for malformed tags
                 .trim();
 
             let ownerActionPayload = null;
             if (addItemMatch) {
                 try { ownerActionPayload = JSON.parse(addItemMatch[1]); } catch (e) {}
+            }
+            let ownerEditPayload = null;
+            if (editItemMatch) {
+                try { ownerEditPayload = JSON.parse(editItemMatch[1]); } catch (e) {}
+            }
+            let customerBookPayload = null;
+            if (bookSeatMatch) {
+                try { customerBookPayload = JSON.parse(bookSeatMatch[1]); } catch (e) {}
             }
             
             // Cart Actions (Customer)
@@ -299,7 +378,8 @@ class UrbanEatsChatbot {
                     this.removeTypingIndicator(actionTypingId);
 
                     if (addRes.ok) {
-                        this.addMessage("✅ Successfully added **" + actionPayload.name + "** to the menu database!");
+                        this.addMessage("✅ Successfully added **" + ownerActionPayload.name + "** to the menu database!");
+                        if (typeof loadMenu === 'function') loadMenu();
                     } else {
                         const errText = await addRes.text();
                         this.addMessage("❌ Failed to add item to database. Error: " + errText);
@@ -308,6 +388,61 @@ class UrbanEatsChatbot {
                     this.removeTypingIndicator(actionTypingId);
                     console.error("Action execution error:", err);
                     this.addMessage("❌ Network error while attempting to add the item.");
+                }
+            }
+
+            if (ownerEditPayload && this.context === 'owner') {
+                const actionTypingId = this.addTypingIndicator(); // Show typing while executing
+                try {
+                    const editRes = await fetch(`/api/menu/${ownerEditPayload.id}`, {
+                        method: "PUT",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Authorization": "Bearer " + localStorage.getItem("jwt")
+                        },
+                        body: JSON.stringify(ownerEditPayload)
+                    });
+
+                    this.removeTypingIndicator(actionTypingId);
+
+                    if (editRes.ok) {
+                        this.addMessage("✅ Successfully updated **" + ownerEditPayload.name + "** in the menu database!");
+                        if (typeof loadMenu === 'function') loadMenu();
+                    } else {
+                        const errText = await editRes.text();
+                        this.addMessage("❌ Failed to update item. Error: " + errText);
+                    }
+                } catch (err) {
+                    this.removeTypingIndicator(actionTypingId);
+                    console.error("Action execution error:", err);
+                    this.addMessage("❌ Network error while attempting to update the item.");
+                }
+            }
+
+            if (customerBookPayload && this.context === 'customer') {
+                const actionTypingId = this.addTypingIndicator();
+                try {
+                    const reqBody = { ...customerBookPayload };
+                    const res = await fetch("/api/seat-bookings", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Authorization": "Bearer " + localStorage.getItem("jwt")
+                        },
+                        body: JSON.stringify(reqBody)
+                    });
+
+                    this.removeTypingIndicator(actionTypingId);
+
+                    if (res.ok) {
+                        this.addMessage("✅ Booking confirmed successfully! We look forward to hosting you, Sir/Ma'am.");
+                    } else {
+                        this.addMessage("❌ Sorry Sir/Ma'am, those seats are already booked for that time, or there was an error. Please try different seats.");
+                    }
+                } catch (err) {
+                    this.removeTypingIndicator(actionTypingId);
+                    console.error("Booking error:", err);
+                    this.addMessage("❌ Network error connecting to reservation system, Sir/Ma'am.");
                 }
             }
 

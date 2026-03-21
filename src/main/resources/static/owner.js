@@ -11,6 +11,13 @@ let MENU_ITEMS = [];
    DOM READY
 ================================ */
 document.addEventListener("DOMContentLoaded", () => {
+    // Client-side role protection
+    const role = localStorage.getItem("userRole");
+    if (role !== "OWNER") {
+        console.warn("Unauthorized access attempt to owner dashboard.");
+        window.location.href = "/auth.html#login";
+        return;
+    }
 
     const logoutBtn = document.getElementById("logoutBtn");
     if (logoutBtn) {
@@ -516,7 +523,7 @@ async function deleteMenuItem(id) {
         card.style.transform = "translateX(20px)";
         setTimeout(() => {
             card.remove();
-            if (document.getElementById("menuItemsList").children.length === 0) loadMenu();
+            if (document.getElementById("menuList") && document.getElementById("menuList").children.length === 0) loadMenu();
         }, 300);
     } else {
         loadMenu();
