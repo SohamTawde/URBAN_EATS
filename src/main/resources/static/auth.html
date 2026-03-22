@@ -342,6 +342,10 @@
         });
 
         // ===== SIGNUP =====
+        // Declare OTP-related vars at IIFE scope so all handlers can access them
+        const otpForm = document.getElementById("otpForm");
+        let pendingEmail = "";
+
         signupForm.addEventListener("submit", async (e) => {
             e.preventDefault();
             clearMessage();
@@ -370,12 +374,79 @@
                     // show OTP form
                     otpForm.classList.remove("hidden");
 
-                    showMessage("OTP sent to your email. Please verify.");
+                    showMessage("✅ OTP sent to your email. Please verify.");
+                } else {
+                    showMessage(data.message || "Signup failed. Please try again.", "error");
                 }
 
             } catch (err) {
                 showMessage("Server error. Try again later.", "error");
                 console.error("Signup error:", err);
+            }
+        });
+
+        // ===== OTP VERIFY =====
+        otpForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            clearMessage();
+
+            const otp = document.getElementById("otpInput").value.trim();
+
+            try {
+                const res = await fetch("/api/auth/verify-otp", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email: pendingEmail, otp })
+                });
+
+                let data = {};
+                try { data = await res.json(); } catch (err) { data = {}; }
+
+                if (res.ok) {
+                    showMessage("✅ Email verified! You can now sign in.");
+                    // Hide OTP form and show login form
+                    otpForm.classList.add("hidden");
+                    loginForm.classList.remove("hidden");
+                    loginTab.classList.add("tab-active");
+                    signupTab.classList.remove("tab-active");
+                    // Pre-fill the login email
+                    document.getElementById("loginEmail").value = pendingEmail;
+                    pendingEmail = "";
+                } else {
+                    showMessage(data.message || "Invalid or expired OTP.", "error");
+                }
+            } catch (err) {
+                showMessage("Server error. Try again later.", "error");
+                console.error("OTP verify error:", err);
+            }
+        });
+
+        // ===== RESEND OTP =====
+        document.getElementById("resendOtpBtn").addEventListener("click", async () => {
+            clearMessage();
+            if (!pendingEmail) {
+                showMessage("Session expired. Please sign up again.", "error");
+                return;
+            }
+
+            try {
+                const res = await fetch("/api/auth/resend-otp", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email: pendingEmail })
+                });
+
+                let data = {};
+                try { data = await res.json(); } catch (err) { data = {}; }
+
+                if (res.ok) {
+                    showMessage("✅ OTP resent to your email.");
+                } else {
+                    showMessage(data.message || "Could not resend OTP.", "error");
+                }
+            } catch (err) {
+                showMessage("Server error. Try again later.", "error");
+                console.error("Resend OTP error:", err);
             }
         });
 
