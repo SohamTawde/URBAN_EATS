@@ -4,6 +4,8 @@ import com.Javadine.model.User;
 import com.Javadine.repository.UserRepository;
 import com.Javadine.security.JwtUtil;
 import com.Javadine.service.EmailService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
@@ -16,6 +18,8 @@ import java.security.SecureRandom;
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
 
     private final UserRepository userRepo;
     private final PasswordEncoder passwordEncoder;
@@ -58,7 +62,14 @@ public class AuthController {
         user.setEmailVerified(false);
 
         userRepo.save(user);
-        emailService.sendOtp(user.getEmail(), otp);
+
+        // Send OTP email — wrap in try-catch so a SMTP failure
+        // does NOT roll back the saved user or return a 500 error.
+        try {
+            emailService.sendOtp(user.getEmail(), otp);
+        } catch (Exception ex) {
+            log.error("Failed to send OTP email to {}: {}", user.getEmail(), ex.getMessage());
+        }
 
         return ResponseEntity.ok(Map.of(
                 "message", "OTP sent to email. Please verify.",
@@ -122,7 +133,12 @@ public class AuthController {
         user.setEmailOtp(otp);
         user.setEmailOtpExpiry(Instant.now().plusSeconds(300));
         userRepo.save(user);
-        emailService.sendOtp(email, otp);
+
+        try {
+            emailService.sendOtp(email, otp);
+        } catch (Exception ex) {
+            log.error("Failed to resend OTP email to {}: {}", email, ex.getMessage());
+        }
 
         return ResponseEntity.ok(Map.of("message", "OTP resent successfully"));
     }
