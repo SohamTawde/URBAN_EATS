@@ -10,19 +10,18 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="/style.css" />
     <script src="/modals.js"></script>
-    <script defer src="script.js"></script>
     <script defer src="/cursor.js"></script>
     <script>
         tailwind.config = {
             darkMode: "class",
-            theme: { 
-                extend: { 
+            theme: {
+                extend: {
                     colors: { primary: "#e11d48", accent: "#facc15" },
                     fontFamily: {
                         sans: ['Poppins', 'sans-serif'],
                         serif: ['Playfair Display', 'serif'],
                     }
-                } 
+                }
             }
         };
     </script>
@@ -33,14 +32,10 @@
 <body class="mesh-bg dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 font-sans">
 
 <header class="bg-white/80 dark:bg-zinc-900/80 backdrop-blur-xl border-b border-zinc-200/50 dark:border-zinc-800 sticky top-0 z-50">
-    <nav class="max-w-7xl mx-auto flex items-center justify-between gap-4 px-6 py-4">
-        
-        <!-- Logo -->
+    <nav class="max-w-[1500px] mx-auto flex items-center justify-between gap-4 px-6 py-4">
         <a href="index.html" class="flex-shrink-0 group flex items-center gap-2">
             <span class="text-xl md:text-2xl font-black text-zinc-900 dark:text-zinc-50 tracking-tight">URBAN<span class="text-primary">EATS</span></span>
         </a>
-
-        <!-- Desktop Navigation Links -->
         <div class="hidden lg:flex items-center gap-10 font-bold text-sm text-zinc-500 dark:text-zinc-400">
             <a href="index.html" class="hover:text-primary transition-colors">Home</a>
             <a href="menu.html" class="hover:text-primary transition-colors">Menu</a>
@@ -49,19 +44,14 @@
             <a href="careers.html" class="hover:text-primary transition-colors">Careers</a>
             <a href="contact.html" class="hover:text-primary transition-colors">Contact</a>
         </div>
-
-        <!-- Right Side Actions -->
         <div class="flex items-center gap-4">
             <button id="themeToggle" class="p-2.5 rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">🌙</button>
-
             <div class="hidden sm:flex items-center gap-4 border-l border-zinc-200 dark:border-zinc-700 pl-4">
                 <a href="my-bookings.html" class="text-sm font-semibold text-zinc-600 dark:text-zinc-300 hover:text-primary transition-colors">Reservations</a>
-                
                 <a href="cart.html" class="relative p-2.5 rounded-full bg-zinc-100/50 dark:bg-zinc-800/50 hover:bg-zinc-100 transition-colors">
                     <span class="text-xl">🛒</span>
                     <span id="cartBadge" class="absolute top-0 right-0 bg-primary text-white text-[10px] font-black px-1.5 py-0.5 rounded-full shadow-lg border-2 border-white dark:border-zinc-900">0</span>
                 </a>
-                
                 <a id="authLink" href="auth.html" class="rounded-full px-6 py-2.5 bg-zinc-900 text-white text-sm font-bold hover:bg-zinc-800 shadow-xl shadow-zinc-900/10 transition-all active:scale-95">Sign In</a>
                 <div id="welcomeUser" class="hidden text-sm font-black text-primary"></div>
                 <button id="logoutBtn" class="hidden rounded-full px-5 py-2 border-2 border-zinc-200 dark:border-zinc-700 text-sm font-bold hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-all">Log Out</button>
@@ -70,54 +60,117 @@
     </nav>
 </header>
 
-<section class="min-h-[70vh] flex items-center justify-center px-4 py-10">
-    <div class="glass p-6 rounded-2xl w-full max-w-4xl grid md:grid-cols-2 gap-6">
-        <div>
-            <h3 class="text-xl font-semibold mb-4">Order Summary</h3>
-            <div id="checkoutItems" class="space-y-3"></div>
-            <div class="mt-4">
-                <div>Subtotal: <span id="checkoutSubtotal">₹0</span></div>
-                <div>Delivery: <span id="checkoutDelivery">₹0</span></div>
-                <div class="text-xl font-bold mt-2">
-                    Total: <span id="checkoutTotal">₹0</span>
+<section class="min-h-[70vh] px-4 py-10 max-w-5xl mx-auto">
+    <h1 class="text-3xl font-black text-zinc-900 dark:text-white mb-8">Checkout</h1>
+
+    <div class="grid md:grid-cols-2 gap-8">
+
+        <!-- LEFT: Order Summary + Billing -->
+        <div class="space-y-4">
+            <!-- Items -->
+            <div class="glass rounded-2xl p-5">
+                <h2 class="text-base font-black text-zinc-800 dark:text-zinc-100 mb-3 uppercase tracking-wide">Order Items</h2>
+                <div id="checkoutItems" class="space-y-1 divide-y divide-zinc-100 dark:divide-zinc-800"></div>
+            </div>
+
+            <!-- Bill Breakdown -->
+            <div class="glass rounded-2xl p-5 space-y-2.5">
+                <h2 class="text-base font-black text-zinc-800 dark:text-zinc-100 mb-3 uppercase tracking-wide">Bill Details</h2>
+
+                <div class="flex justify-between text-sm">
+                    <span class="text-zinc-500">Item Total</span>
+                    <span id="checkoutSubtotal" class="font-semibold">₹0</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-zinc-500">Delivery Charge <span class="text-[10px] text-zinc-400">(Free above ₹500)</span></span>
+                    <span id="checkoutDelivery" class="font-semibold">₹40</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-zinc-500">CGST (2.5%)</span>
+                    <span id="checkoutGst" class="font-semibold">₹0</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-zinc-500">SGST (2.5%)</span>
+                    <span id="checkoutCgst" class="font-semibold">₹0</span>
+                </div>
+
+                <!-- Coins Discount Row -->
+                <div class="flex justify-between text-sm" id="">
+                    <span class="text-zinc-500 flex items-center gap-1.5">🪙 Loyalty Discount</span>
+                    <span id="checkoutDiscount" class="font-semibold text-zinc-400">—</span>
+                </div>
+
+                <div class="border-t border-zinc-200 dark:border-zinc-700 pt-2.5 flex justify-between">
+                    <span class="font-black text-zinc-900 dark:text-white text-base">Grand Total</span>
+                    <span id="checkoutTotal" class="font-black text-primary text-xl">₹0</span>
+                </div>
+
+                <!-- Coins Earn Estimate -->
+                <div id="coinsToEarn" class="text-xs text-amber-600 font-semibold pt-1"></div>
+            </div>
+
+            <!-- Loyalty Coins Redeem -->
+            <div id="redeemRow" class="glass rounded-2xl p-5 hidden">
+                <div class="flex items-center justify-between gap-4">
+                    <div>
+                        <p class="font-bold text-zinc-900 dark:text-white text-sm flex items-center gap-2">
+                            🪙 Use Loyalty Coins
+                            <span id="coinsBalance" class="text-xs font-normal text-zinc-500 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-full"></span>
+                        </p>
+                        <p class="text-xs text-zinc-500 mt-0.5">1 coin = ₹1 discount (max 20% of item total)</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="redeemCoinsToggle" class="sr-only peer">
+                        <div class="w-11 h-6 bg-zinc-200 peer-focus:outline-none rounded-full peer dark:bg-zinc-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary"></div>
+                    </label>
                 </div>
             </div>
         </div>
-        <div>
-            <h3 class="text-xl font-semibold mb-4">Payment & Delivery</h3>
 
-            <!-- DELIVERY ADDRESS -->
-            <label for="deliveryAddress" class="block mb-2">Delivery Address</label>
-            <textarea id="deliveryAddress"
-                      class="input mb-4"
-                      rows="3"
-                      placeholder="House no., Street, Area, City, PIN"></textarea>
+        <!-- RIGHT: Address + Payment -->
+        <div class="space-y-4">
+            <!-- Delivery Address -->
+            <div class="glass rounded-2xl p-5">
+                <h2 class="text-base font-black text-zinc-800 dark:text-zinc-100 mb-3 uppercase tracking-wide">Delivery Address</h2>
+                <textarea id="deliveryAddress"
+                          class="input w-full"
+                          rows="3"
+                          placeholder="House no., Street, Area, City, PIN"></textarea>
+            </div>
 
-
-            <h3 class="text-md font-semibold mb-2">Payment Method</h3>
-            <div id="paymentMethods" class="space-y-3">
-                <label class="block p-3 border rounded-lg">
-                    <input type="radio" name="pay" value="cod" checked /> Cash on Delivery
-                </label>
-                <label class="block p-3 border rounded-lg">
-                    <input type="radio" name="pay" value="upi" /> UPI Payment (URBAN EATS@upi)
-                </label>
-                <div id="upiBox" class="hidden mt-3 p-3 border rounded-lg">
-                    <img loading="lazy" decoding="async"
-                         src="/assets/upi-qr.png"
-                         alt="UPI QR"
-                         class="w-40 h-40 object-cover" />
-                    <div>UPI ID: <strong>URBAN EATS@upi</strong></div>
-                    <button id="simulateUpi" type="button"
-                            class="mt-3 bg-primary text-white px-4 py-2 rounded-xl">
-                        Simulate Payment
-                    </button>
+            <!-- Payment Method -->
+            <div class="glass rounded-2xl p-5">
+                <h2 class="text-base font-black text-zinc-800 dark:text-zinc-100 mb-3 uppercase tracking-wide">Payment Method</h2>
+                <div class="space-y-3">
+                    <label class="flex items-center gap-3 p-3 border border-zinc-200 dark:border-zinc-700 rounded-xl cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors has-[:checked]:border-primary has-[:checked]:bg-rose-50 dark:has-[:checked]:bg-zinc-800">
+                        <input type="radio" name="pay" value="cod" checked class="accent-primary" />
+                        <span class="font-semibold text-sm">💵 Cash on Delivery</span>
+                    </label>
+                    <label class="flex items-center gap-3 p-3 border border-zinc-200 dark:border-zinc-700 rounded-xl cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors has-[:checked]:border-primary has-[:checked]:bg-rose-50 dark:has-[:checked]:bg-zinc-800">
+                        <input type="radio" name="pay" value="upi" class="accent-primary" />
+                        <span class="font-semibold text-sm">📱 UPI Payment (URBANEATS@upi)</span>
+                    </label>
+                    <div id="upiBox" class="hidden mt-3 p-4 border border-zinc-200 dark:border-zinc-700 rounded-xl bg-white dark:bg-zinc-800">
+                        <img loading="lazy" decoding="async"
+                             src="/assets/upi-qr.png"
+                             alt="UPI QR"
+                             class="w-36 h-36 object-cover mx-auto rounded-lg" />
+                        <p class="text-center text-sm mt-2">UPI ID: <strong>URBANEATS@upi</strong></p>
+                        <button id="simulateUpi" type="button"
+                                class="mt-3 w-full bg-primary text-white px-4 py-2 rounded-xl font-bold hover:bg-rose-700 transition-colors">
+                            Simulate Payment ✓
+                        </button>
+                    </div>
                 </div>
             </div>
+
+            <!-- Place Order Button -->
             <button id="placeOrder" type="button"
-                    class="mt-6 w-full bg-primary text-white rounded-2xl py-3">
-                Place Order
+                    class="w-full bg-primary hover:bg-rose-700 text-white font-black rounded-2xl py-4 text-lg transition-all active:scale-95 shadow-xl shadow-primary/30">
+                Place Order 🎉
             </button>
+
+            <p class="text-xs text-zinc-400 text-center">By placing an order, you agree to our terms. Loyalty coins are awarded after order confirmation.</p>
         </div>
     </div>
 </section>
@@ -132,7 +185,7 @@
             <h4 class="font-semibold text-zinc-900 dark:text-white mb-2">Contact</h4>
             <p>📍 123 Food Street, Mumbai, India</p>
             <p>📞 +91 98765 43210</p>
-            <p>📧 support@URBAN EATS.com</p>
+            <p>📧 support@urbaneats.com</p>
         </div>
         <div>
             <h4 class="font-semibold text-zinc-900 dark:text-white mb-2">Follow</h4>
@@ -144,7 +197,6 @@
     </div>
 </footer>
 
-<!-- Defensive JS -->
 <script>
     (function () {
         const addr = document.getElementById("deliveryAddress");

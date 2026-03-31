@@ -4,6 +4,8 @@ import lombok.*;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
+import java.util.List;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -20,4 +22,12 @@ public class Food {
     private int eta;
     private boolean veg;
     private String img; // path or URL (e.g. /assets/pizza.jpeg)
+    private boolean available = true;
+
+    /**
+     * Optional Dominos/McDonald's-style customization options.
+     * Grouped by category (e.g. "Toppings", "Crust", "Size").
+     * Null or empty = no customization modal for this item.
+     */
+    private List<Customization> customizations;
 }

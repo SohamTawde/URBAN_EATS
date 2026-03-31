@@ -15,4 +15,7 @@ public interface SeatBookingRepository
             String time,
             String status
     );
+
+    List<SeatBooking> findAllByOrderByCreatedAtDesc();
 }
+

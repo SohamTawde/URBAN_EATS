@@ -1,15 +1,9 @@
-/* ===============================
-   OWNER DASHBOARD SCRIPT (FINAL)
-================================ */
 
-/* ===============================
-   GLOBALS
-================================ */
+
+
 let MENU_ITEMS = [];
 
-/* ===============================
-   DOM READY
-================================ */
+
 document.addEventListener("DOMContentLoaded", () => {
     // Client-side role protection
     const role = localStorage.getItem("userRole");
@@ -675,6 +669,9 @@ async function loadAdminApplications() {
             box.innerHTML = "<p class='text-zinc-500'>No applications received.</p>";
             return;
         }
+
+        // Sort latest applications first
+        apps.sort((a, b) => new Date(b.appliedAt) - new Date(a.appliedAt));
 
         apps.forEach(app => {
             let statusColor = "bg-yellow-100 text-yellow-700";

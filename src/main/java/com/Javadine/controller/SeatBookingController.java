@@ -98,7 +98,7 @@ public class SeatBookingController {
     @PreAuthorize("hasRole('OWNER')")
     @GetMapping("/all")
     public ResponseEntity<List<SeatBooking>> allBookings() {
-        return ResponseEntity.ok(repo.findAll());
+        return ResponseEntity.ok(repo.findAllByOrderByCreatedAtDesc());
     }
 
     // =========================

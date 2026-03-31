@@ -28,4 +28,7 @@ public class User {
     private boolean emailVerified ;
     private String emailOtp;
     private Instant emailOtpExpiry;
+
+    /* ---------- LOYALTY COINS ---------- */
+    private int loyaltyCoins = 0;
 }
