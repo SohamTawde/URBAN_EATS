@@ -358,14 +358,75 @@ function updateNavbarAuthState() {
             if (role && role.toUpperCase() === "OWNER") { ownerNavLink.classList.remove("hidden"); ownerNavLink.style.display = ""; }
             else { ownerNavLink.classList.add("hidden"); ownerNavLink.style.display = "none"; }
         }
+
+        // ---------- COINS BADGE ----------
+        // Inject a coins pill into the nav right after the welcomeUser element
+        (function injectCoinsBadge() {
+            // Only for non-owner users
+            if (role && role.toUpperCase() === "OWNER") return;
+            if (!welcomeUser) return;
+
+            // Create pill if it doesn't exist yet
+            let pill = document.getElementById("coinsBadgeNav");
+            if (!pill) {
+                pill = document.createElement("a");
+                pill.id = "coinsBadgeNav";
+                pill.href = "/checkout.html";
+                pill.title = "Your loyalty coins — use at checkout!";
+                pill.className = [
+                    "inline-flex items-center gap-1.5 px-3 py-1 rounded-full",
+                    "bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700/50",
+                    "text-amber-700 dark:text-amber-400 text-xs font-bold",
+                    "hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-colors cursor-pointer",
+                    "select-none"
+                ].join(" ");
+                pill.innerHTML = `<span class="text-sm leading-none">\uD83E\uDE99</span><span id="coinsBadgeNavCount">\u2026</span>`;
+                // Insert right after welcomeUser
+                welcomeUser.insertAdjacentElement("afterend", pill);
+            }
+
+            // Fetch balance from server (skip if already fetching)
+            const token = localStorage.getItem("jwt");
+            if (!token) return;
+            fetch("/api/loyalty/coins", { headers: { Authorization: "Bearer " + token } })
+                .then(r => r.ok ? r.json() : null)
+                .then(data => {
+                    const count = document.getElementById("coinsBadgeNavCount");
+                    if (count && data !== null) {
+                        const coins = data.coins || 0;
+                        count.textContent = coins + " coins";
+                        window._navCoinsCache = coins;
+                    }
+                })
+                .catch(() => {});
+        })();
+
     } else {
         if (authLink) { authLink.classList.remove("hidden"); authLink.style.display = ""; }
         if (welcomeUser) { welcomeUser.textContent = ""; welcomeUser.classList.add("hidden"); }
         if (logoutBtn) { logoutBtn.classList.add("hidden"); logoutBtn.style.display = "none"; logoutBtn.onclick = null; }
         if (ownerNavLink) { ownerNavLink.classList.add("hidden"); ownerNavLink.style.display = "none"; }
+        // Remove coins badge on logout
+        const pill = document.getElementById("coinsBadgeNav");
+        if (pill) pill.remove();
     }
 }
+
 window.updateNavbarAuthState = updateNavbarAuthState;
+
+// Refresh the header coins badge after earning/spending coins
+window.refreshNavCoins = async function() {
+    const token = localStorage.getItem("jwt");
+    if (!token) return;
+    try {
+        const r = await fetch("/api/loyalty/coins", { headers: { Authorization: "Bearer " + token } });
+        if (!r.ok) return;
+        const data = await r.json();
+        const count = document.getElementById("coinsBadgeNavCount");
+        if (count) count.textContent = (data.coins || 0) + " coins";
+        window._navCoinsCache = data.coins || 0;
+    } catch (e) {}
+};
 
 // --------------------
 // USER / ORDERS KEY HELPERS
@@ -458,27 +519,229 @@ async function loadMenuFromServer() {
 }
 
 // --------------------
-// Add / quantity controls
+// CUSTOMIZATION MODAL
 // --------------------
-function renderAddControls(container, id, name, price, img) {
-    const c = getCart();
-    const qty = c[id]?.qty || 0;
-    if (qty <= 0) {
+(function injectCustomizationModal() {
+    const tpl = `
+    <div id="customizeModal" class="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center p-0 sm:p-4 hidden" role="dialog" aria-modal="true">
+        <!-- Backdrop -->
+        <div id="customizeBackdrop" class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+
+        <!-- Sheet -->
+        <div class="relative w-full sm:max-w-md bg-white dark:bg-zinc-900 rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+
+            <!-- Header -->
+            <div class="flex items-center justify-between px-6 pt-5 pb-3 border-b border-zinc-100 dark:border-zinc-800">
+                <div>
+                    <h2 id="customizeTitle" class="text-xl font-black text-zinc-900 dark:text-white">Customize Your Order</h2>
+                    <p id="customizeSubtitle" class="text-sm text-zinc-500 mt-0.5">Personalize just how you like it</p>
+                </div>
+                <button id="customizeClose" class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Scrollable Content -->
+            <div id="customizeBody" class="flex-1 overflow-y-auto px-6 py-4 space-y-5"></div>
+
+            <!-- Special Instructions -->
+            <div class="px-6 pb-3">
+                <label class="block text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">Special Instructions</label>
+                <textarea id="customizeInstructions" rows="2"
+                    placeholder="E.g. Less spicy, no onions, extra sauce..."
+                    class="w-full text-sm bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary resize-none"></textarea>
+            </div>
+
+            <!-- Footer -->
+            <div class="px-6 pt-2 pb-5 border-t border-zinc-100 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <p class="text-xs text-zinc-500">Base price</p>
+                        <p id="customizeBasePrice" class="text-lg font-black text-zinc-900 dark:text-white">₹0</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs text-zinc-500">Add-ons total</p>
+                        <p id="customizeAddonsPrice" class="text-lg font-black text-primary">+₹0</p>
+                    </div>
+                </div>
+                <button id="customizeConfirm"
+                    class="w-full bg-primary hover:bg-rose-700 text-white font-black rounded-2xl py-3.5 text-base transition-all active:scale-95 shadow-lg shadow-primary/25">
+                    Add to Cart — ₹<span id="customizeTotalDisplay">0</span>
+                </button>
+            </div>
+        </div>
+    </div>`;
+    document.body.insertAdjacentHTML('beforeend', tpl);
+
+    // Wire close
+    document.getElementById('customizeClose').addEventListener('click', closeCustomizeModal);
+    document.getElementById('customizeBackdrop').addEventListener('click', closeCustomizeModal);
+})();
+
+let _customizeContext = null; // { id, name, price, img, customizations }
+
+function openCustomizeModal(id, name, price, img, customizations) {
+    _customizeContext = { id, name, price: Number(price), img, customizations, selected: {}, instructions: '' };
+
+    document.getElementById('customizeTitle').textContent = name;
+    document.getElementById('customizeSubtitle').textContent = 'Choose your add-ons below';
+    document.getElementById('customizeBasePrice').textContent = '₹' + Number(price);
+    document.getElementById('customizeInstructions').value = '';
+
+    // Group by category
+    const groups = {};
+    (customizations || []).forEach(c => {
+        const cat = c.category || 'Options';
+        if (!groups[cat]) groups[cat] = [];
+        groups[cat].push(c);
+    });
+
+    const body = document.getElementById('customizeBody');
+    body.innerHTML = '';
+
+    Object.entries(groups).forEach(([cat, opts]) => {
+        const sec = document.createElement('div');
+        sec.innerHTML = `<h3 class="text-sm font-black uppercase tracking-widest text-zinc-400 dark:text-zinc-500 mb-2">${escapeHtml(cat)}</h3>`;
+
+        opts.forEach(opt => {
+            const div = document.createElement('label');
+            div.className = 'flex items-center justify-between gap-3 p-3 rounded-xl border border-zinc-100 dark:border-zinc-800 cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-800/60 transition-colors has-[:checked]:border-primary has-[:checked]:bg-rose-50 dark:has-[:checked]:bg-zinc-800';
+            div.innerHTML = `
+                <div class="flex items-center gap-3">
+                    <input type="checkbox" class="customize-cb w-4 h-4 accent-primary rounded" data-name="${escapeHtml(opt.name)}" data-price="${opt.price}">
+                    <span class="text-sm font-medium text-zinc-800 dark:text-zinc-200">${escapeHtml(opt.name)}</span>
+                </div>
+                <span class="text-sm font-bold ${opt.price > 0 ? 'text-primary' : 'text-zinc-400'}">${opt.price > 0 ? '+₹' + opt.price : 'Free'}</span>
+            `;
+            sec.appendChild(div);
+        });
+        body.appendChild(sec);
+    });
+
+    // Update add-ons price on change
+    body.querySelectorAll('.customize-cb').forEach(cb => {
+        cb.addEventListener('change', _recalcCustomize);
+    });
+
+    _recalcCustomize();
+    document.getElementById('customizeModal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+}
+
+function _recalcCustomize() {
+    if (!_customizeContext) return;
+    let addonsTotal = 0;
+    document.querySelectorAll('.customize-cb:checked').forEach(cb => {
+        addonsTotal += Number(cb.dataset.price);
+    });
+    const total = _customizeContext.price + addonsTotal;
+    document.getElementById('customizeAddonsPrice').textContent = '+₹' + addonsTotal;
+    document.getElementById('customizeTotalDisplay').textContent = total;
+}
+
+function closeCustomizeModal() {
+    document.getElementById('customizeModal').classList.add('hidden');
+    document.body.style.overflow = '';
+    _customizeContext = null;
+}
+
+// Wire confirm button (once)
+document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('customizeConfirm').addEventListener('click', () => {
+        if (!_customizeContext) return;
+        const { id, name, price, img } = _customizeContext;
+
+        // Collect selected add-ons
+        const selected = [];
+        let addonsTotal = 0;
+        document.querySelectorAll('.customize-cb:checked').forEach(cb => {
+            selected.push(cb.dataset.name);
+            addonsTotal += Number(cb.dataset.price);
+        });
+
+        const instructions = document.getElementById('customizeInstructions').value.trim();
+
+        const cart = getCart();
+        const cartKey = id + (selected.length ? '__' + selected.join('_') : '');
+        cart[cartKey] = {
+            id,
+            name,
+            price: Number(price),
+            img,
+            qty: (cart[cartKey]?.qty || 0) + 1,
+            selectedCustomizations: selected,
+            customizationTotal: addonsTotal,
+            specialInstructions: instructions
+        };
+        setCart(cart);
+
+        // Update the Add button on the card
+        const wrap = document.querySelector(`.add-wrap[data-id="${id}"]`);
+        if (wrap) renderAddControls(wrap, id, name, price, img, null); // null = no modal re-trigger
+
+        closeCustomizeModal();
+    });
+});
+
+// --------------------
+// Add / quantity controls  (customization-aware)
+// --------------------
+function renderAddControls(container, id, name, price, img, customizations) {
+    const cart = getCart();
+    // Count total qty across all variations of this item
+    const totalQty = Object.values(cart).filter(i => i.id === id).reduce((s, i) => s + (i.qty || 0), 0);
+
+    if (totalQty <= 0) {
         container.innerHTML = `<button type="button" class="add-btn" data-action="add">Add</button>`;
     } else {
-        container.innerHTML = `<div class="qty-wrap"><button type="button" class="qty-btn" data-action="dec">−</button><span class="qty-count">${qty}</span><button type="button" class="qty-btn" data-action="inc">+</button></div>`;
+        container.innerHTML = `<div class="qty-wrap"><button type="button" class="qty-btn" data-action="dec">−</button><span class="qty-count">${totalQty}</span><button type="button" class="qty-btn" data-action="inc">+</button></div>`;
     }
+
     container.onclick = (e) => {
-        const btn = e.target.closest("button");
+        const btn = e.target.closest('button');
         if (!btn) return;
         const action = btn.dataset.action;
-        const cart = getCart();
-        cart[id] = cart[id] || { id, name, price: Number(price), img, qty: 0 };
-        if (action === "add" || action === "inc") cart[id].qty += 1;
-        if (action === "dec") cart[id].qty -= 1;
-        if (cart[id].qty <= 0) delete cart[id];
-        setCart(cart);
-        renderAddControls(container, id, name, price, img);
+
+        if (action === 'add') {
+            // Has customizations → open modal
+            if (customizations && customizations.length > 0) {
+                openCustomizeModal(id, name, price, img, customizations);
+            } else {
+                // No customizations: direct add (but offer special instructions inline)
+                const c = getCart();
+                c[id] = c[id] || { id, name, price: Number(price), img, qty: 0, selectedCustomizations: [], customizationTotal: 0 };
+                c[id].qty += 1;
+                setCart(c);
+                renderAddControls(container, id, name, price, img, null);
+            }
+            return;
+        }
+
+        if (action === 'inc') {
+            // inc — if has customisations, open modal to add more
+            if (customizations && customizations.length > 0) {
+                openCustomizeModal(id, name, price, img, customizations);
+            } else {
+                const c = getCart();
+                if (c[id]) c[id].qty += 1;
+                setCart(c);
+                renderAddControls(container, id, name, price, img, null);
+            }
+            return;
+        }
+
+        if (action === 'dec') {
+            // Remove one unit — remove the last variation added
+            const c = getCart();
+            const keys = Object.keys(c).filter(k => c[k].id === id);
+            if (keys.length > 0) {
+                const lastKey = keys[keys.length - 1];
+                c[lastKey].qty -= 1;
+                if (c[lastKey].qty <= 0) delete c[lastKey];
+                setCart(c);
+            }
+            renderAddControls(container, id, name, price, img, customizations);
+        }
     };
 }
 
@@ -508,7 +771,25 @@ function renderMenu(filterText, filterVeg, sort) {
     const favs = JSON.parse(localStorage.getItem("favs") || "[]");
     items.forEach((it) => {
         const imgSrc = normalizeImgPath(it.img);
-        html += `<div class="card" data-id="${it.id}"><img loading="lazy" decoding="async" src="${imgSrc}" class="card-img" alt="${it.name}" onerror="this.onerror=null;this.src='${placeholder}'"> <div class="card-body"><div class="flex items-start justify-between gap-3"><div><h4 class="card-title">${it.name}</h4><p class="card-desc">${it.category} · ⭐ ${it.rating} · ${it.eta} mins</p></div><div><button class="fav-btn" data-id="${it.id}">${favs.indexOf(it.id) !== -1 ? "❤️" : "🤍"}</button></div></div><div class="card-bottom"><span class="price">₹${it.price}</span><div class="add-wrap" data-id="${it.id}" data-name="${it.name}" data-price="${it.price}" data-img="${imgSrc}"></div></div></div></div>`;
+        const hasCustom = it.customizations && it.customizations.length > 0;
+        const customBadge = hasCustom ? `<span class="text-[9px] font-bold uppercase tracking-wider bg-primary/10 text-primary px-1.5 py-0.5 rounded-md">Customizable</span>` : '';
+        html += `<div class="card" data-id="${it.id}" data-has-custom="${hasCustom}">
+                    <img loading="lazy" decoding="async" src="${imgSrc}" class="card-img" alt="${it.name}" onerror="this.onerror=null;this.src='${placeholder}'">
+                    <div class="card-body">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <h4 class="card-title">${it.name}</h4>
+                                <p class="card-desc">${it.category} · ⭐ ${it.rating} · ${it.eta} mins</p>
+                                ${customBadge}
+                            </div>
+                            <div><button class="fav-btn" data-id="${it.id}">${favs.indexOf(it.id) !== -1 ? '❤️' : '🤍'}</button></div>
+                        </div>
+                        <div class="card-bottom">
+                            <span class="price">₹${it.price}</span>
+                            <div class="add-wrap" data-id="${it.id}" data-name="${escapeHtml(it.name)}" data-price="${it.price}" data-img="${imgSrc}"></div>
+                        </div>
+                    </div>
+                </div>`;
     });
     host.innerHTML = html;
 
@@ -519,8 +800,12 @@ function renderMenu(filterText, filterVeg, sort) {
         const name = w.getAttribute("data-name");
         const price = w.getAttribute("data-price");
         const img = w.getAttribute("data-img");
-        renderAddControls(w, id, name, price, img);
+        // Find product customizations
+        const product = PRODUCTS.find(p => p.id === id);
+        const customizations = product ? (product.customizations || []) : [];
+        renderAddControls(w, id, name, price, img, customizations);
     });
+
     document.querySelectorAll(".fav-btn").forEach((b) => {
         b.onclick = () => {
             const id = b.getAttribute("data-id");
@@ -588,9 +873,30 @@ function renderMenu(filterText, filterVeg, sort) {
 (function renderCartInteractiveIIFE() {
     const list = document.getElementById("cartList");
     if (!list) return;
-    function cartItemHtml(it) {
+    function cartItemHtml(it, cartKey) {
         const safeImg = it.img || (window.PLACEHOLDER_IMG || window.placeholder || "/assets/no-image.jpeg");
-        return `<div class="glass p-4 rounded-2xl flex items-center gap-4 cart-row" data-id="${escapeHtml(it.id)}"><img src="${escapeHtml(safeImg)}" class="w-20 h-16 object-cover rounded-xl" alt="${escapeHtml(it.name)}" onerror="this.onerror=null;this.src='${escapeHtml(window.PLACEHOLDER_IMG || window.placeholder || '/assets/no-image.jpeg')}'"><div class="flex-1"><div class="font-semibold">${escapeHtml(it.name)}</div><div class="text-sm text-zinc-500">₹${Number(it.price).toFixed(0)} each</div></div><div class="qty-wrap"><button type="button" class="qty-btn" data-id="${escapeHtml(it.id)}" data-action="dec">−</button><span class="qty-count" data-id="${escapeHtml(it.id)}">${escapeHtml(String(it.qty))}</span><button type="button" class="qty-btn" data-id="${escapeHtml(it.id)}" data-action="inc">+</button></div><div class="w-24 text-right font-semibold">₹${(Number(it.price) * Number(it.qty)).toFixed(0)}</div></div>`;
+        const unitTotal = (Number(it.price) + Number(it.customizationTotal || 0)) * Number(it.qty);
+        const customText = it.selectedCustomizations && it.selectedCustomizations.length
+            ? `<div class="text-xs text-primary font-medium mt-0.5">${it.selectedCustomizations.map(escapeHtml).join(', ')}</div>` : '';
+        const instrText = it.specialInstructions
+            ? `<div class="text-xs text-zinc-400 italic mt-0.5">&ldquo;${escapeHtml(it.specialInstructions)}&rdquo;</div>` : '';
+        const baseDesc = it.customizationTotal > 0
+            ? `\u20b9${Number(it.price).toFixed(0)} + \u20b9${Number(it.customizationTotal).toFixed(0)} add-ons`
+            : `\u20b9${Number(it.price).toFixed(0)} each`;
+        return `<div class="glass p-4 rounded-2xl flex items-center gap-4 cart-row" data-cart-key="${escapeHtml(cartKey)}">
+            <img src="${escapeHtml(safeImg)}" class="w-20 h-16 object-cover rounded-xl" alt="${escapeHtml(it.name)}" onerror="this.onerror=null;this.src='${escapeHtml(window.PLACEHOLDER_IMG || window.placeholder || '/assets/no-image.jpeg')}'">
+            <div class="flex-1 min-w-0">
+                <div class="font-semibold">${escapeHtml(it.name)}</div>
+                ${customText}${instrText}
+                <div class="text-sm text-zinc-500">${baseDesc}</div>
+            </div>
+            <div class="qty-wrap">
+                <button type="button" class="qty-btn" data-cart-key="${escapeHtml(cartKey)}" data-action="dec">−</button>
+                <span class="qty-count">${escapeHtml(String(it.qty))}</span>
+                <button type="button" class="qty-btn" data-cart-key="${escapeHtml(cartKey)}" data-action="inc">+</button>
+            </div>
+            <div class="w-24 text-right font-semibold">₹${unitTotal.toFixed(0)}</div>
+        </div>`;
     }
     function draw() {
         try {
@@ -604,10 +910,16 @@ function renderMenu(filterText, filterVeg, sort) {
                 return;
             }
             let html = "";
-            items.forEach((it) => { html += cartItemHtml(it); });
+            items.forEach((it, idx) => {
+                const cartKey = Object.keys(c)[idx];
+                html += cartItemHtml(it, cartKey);
+            });
             list.innerHTML = html;
             const totalEl = document.getElementById("cartTotal");
-            if (totalEl) totalEl.textContent = "₹" + items.reduce((s, i) => s + i.price * i.qty, 0);
+            if (totalEl) {
+                const cartSubtotal = items.reduce((s, i) => s + (Number(i.price) + Number(i.customizationTotal || 0)) * Number(i.qty), 0);
+                totalEl.textContent = "\u20b9" + cartSubtotal.toFixed(0);
+            }
             updateCartBadge();
         } catch (e) { console.error("[draw cart] error", e); }
     }
@@ -616,13 +928,13 @@ function renderMenu(filterText, filterVeg, sort) {
         const btn = e.target.closest("button.qty-btn");
         if (btn) {
             e.preventDefault();
-            const id = btn.getAttribute("data-id");
+            const cartKey = btn.getAttribute("data-cart-key");
             const action = btn.getAttribute("data-action");
             const cart = getCart();
-            if (!cart[id]) return;
-            if (action === "inc") { cart[id].qty = Number(cart[id].qty || 0) + 1; }
-            else if (action === "dec") { cart[id].qty = Number(cart[id].qty || 0) - 1; }
-            if (cart[id].qty <= 0) delete cart[id];
+            if (!cart[cartKey]) return;
+            if (action === "inc") { cart[cartKey].qty = Number(cart[cartKey].qty || 0) + 1; }
+            else if (action === "dec") { cart[cartKey].qty = Number(cart[cartKey].qty || 0) - 1; }
+            if (cart[cartKey].qty <= 0) delete cart[cartKey];
             setCart(cart);
             draw();
             return;
@@ -649,16 +961,60 @@ function renderMenu(filterText, filterVeg, sort) {
 (function initCheckout() {
     const box = document.getElementById("checkoutItems");
     if (!box) return;
-    const subtotalEl = document.getElementById("checkoutSubtotal");
-    const totalEl = document.getElementById("checkoutTotal");
-    const deliveryEl = document.getElementById("checkoutDelivery");
-    const upiBox = document.getElementById("upiBox");
-    const simulateUpi = document.getElementById("simulateUpi");
-    const addressEl = document.getElementById("deliveryAddress");
+
+    const subtotalEl    = document.getElementById("checkoutSubtotal");
+    const deliveryEl    = document.getElementById("checkoutDelivery");
+    const gstEl         = document.getElementById("checkoutGst");
+    const cgstEl        = document.getElementById("checkoutCgst");
+    const discountEl    = document.getElementById("checkoutDiscount");
+    const totalEl       = document.getElementById("checkoutTotal");
+    const coinsBalEl    = document.getElementById("coinsBalance");
+    const coinsEarnEl   = document.getElementById("coinsToEarn");
+    const redeemToggle  = document.getElementById("redeemCoinsToggle");
+    const redeemRow     = document.getElementById("redeemRow");
+    const upiBox        = document.getElementById("upiBox");
+    const simulateUpi   = document.getElementById("simulateUpi");
+    const addressEl     = document.getElementById("deliveryAddress");
+
+    const DELIVERY_FEE = 40;
+    const DELIVERY_THRESHOLD = 500;
+    const GST_RATE   = 0.025;
+    const CGST_RATE  = 0.025;
+    let userCoins = 0;
+    let redeemCoins = 0;
 
     if (addressEl) {
         const last = localStorage.getItem("lastAddress") || "";
         if (last) addressEl.value = last;
+    }
+
+    // Fetch user's coin balance
+    async function fetchCoins() {
+        const token = localStorage.getItem("jwt");
+        if (!token) return;
+        try {
+            const res = await fetch("/api/loyalty/coins", { headers: { Authorization: "Bearer " + token } });
+            if (res.ok) {
+                const data = await res.json();
+                userCoins = data.coins || 0;
+                if (coinsBalEl) coinsBalEl.textContent = userCoins + " coins";
+                if (redeemRow) redeemRow.classList.toggle("hidden", userCoins === 0);
+            }
+        } catch (e) { console.warn("Could not fetch coins", e); }
+    }
+
+    function computeTotals() {
+        const c = getCart();
+        const items = Object.values(c);
+        const subtotal = items.reduce((s, i) => s + (Number(i.price) + Number(i.customizationTotal || 0)) * Number(i.qty), 0);
+        const delivery = subtotal >= DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE;
+        const gst      = Math.round(subtotal * GST_RATE  * 100) / 100;
+        const cgst     = Math.round(subtotal * CGST_RATE * 100) / 100;
+        const coinsDisc = redeemCoins > 0 ? Math.min(redeemCoins, subtotal * 0.20) : 0;
+        const total    = subtotal + delivery + gst + cgst - coinsDisc;
+        // potential earn
+        const potentialEarn = subtotal < 100 ? 20 : Math.floor(subtotal * 0.5);
+        return { subtotal, delivery, gst, cgst, coinsDisc, total, potentialEarn };
     }
 
     function render() {
@@ -666,27 +1022,53 @@ function renderMenu(filterText, filterVeg, sort) {
         const items = Object.values(c);
         if (items.length === 0) {
             box.innerHTML = '<div class="p-4">No items in cart.</div>';
-            if (subtotalEl) subtotalEl.textContent = "₹0";
-            if (totalEl) totalEl.textContent = "₹0";
-            if (deliveryEl) deliveryEl.textContent = "₹0";
             updateCartBadge();
+            renderTotals(computeTotals());
             return;
         }
         let html = "";
-        items.forEach((it) => { html += `<div class="flex justify-between"><div>${it.name} x ${it.qty}</div><div>₹${it.price * it.qty}</div></div>`; });
+        items.forEach((it) => {
+            const lineTotal = (Number(it.price) + Number(it.customizationTotal || 0)) * Number(it.qty);
+            const addons = it.selectedCustomizations && it.selectedCustomizations.length ? ` <span class="text-[10px] text-primary">(${it.selectedCustomizations.join(', ')})</span>` : '';
+            html += `<div class="flex justify-between text-sm py-1"><div class="flex-1">${escapeHtml(it.name)} × ${it.qty}${addons}</div><div class="font-semibold ml-2">₹${lineTotal.toFixed(0)}</div></div>`;
+        });
         box.innerHTML = html;
-        const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
-        const delivery = 0;
-        if (subtotalEl) subtotalEl.textContent = "₹" + subtotal;
-        if (deliveryEl) deliveryEl.textContent = "₹" + delivery;
-        if (totalEl) totalEl.textContent = "₹" + (subtotal + delivery);
+        renderTotals(computeTotals());
+        updateCartBadge();
     }
-    render();
 
+    function renderTotals({ subtotal, delivery, gst, cgst, coinsDisc, total, potentialEarn }) {
+        if (subtotalEl) subtotalEl.textContent = "₹" + subtotal.toFixed(0);
+        if (deliveryEl) {
+            deliveryEl.textContent = delivery === 0 ? "FREE" : "₹" + delivery;
+            deliveryEl.classList.toggle("text-green-600", delivery === 0);
+        }
+        if (gstEl)  gstEl.textContent  = "₹" + gst.toFixed(2);
+        if (cgstEl) cgstEl.textContent = "₹" + cgst.toFixed(2);
+        if (discountEl) {
+            discountEl.textContent = coinsDisc > 0 ? "−₹" + coinsDisc.toFixed(0) : "—";
+            discountEl.classList.toggle("text-green-600", coinsDisc > 0);
+        }
+        if (totalEl) totalEl.textContent = "₹" + total.toFixed(0);
+        if (coinsEarnEl) coinsEarnEl.textContent = "🪙 +" + potentialEarn + " coins on this order";
+    }
+
+    render();
+    fetchCoins();
+
+    // Redeem toggle
+    if (redeemToggle) {
+        redeemToggle.addEventListener("change", () => {
+            redeemCoins = redeemToggle.checked ? userCoins : 0;
+            render();
+        });
+    }
+
+    // UPI show/hide
     document.querySelectorAll('input[name="pay"]').forEach((r) =>
         r.addEventListener("change", () => {
-            if (r.checked && r.value === "upi") upiBox.classList.remove("hidden");
-            else upiBox.classList.add("hidden");
+            if (r.checked && r.value === "upi") upiBox && upiBox.classList.remove("hidden");
+            else upiBox && upiBox.classList.add("hidden");
         })
     );
 
@@ -697,20 +1079,18 @@ function renderMenu(filterText, filterVeg, sort) {
             setTimeout(() => {
                 simulateUpi.disabled = false;
                 simulateUpi.textContent = "Simulate Payment";
-                // call the server-backed placeOrder with UPI
                 if (typeof window.placeOrder === "function") window.placeOrder("UPI");
             }, 1400);
         });
 
-    // Server-backed placeOrder (placed on window so other code can call it)
+    // Server-backed placeOrder
     window.placeOrder = async function placeOrder(method) {
         try {
             const token = localStorage.getItem("jwt");
             const email = localStorage.getItem("userEmail");
             if (!email || !token) {
                 window.showAlert("Authentication Required", 'Please login to place an order.');
-                const authPath = window.location.pathname.startsWith('/assets') ? '/assets/auth.html#login' : '/auth.html#login';
-                window.location.href = authPath;
+                window.location.href = '/auth.html#login';
                 return;
             }
 
@@ -729,63 +1109,58 @@ function renderMenu(filterText, filterVeg, sort) {
                 if (addressEl) addressEl.focus();
                 return;
             }
-
-            const subtotal = cartArr.reduce((s, it) => s + (Number(it.price || 0) * Number(it.qty || 0)), 0);
-            const delivery = 0;
-            const total = subtotal + delivery;
+            if (addressEl && addressEl.value) localStorage.setItem('lastAddress', addressEl.value.trim());
 
             const payload = {
                 userEmail: email,
                 when: new Date().toISOString(),
-                items: cartArr.map(i => ({ id: i.id, name: i.name, price: i.price, qty: i.qty, img: i.img })),
-                total: total,
+                items: cartArr.map(i => ({
+                    id: i.id,
+                    name: i.name,
+                    price: i.price,
+                    qty: i.qty,
+                    img: i.img,
+                    selectedCustomizations: i.selectedCustomizations || [],
+                    customizationTotal: i.customizationTotal || 0,
+                    specialInstructions: i.specialInstructions || ""
+                })),
                 status: "Pending",
                 address: address,
-                method: method || "CASH"
+                paymentMethod: method || "CASH",
+                coinsRedeemed: redeemCoins
             };
 
             const res = await fetch('/api/orders', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': 'Bearer ' + token
-                },
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
                 body: JSON.stringify(payload)
             });
 
             if (res.status === 401) {
                 window.showAlert("Session Expired", 'Session expired. Please login again.');
-                localStorage.removeItem('jwt');
-                localStorage.removeItem('userEmail');
-                localStorage.removeItem('userName');
-                localStorage.removeItem('userRole');
-                const authPath = window.location.pathname.startsWith('/assets') ? '/assets/auth.html#login' : '/auth.html#login';
-                window.location.href = authPath;
+                ['jwt','userEmail','userName','userRole'].forEach(k => localStorage.removeItem(k));
+                window.location.href = '/auth.html#login';
                 return;
             }
 
             if (!res.ok) {
                 const txt = await res.text().catch(() => null);
-                console.error('placeOrder error response:', res.status, txt);
                 window.showAlert("Order Failed", 'Failed to place order: ' + (txt || ('HTTP ' + res.status)));
                 return;
             }
 
             const saved = await res.json().catch(() => null);
-            if (typeof toast === 'function') {
-                toast('Order placed! ID: ' + (saved && (saved.id || saved._id) ? (saved.id || saved._id) : '—'));
-            } else {
-                window.showAlert("Order Success", 'Order placed!');
-            }
+            const coinsMsg = saved && saved.coinsEarned ? ` You earned 🪙 ${saved.coinsEarned} loyalty coins!` : '';
+            window.showAlert("Order Placed! 🎉", 'Your order has been placed successfully!' + coinsMsg);
 
-            // clear cart
             localStorage.removeItem('cart');
             if (typeof updateCartBadge === 'function') updateCartBadge();
+            if (typeof window.refreshNavCoins === 'function') window.refreshNavCoins();
+            redeemCoins = 0;
 
-            // redirect to orders page (user order history)
             setTimeout(() => {
-                window.location.href = window.location.pathname.startsWith('/assets') ? '/assets/orders.html' : '/orders.html';
-            }, 600);
+                window.location.href = '/orders.html';
+            }, 1200);
 
         } catch (err) {
             console.error('placeOrder exception:', err);
@@ -793,27 +1168,24 @@ function renderMenu(filterText, filterVeg, sort) {
         }
     };
 
-    // Attach place order button with single assignment to avoid duplicates
+    // Attach place order button
     document.addEventListener('DOMContentLoaded', () => {
         const placeBtn = document.getElementById('placeOrder');
         if (placeBtn) {
-            // replace any previous handlers
             placeBtn.onclick = null;
             placeBtn.onclick = function () {
-                // Determine selected payment method at click time
                 const methodNodeList = Array.from(document.getElementsByName("pay"));
                 const checked = methodNodeList.find((r) => r.checked);
                 const method = checked ? checked.value : "CASH";
                 if (typeof window.placeOrder === "function") {
-                    window.placeOrder(method);
-                } else {
-                    console.error("placeOrder not defined");
+                    window.placeOrder(method.toUpperCase());
                 }
             };
         }
     });
 
 })();
+
 
 // --------------------
 // ORDERS RENDER (server-preferred; no auto-status mutation)

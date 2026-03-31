@@ -17,22 +17,30 @@ import java.util.Map;
 @RequestMapping("/api/orders")
 public class OrderController {
 
+    private static final double DELIVERY_FEE_THRESHOLD = 500.0; // free delivery above ₹500
+    private static final double DELIVERY_FEE = 40.0;
+    private static final double GST_RATE  = 0.025;  // CGST 2.5%
+    private static final double CGST_RATE = 0.025;  // SGST 2.5%
+    private static final double MAX_COIN_DISCOUNT_PERCENT = 0.20; // max 20% of subtotal
+
     private final OrderService service;
     private final JwtUtil jwtUtil;
+    private final LoyaltyController loyaltyController;
 
-    public OrderController(OrderService service, JwtUtil jwtUtil) {
+    public OrderController(OrderService service, JwtUtil jwtUtil, LoyaltyController loyaltyController) {
         this.service = service;
         this.jwtUtil = jwtUtil;
+        this.loyaltyController = loyaltyController;
     }
 
     /**
-     * Customer places an order.
-     * The server will set the order.userEmail from the JWT subject to prevent spoofing.
+     * POST /api/orders — Customer places an order.
+     * Server computes: subtotal, delivery charge, GST, CGST, coin discount, grand total.
      */
     @PostMapping
     public ResponseEntity<?> placeOrder(@RequestBody Order order, HttpServletRequest request) {
         try {
-            // Extract token from Authorization header
+            // --- Auth ---
             String auth = request.getHeader("Authorization");
             if (auth == null || !auth.startsWith("Bearer ")) {
                 return ResponseEntity.status(401).body(Map.of("error", "Missing or invalid Authorization header"));
@@ -42,17 +50,15 @@ public class OrderController {
                 return ResponseEntity.status(401).body(Map.of("error", "Invalid or expired token"));
             }
 
-            // set userEmail from token subject
             String email = jwtUtil.extractSubject(token);
             order.setUserEmail(email);
-
-            // set server timestamp & defaults
             order.setWhen(Instant.now());
+
             if (order.getStatus() == null || order.getStatus().isBlank()) {
                 order.setStatus("Pending");
             }
 
-            // basic validation
+            // --- Basic validation ---
             if (order.getItems() == null || order.getItems().isEmpty()) {
                 return ResponseEntity.badRequest().body(Map.of("error", "Order must contain at least one item"));
             }
@@ -60,41 +66,84 @@ public class OrderController {
                 return ResponseEntity.badRequest().body(Map.of("error", "Delivery address required"));
             }
 
+            // --- Subtotal (base price × qty + customisation extras × qty) ---
+            double subtotal = order.getItems().stream()
+                    .mapToDouble(it -> (it.getPrice() * it.getQty())
+                                    + (it.getCustomizationTotal() * it.getQty()))
+                    .sum();
+            subtotal = Math.round(subtotal * 100.0) / 100.0;
+            order.setSubtotal(subtotal);
+
+            // --- Delivery charge ---
+            double deliveryCharge = subtotal >= DELIVERY_FEE_THRESHOLD ? 0.0 : DELIVERY_FEE;
+            order.setDeliveryCharge(deliveryCharge);
+
+            // --- Tax (on food subtotal only, not delivery) ---
+            double gstAmt  = Math.round(subtotal * GST_RATE  * 100.0) / 100.0;
+            double cgstAmt = Math.round(subtotal * CGST_RATE * 100.0) / 100.0;
+            order.setGst(gstAmt);
+            order.setCgst(cgstAmt);
+
+            // --- Loyalty coins redemption ---
+            int coinsToRedeem = order.getCoinsRedeemed();
+            double discount = 0.0;
+            if (coinsToRedeem > 0) {
+                double maxDiscount = subtotal * MAX_COIN_DISCOUNT_PERCENT;
+                discount = Math.min(coinsToRedeem, maxDiscount); // 1 coin = ₹1
+                boolean deducted = loyaltyController.deductCoins(email, coinsToRedeem);
+                if (!deducted) {
+                    return ResponseEntity.badRequest().body(Map.of("error", "Insufficient loyalty coins"));
+                }
+                order.setCoinsRedeemed(coinsToRedeem);
+                order.setDiscountFromCoins(Math.round(discount * 100.0) / 100.0);
+            } else {
+                order.setCoinsRedeemed(0);
+                order.setDiscountFromCoins(0.0);
+            }
+
+            // --- Grand total ---
+            double total = subtotal + deliveryCharge + gstAmt + cgstAmt - discount;
+            order.setTotal(Math.round(total * 100.0) / 100.0);
+
+            // --- Save order ---
             Order saved = service.createOrder(order);
+
+            // --- Award loyalty coins (calculated on subtotal before discount) ---
+            int coinsEarned = LoyaltyController.calculateCoinsEarned(subtotal);
+            saved.setCoinsEarned(coinsEarned);
+            service.update(saved);
+            loyaltyController.awardCoins(email, coinsEarned);
+
             return ResponseEntity.ok(saved);
+
         } catch (Exception ex) {
-            return ResponseEntity.status(500).body(Map.of("error", "Failed to place order"));
+            ex.printStackTrace();
+            return ResponseEntity.status(500).body(Map.of("error", "Failed to place order: " + ex.getMessage()));
         }
     }
 
-    // OWNER: View all orders (for dashboard)
+    // OWNER: All orders — sorted newest first
     @PreAuthorize("hasRole('OWNER')")
     @GetMapping
     public ResponseEntity<List<Order>> listAllOrders() {
         return ResponseEntity.ok(service.listAll());
     }
 
-    // CUSTOMER: View own orders (email extracted from JWT, preventing IDOR)
+    // CUSTOMER: Own orders (email from JWT, prevents IDOR)
     @GetMapping("/me")
     public ResponseEntity<List<Order>> myOrders(Principal principal) {
-        String email = principal.getName();
-        return ResponseEntity.ok(service.listForUser(email));
+        return ResponseEntity.ok(service.listForUser(principal.getName()));
     }
 
-    // CUSTOMER: View single order details
+    // CUSTOMER: Single order details
     @GetMapping("/{id}")
     public ResponseEntity<?> getOrder(@PathVariable String id, Principal principal) {
         try {
             return service.findById(id)
                     .map(order -> {
-                        // Security check: only the owner of the order or an actual OWNER can see it
-                        String email = principal.getName();
-                        // Assume we have role check or just check email for now as per myOrders pattern
-                        if (order.getUserEmail().equalsIgnoreCase(email)) {
+                        if (order.getUserEmail().equalsIgnoreCase(principal.getName())) {
                             return ResponseEntity.ok(order);
                         }
-                        // If roles were available in Principal we'd check for ROLE_OWNER too
-                        // For simplicity in this context, we check if it's the user's own order
                         return ResponseEntity.status(403).body(Map.of("error", "Access denied"));
                     })
                     .orElseGet(() -> ResponseEntity.notFound().build());
@@ -103,7 +152,7 @@ public class OrderController {
         }
     }
 
-    // OWNER: Update order status manually (via owner dashboard)
+    // OWNER: Update order status
     @PreAuthorize("hasRole('OWNER')")
     @PutMapping("/{id}")
     public ResponseEntity<?> updateOrderStatus(@PathVariable String id,
@@ -112,12 +161,10 @@ public class OrderController {
         if (newStatus == null || newStatus.isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("error", "Missing 'status' field"));
         }
-
         return service.findById(id)
                 .map(order -> {
                     order.setStatus(newStatus.trim());
-                    Order updated = service.update(order);
-                    return ResponseEntity.ok(updated);
+                    return ResponseEntity.ok(service.update(order));
                 })
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }

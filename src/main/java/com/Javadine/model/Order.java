@@ -14,11 +14,22 @@ import java.util.List;
 @Document(collection = "orders")
 public class Order {
     @Id
-    private String id;           // Mongo-generated or you can generate custom
+    private String id;
     private String userEmail;
     private Instant when;
     private List<OrderItem> items;
-    private double total;
-    private String status;       // e.g. Ongoing, Delivered, Cancelled
+    private double subtotal;       // items total before tax/delivery
+    private double deliveryCharge; // delivery fee
+    private double gst;            // CGST (2.5%) amount in ₹
+    private double cgst;           // SGST (2.5%) amount in ₹
+    private double total;          // final grand total
+    private String status;         // e.g. Pending, Preparing, Out_For_Delivery, Delivered, Cancelled
     private String address;
+    private String paymentMethod;  // CASH / UPI
+
+    /* ---------- LOYALTY COINS ---------- */
+    private int coinsRedeemed;         // coins spent at checkout for discount
+    private double discountFromCoins;  // ₹ discount applied from coins
+    private int coinsEarned;           // coins awarded after order placed
 }
+

@@ -20,7 +20,7 @@ public class OrderService {
     }
 
     public List<Order> listAll() {
-        return repo.findAll();
+        return repo.findAllByOrderByWhenDesc();
     }
 
     public List<Order> listForUser(String email) {

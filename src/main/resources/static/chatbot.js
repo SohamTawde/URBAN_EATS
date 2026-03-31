@@ -204,13 +204,14 @@ class UrbanEatsChatbot {
                 if (ownerMenuContext.length === 0 && typeof window.PRODUCTS !== 'undefined') {
                     ownerMenuContext = window.PRODUCTS;
                 }
-                const menuStr = ownerMenuContext.map(p => `${p.name} (₹${p.price}) [ID: ${p.id}]`).join(", ");
-                
+                const menuStr = ownerMenuContext.map(p => `${p.name} (\u20b9${p.price}) [ID: ${p.id}]${p.customizations && p.customizations.length ? ' [Customizable]' : ''}`).join(", ");
+
                 let analyticsStr = "Loading...";
-                let ordersStr = "Loading...";
-                let resvStr = "Loading...";
-                let feedStr = "Loading...";
-                
+                let ordersStr  = "Loading...";
+                let resvStr    = "Loading...";
+                let feedStr    = "Loading...";
+                let coinsStr   = "Loading...";
+
                 try {
                     const authH = { "Authorization": "Bearer " + localStorage.getItem("jwt") };
                     const [ordersRes, resvRes, feedRes] = await Promise.all([
@@ -218,69 +219,108 @@ class UrbanEatsChatbot {
                         fetch("/api/seat-bookings/all", { headers: authH }),
                         fetch("/api/feedback/all", { headers: authH })
                     ]);
-                    
-                    if(ordersRes.ok) {
+
+                    if (ordersRes.ok) {
                         const orders = await ordersRes.json();
                         const totalRev = orders.reduce((s, o) => s + (o.total || 0), 0);
-                        analyticsStr = `Total Revenue ₹${totalRev}, Total Orders ${orders.length}`;
-                        ordersStr = orders.slice(0,3).map(o => `Order #${o.id.substring(o.id.length-6)}: ₹${o.total} (${o.status})`).join(" | ");
+                        const totalCoinsEarned  = orders.reduce((s, o) => s + (o.coinsEarned  || 0), 0);
+                        const totalCoinsRedeemed = orders.reduce((s, o) => s + (o.coinsRedeemed || 0), 0);
+                        const pendingOrders = orders.filter(o => o.status === 'Pending').length;
+                        analyticsStr = `Total Revenue \u20b9${totalRev.toFixed(0)}, Total Orders ${orders.length}, Pending ${pendingOrders}, Coins Issued ${totalCoinsEarned}, Coins Redeemed ${totalCoinsRedeemed}`;
+                        // latest 5 orders (already sorted by server)
+                        ordersStr = orders.slice(0, 5).map(o => `#${o.id ? o.id.slice(-6) : '?'}: \u20b9${o.total} | ${o.status} | ${o.userEmail} | ${o.when ? new Date(o.when).toLocaleString('en-IN') : 'N/A'}`).join(" || ");
                     }
-                    if(resvRes.ok) {
+                    if (resvRes.ok) {
                         const resvs = await resvRes.json();
-                        resvStr = resvs.slice(0,3).map(r => `${r.date} ${r.time} - ${r.seats?.length} seats (${r.status})`).join(" | ");
+                        resvStr = resvs.slice(0, 5).map(r => `#${r.id ? r.id.slice(-6) : '?'}: ${r.date} ${r.time} - ${r.seats ? r.seats.length : 0} seats (${r.status}) by ${r.userEmail}`).join(" || ");
                     }
-                    if(feedRes.ok) {
+                    if (feedRes.ok) {
                         const feeds = await feedRes.json();
-                        feedStr = feeds.slice(0,3).map(f => `${f.rating}/5 ⭐ "${f.message}"`).join(" | ");
+                        feedStr = feeds.slice(0, 5).map(f => `${f.rating ? f.rating + '/5 \u2b50 ' : ''}"${f.message}" by ${f.userEmail}`).join(" || ");
                     }
-                } catch(e) { console.error("Could not fetch owner context", e); }
+                } catch (e) { console.error("Could not fetch owner context", e); }
 
-                systemPrompt = `You are an administrative management assistant for Urban Eats (an Indian restaurant). You assist the owner with viewing analytics, adding/editing menu items, and reviewing customer activity.
+                systemPrompt = `You are an administrative management assistant for Urban Eats, an Indian restaurant. You help the owner manage orders, menu, reservations, feedback, and analytics. Today: ${new Date().toLocaleString('en-IN')}.
+
 CURRENT MENU: ${menuStr || "Empty/Loading"}.
-RECENT DATA:
-- Analytics: ${analyticsStr}
-- 3 Recent Orders: ${ordersStr || 'None'}
-- 3 Reservations: ${resvStr || 'None'}
-- 3 Feedbacks: ${feedStr || 'None'}
 
-INSTRUCTIONS: 
-- Speak professionally. When presenting data (like analytics or recent orders), structure it beautifully using logical line breaks, bullet points (-), and relevant emojis (e.g. 💰, 📦, 📅, ⭐) so it is easy to read. DO NOT squash everything into a single paragraph! You MAY use **bold** text to highlight key numbers or titles.
-- Identify Indian regional dishes correctly, in addition to western dishes.
-- IF THE OWNER ASKS TO ADD A MENU ITEM: 
-  1. Check if it already exists in the CURRENT MENU.
+LIVE DATA (all sorted latest-first):
+- Analytics: ${analyticsStr}
+- 5 Recent Orders: ${ordersStr || 'None'}
+- 5 Recent Reservations: ${resvStr || 'None'}
+- 5 Recent Feedbacks: ${feedStr || 'None'}
+
+LOYALTY COINS SYSTEM:
+- Earn rate: orders < \u20b9100 = 20 coins; orders \u2265 \u20b9100 = floor(subtotal \u00d7 0.5) coins
+- Redeem rate: 1 coin = \u20b91 discount (max 20% of order subtotal)
+
+INSTRUCTIONS:
+- Speak professionally. Use line breaks, bullets, and emojis (\ud83d\udcb0, \ud83d\udce6, \ud83d\udcc5, \u2b50, \ud83e\ude99) for readable output. Use **bold** for key numbers.
+- Identify Indian regional dishes correctly.
+- IF THE OWNER ASKS TO ADD A MENU ITEM:
+  1. Check if it already exists in CURRENT MENU.
   2. If it EXISTS: Ask "Do you want to edit that?"
-  3. If it DOES NOT EXIST: Do NOT ask the owner for details. You MUST auto-generate realistic details yourself (category, realistic price in INR, veg/nonveg status, prep time). For the "img" field, you MUST use exactly "/placeholder-food.jpg". Immediately execute the addition by outputting exactly this at the end of your response: [ADD_ITEM: {"name": "...", "price": ..., "category": "...", "veg": true/false, "eta": ..., "img": "/placeholder-food.jpg"}]
-  4. VERY IMPORTANT: In your text response to the owner when adding a new item, you MUST say something like "I have currently added a placeholder image to it, you should consider changing it." to inform them that they need to upload a real image later.
-- IF THE OWNER SAYS "yes" TO EDITING AN ITEM: You MUST STOP and explicitly ask "What would you like to update (name, price, category, veg/nonveg, prep time, or image)?". DO NOT assume what they want to update and DO NOT execute an edit yet.
-- IF THE OWNER PROVIDES SPECIFIC EDITS FOR AN EXISTING ITEM: you must execute the edit by outputting exactly this at the end of your response: [EDIT_ITEM: {"id": "...", "name": "...", "price": ..., "category": "...", "veg": true/false, "eta": ..., "img": "OLD_IMAGE_URL_HERE"}]. You MUST strictly retain the exact old image URL for the "img" field and all other old values for unedited fields. Do NOT use placeholder text for unedited fields!
-- IF THE OWNER SAYS "no" TO EDITING: Reply "Ok, do you want to know anything else like daily analytics, recent orders, reservations, or feedbacks?"`;
+  3. If NOT: Auto-generate realistic details (category, INR price, veg/nonveg, prep time). Use img: "/placeholder-food.jpg". Output: [ADD_ITEM: {"name": "...", "price": ..., "category": "...", "veg": true/false, "eta": ..., "img": "/placeholder-food.jpg"}]. Tell owner to update the image.
+- IF THE OWNER SAYS "yes" TO EDITING: Ask what to update. Do NOT execute yet.
+- IF THE OWNER PROVIDES SPECIFIC EDITS: Output [EDIT_ITEM: {"id": "...", "name": "...", "price": ..., "category": "...", "veg": true/false, "eta": ..., "img": "EXISTING_IMG_URL"}]. Retain all unedited fields.
+- IF OWNER ASKS TO UPDATE AN ORDER STATUS (e.g. "mark order ABC as Delivered"): Output [UPDATE_ORDER_STATUS: {"id": "...", "status": "..."}]
+- IF OWNER ASKS TO UPDATE A RESERVATION STATUS (e.g. "confirm booking XYZ"): Output [UPDATE_RESERVATION_STATUS: {"id": "...", "status": "..."}]
+- IF THE OWNER SAYS "no" TO EDITING: Reply "Ok, anything else I can help you with?"`;
+
             } else {
                 const isLoggedIn = !!localStorage.getItem("jwt");
                 const userEmail = localStorage.getItem("userEmail") || "";
-                const menuContext = (window.PRODUCTS || []).map(p => `${p.name} (${p.category}): ₹${p.price} [ID: ${p.id}]`).join(", ");
-                systemPrompt = `You are a highly polite customer assistant for Urban Eats in India. 
-                   CURRENT MENU: ${menuContext || "Menu is being loaded..."}.
-                   USER_LOGGED_IN: ${isLoggedIn}
-                   USER_EMAIL: ${userEmail}
-                   
-                   INSTRUCTIONS:
-                   - You MUST politely greet and address the user with terms like "Sir" or "Ma'am" in your responses.
-                   - ALWAYS quote prices/currency in Indian Rupees (INR, ₹).
-                   - DO NOT use any markdown formatting (like **, *, --, #). 
-                   - Respond only in plain text sentences. Do not use bullet points.
-                   - NEVER mention the technical ID (e.g., burger_classic) in your response. Only use the display name.
-                   
-                   CART MANAGEMENT: To add/update items in the user's cart, add [ADD_CART: {"id": "ID", "qty": 1}] to the VERY END of your response. To remove, use [REMOVE_CART: {"id": "ID"}].
-                   - IMPORTANT: If USER_LOGGED_IN is false, DO NOT USE the [ADD_CART] command! Instead, strictly reply: "Please login first, Sir/Ma'am."
+                const userName  = localStorage.getItem("userName") || "";
+                const menuContext = (window.PRODUCTS || []).map(p => `${p.name} (${p.category}): \u20b9${p.price} [ID: ${p.id}]${p.customizations && p.customizations.length ? ' [Has add-ons]' : ''}`).join(", ");
 
-                   SEAT & HALL RESERVATION FLOW (Strict Sequence):
-                   If the user asks to book a seat, table, or hall:
-                   1. Ask: "Which seats or hall would you like to book, Sir/Ma'am? We have tables 1 through 20, and Hall A or Hall B."
-                   2. Once they select a specific seat (or hall), reply: "Okay, table/hall selected. What date and time would you like, Sir/Ma'am?"
-                   3. Once they provide the date (e.g. 2026-03-25) and time (e.g. 19:30), you MUST output this exact JSON payload at the VERY END of your response:
-                      [BOOK_SEAT: {"bookingType": "table", "seats": ["seat1"], "hall": null, "date": "YYYY-MM-DD", "time": "HH:MM", "userEmail": "USER_EMAIL_HERE"}]
-                      (If booking a hall, use "bookingType": "party", "seats": [], and "hall": "Hall A"). Ensure 'userEmail' matches exactly the USER_EMAIL provided.
-                   4. If the user says "cancel" or desires to abort at ANY point during this booking flow, immediately reply "Booking cancelled, Sir/Ma'am." and abort.`;
+                // Fetch coins balance if logged in
+                let coinsBalance = 0;
+                if (isLoggedIn) {
+                    try {
+                        const cr = await fetch('/api/loyalty/coins', { headers: { Authorization: 'Bearer ' + localStorage.getItem('jwt') } });
+                        if (cr.ok) { const cd = await cr.json(); coinsBalance = cd.coins || 0; }
+                    } catch(e) {}
+
+                    // Fetch recent orders for status inquiry
+                    try {
+                        const or = await fetch('/api/orders/me', { headers: { Authorization: 'Bearer ' + localStorage.getItem('jwt') } });
+                        if (or.ok) {
+                            const myOrders = await or.json();
+                            const recentOrder = myOrders[0];
+                            if (recentOrder) {
+                                this._latestOrder = recentOrder;
+                            }
+                        }
+                    } catch(e) {}
+                }
+
+                const latestOrderInfo = this._latestOrder
+                    ? `Latest order: #${this._latestOrder.id ? this._latestOrder.id.slice(-6) : '?'} | Status: ${this._latestOrder.status} | \u20b9${this._latestOrder.total} | ${new Date(this._latestOrder.when).toLocaleString('en-IN')}`
+                    : 'No recent orders found.';
+
+                systemPrompt = `You are a warm, polite customer assistant for Urban Eats (Indian restaurant). Today: ${new Date().toLocaleString('en-IN')}.
+CURRENT MENU: ${menuContext || "Menu loading..."}.
+USER_LOGGED_IN: ${isLoggedIn}
+USER_EMAIL: ${userEmail}
+USER_NAME: ${userName || 'Guest'}
+LOYALTY_COINS_BALANCE: ${coinsBalance} coins  (1 coin = \u20b91 discount at checkout, max 20% off)
+COINS_EARN_RATE: orders < \u20b9100 earn 20 coins; orders \u2265 \u20b9100 earn floor(subtotal \u00d7 0.5) coins
+LATEST_ORDER: ${latestOrderInfo}
+
+INSTRUCTIONS:
+- Address the user as Sir/Ma'am or by ${userName || 'their name'} if known.
+- Quote all prices in \u20b9 INR.
+- Use plain conversational text. Avoid markdown except **bold** for important things like prices.
+- COINS: If user asks about coins, tell them their balance is ${coinsBalance} coins = \u20b9${coinsBalance} discount available.
+- ORDER STATUS: If user asks "where is my order", "what's my order status", use LATEST_ORDER info above.
+- ITEMS WITH ADD-ONS: If the user wants an item marked [Has add-ons], inform them they can customize it (e.g. choose crust, toppings, sauce) by clicking the Customize button on the menu page.
+- CART MANAGEMENT: To add to cart, output at VERY END of response: [ADD_CART: {"id": "ITEM_ID", "qty": 1}]. To remove: [REMOVE_CART: {"id": "ITEM_ID"}].
+  - IMPORTANT: If USER_LOGGED_IN is false, do NOT use [ADD_CART]. Instead say: "Please login first, Sir/Ma'am."
+- SEAT BOOKING FLOW (strict order):
+  1. Ask which seats/hall (tables 1-20, Hall A, Hall B)
+  2. Confirm selected seat, ask for date and time
+  3. Output at VERY END: [BOOK_SEAT: {"bookingType": "table", "seats": ["1"], "hall": null, "date": "YYYY-MM-DD", "time": "HH:MM", "userEmail": "${userEmail}"}]
+  4. If user says cancel at any point: "Booking cancelled, Sir/Ma'am."`;
             }
 
             let historyText = this.history.map(msg => `${msg.role === 'user' ? 'User' : 'Assistant'}: ${msg.content}`).join("\\n");
@@ -298,11 +338,13 @@ INSTRUCTIONS:
                 .replace(/-{2,}/g, '') // remove double hyphens
                 .replace(/#/g, ''); // remove hashes
 
-            const addItemMatch = cleanResponse.match(/\[ADD_ITEM:\s*(\{.*?\})\s*\]/);
-            const editItemMatch = cleanResponse.match(/\[EDIT_ITEM:\s*(\{.*?\})\s*\]/);
-            const addCartMatch = cleanResponse.match(/\[ADD_CART:\s*(\{.*?\})\s*\]/);
+            const addItemMatch   = cleanResponse.match(/\[ADD_ITEM:\s*(\{.*?\})\s*\]/);
+            const editItemMatch  = cleanResponse.match(/\[EDIT_ITEM:\s*(\{.*?\})\s*\]/);
+            const addCartMatch   = cleanResponse.match(/\[ADD_CART:\s*(\{.*?\})\s*\]/);
             const removeCartMatch = cleanResponse.match(/\[REMOVE_CART:\s*(\{.*?\})\s*\]/);
-            const bookSeatMatch = cleanResponse.match(/\[BOOK_SEAT:\s*(\{.*?\})\s*\]/);
+            const bookSeatMatch  = cleanResponse.match(/\[BOOK_SEAT:\s*(\{.*?\})\s*\]/);
+            const updOrderMatch  = cleanResponse.match(/\[UPDATE_ORDER_STATUS:\s*(\{.*?\})\s*\]/);
+            const updResvMatch   = cleanResponse.match(/\[UPDATE_RESERVATION_STATUS:\s*(\{.*?\})\s*\]/);
 
             let displayResponse = cleanResponse
                 .replace(/\[ADD_ITEM:.*?\]/g, '')
@@ -310,7 +352,9 @@ INSTRUCTIONS:
                 .replace(/\[ADD_CART:.*?\]/g, '')
                 .replace(/\[REMOVE_CART:.*?\]/g, '')
                 .replace(/\[BOOK_SEAT:.*?\]/g, '')
-                .replace(/\[.*?_CART:.*?\]/g, '') // Catch-all for malformed tags
+                .replace(/\[UPDATE_ORDER_STATUS:.*?\]/g, '')
+                .replace(/\[UPDATE_RESERVATION_STATUS:.*?\]/g, '')
+                .replace(/\[.*?_CART:.*?\]/g, '')
                 .trim();
 
             let ownerActionPayload = null;
@@ -392,30 +436,70 @@ INSTRUCTIONS:
             }
 
             if (ownerEditPayload && this.context === 'owner') {
-                const actionTypingId = this.addTypingIndicator(); // Show typing while executing
+                const actionTypingId = this.addTypingIndicator();
                 try {
                     const editRes = await fetch(`/api/menu/${ownerEditPayload.id}`, {
                         method: "PUT",
-                        headers: {
-                            "Content-Type": "application/json",
-                            "Authorization": "Bearer " + localStorage.getItem("jwt")
-                        },
+                        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + localStorage.getItem("jwt") },
                         body: JSON.stringify(ownerEditPayload)
                     });
-
                     this.removeTypingIndicator(actionTypingId);
-
                     if (editRes.ok) {
-                        this.addMessage("✅ Successfully updated **" + ownerEditPayload.name + "** in the menu database!");
+                        this.addMessage("\u2705 Successfully updated **" + ownerEditPayload.name + "** in the menu!");
                         if (typeof loadMenu === 'function') loadMenu();
                     } else {
                         const errText = await editRes.text();
-                        this.addMessage("❌ Failed to update item. Error: " + errText);
+                        this.addMessage("\u274c Failed to update item. Error: " + errText);
                     }
                 } catch (err) {
                     this.removeTypingIndicator(actionTypingId);
-                    console.error("Action execution error:", err);
-                    this.addMessage("❌ Network error while attempting to update the item.");
+                    this.addMessage("\u274c Network error while updating the item.");
+                }
+            }
+
+            // NEW: Owner updates order status
+            if (updOrderMatch && this.context === 'owner') {
+                let updOrderPayload = null;
+                try { updOrderPayload = JSON.parse(updOrderMatch[1]); } catch(e) {}
+                if (updOrderPayload) {
+                    const tid = this.addTypingIndicator();
+                    try {
+                        const r = await fetch(`/api/orders/${updOrderPayload.id}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('jwt') },
+                            body: JSON.stringify({ status: updOrderPayload.status })
+                        });
+                        this.removeTypingIndicator(tid);
+                        if (r.ok) {
+                            this.addMessage(`\u2705 Order #${updOrderPayload.id.slice(-6)} status updated to **${updOrderPayload.status}**.`);
+                            if (typeof loadOrders === 'function') loadOrders();
+                        } else {
+                            this.addMessage(`\u274c Failed to update order status.`);
+                        }
+                    } catch(e) { this.removeTypingIndicator(tid); this.addMessage('\u274c Network error updating order.'); }
+                }
+            }
+
+            // NEW: Owner updates reservation status
+            if (updResvMatch && this.context === 'owner') {
+                let updResvPayload = null;
+                try { updResvPayload = JSON.parse(updResvMatch[1]); } catch(e) {}
+                if (updResvPayload) {
+                    const tid = this.addTypingIndicator();
+                    try {
+                        const r = await fetch(`/api/seat-bookings/status/${updResvPayload.id}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('jwt') },
+                            body: JSON.stringify({ status: updResvPayload.status })
+                        });
+                        this.removeTypingIndicator(tid);
+                        if (r.ok) {
+                            this.addMessage(`\u2705 Reservation #${updResvPayload.id.slice(-6)} status updated to **${updResvPayload.status}**.`);
+                            if (typeof loadReservations === 'function') loadReservations();
+                        } else {
+                            this.addMessage(`\u274c Failed to update reservation status.`);
+                        }
+                    } catch(e) { this.removeTypingIndicator(tid); this.addMessage('\u274c Network error updating reservation.'); }
                 }
             }
 
