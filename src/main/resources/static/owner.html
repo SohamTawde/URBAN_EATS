@@ -203,7 +203,22 @@
                    placeholder="Prep Time (mins)"
                    class="w-full border rounded-xl px-4 py-2"/>
 
-            <label class="flex items-center gap-2 text-sm">
+            <textarea id="menuDescription"
+                   placeholder="Description (e.g., A delicious classic burger with...)"
+                   rows="2"
+                   class="w-full border rounded-xl px-4 py-2"></textarea>
+
+            <textarea id="menuIngredients"
+                   placeholder="Ingredients (comma separated. e.g., Bun, Beef Patty, Cheese, Lettuce)"
+                   rows="2"
+                   class="w-full border rounded-xl px-4 py-2"></textarea>
+
+            <textarea id="menuCustomizations"
+                   placeholder="Customizations format: Name|Cost|Category.&#10;e.g., Extra Cheese|+30|Toppings&#10;Make it a Meal|+100|Add-ons"
+                   rows="3"
+                   class="w-full border rounded-xl px-4 py-2 font-mono text-xs text-zinc-600"></textarea>
+
+            <label class="flex items-center gap-2 text-sm pt-2">
                 <input type="checkbox" id="menuAvailable" checked/>
                 Available
             </label>
@@ -211,7 +226,7 @@
 
         <div class="flex justify-end gap-3 mt-6">
             <button onclick="closeMenuModal()"
-                    class="px-4 py-2 border rounded-xl">
+                    class="px-5 py-2.5 border rounded-xl font-medium hover:bg-zinc-50 transition-colors">
                 Cancel
             </button>
 

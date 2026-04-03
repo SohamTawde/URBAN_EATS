@@ -6,6 +6,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
 
+import java.util.Map;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -17,7 +19,11 @@ public class Feedback {
     private String userEmail;
     private String orderId;       // Link to the specific order
     private String name;
-    private int rating;           // 1..5
+    private int rating;           // 1..5 for the overall order
+    
+    // Per-item ratings given by the user
+    private Map<String, Integer> itemRatings; 
+    
     private String message;
     private Instant when;        // created timestamp
 

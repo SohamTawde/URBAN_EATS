@@ -89,9 +89,15 @@
             </div>
 
             <div>
-                <label class="block text-sm font-medium mb-1">Rating</label>
+                <label class="block text-sm font-medium mb-1">Overall Delivery & Experience Rating</label>
                 <div id="ratingStars" class="flex gap-1" aria-label="Rating (1-5)"></div>
                 <input type="hidden" id="ratingValue" value="5" />
+            </div>
+
+            <!-- Dynamic Area for Individual Item Ratings -->
+            <div id="itemRatingsContainer" class="hidden space-y-3 pt-3 border-t border-zinc-200 dark:border-zinc-700">
+                <h3 class="text-sm font-semibold mb-2">Rate Individual Items</h3>
+                <div id="itemRatingsList" class="space-y-3"></div>
             </div>
 
             <div>
@@ -176,6 +182,60 @@
             });
         }
 
+        async function fetchOrderDetails(orderId) {
+            try {
+                const headers = {};
+                const jwt = getJwt();
+                if (jwt) headers['Authorization'] = 'Bearer ' + jwt;
+                
+                const res = await fetch(`/api/orders/${orderId}`, { headers });
+                if (!res.ok) return;
+                const order = await res.json();
+                
+                if (order.items && order.items.length > 0) {
+                    const container = document.getElementById('itemRatingsContainer');
+                    const list = document.getElementById('itemRatingsList');
+                    container.classList.remove('hidden');
+                    
+                    // Deduplicate items so if they bought 2 burgers, they only rate it once
+                    const distinctItems = [];
+                    order.items.forEach(it => {
+                         if(!distinctItems.find(x => x.id === it.id)) distinctItems.push(it);
+                    });
+
+                    let html = '';
+                    distinctItems.forEach(it => {
+                        html += `
+                        <div class="flex items-center justify-between item-rating-row" data-foodid="${it.id}">
+                            <div class="text-sm font-medium text-zinc-700 dark:text-zinc-300">${it.name}</div>
+                            <div class="flex gap-1 item-stars-container"></div>
+                        </div>`;
+                    });
+                    list.innerHTML = html;
+                    
+                    // Render interactive stars for each row (defaulting to 0 = unrated, or 5)
+                    list.querySelectorAll('.item-rating-row').forEach(row => {
+                        const starsContainer = row.querySelector('.item-stars-container');
+                        row.dataset.rating = 5; // default 5 stars to match global rating
+                        for (let i = 1; i <= 5; i++) {
+                            const span = document.createElement('span');
+                            span.className = 'star active text-sm';
+                            span.innerHTML = '★';
+                            span.onclick = () => {
+                                row.dataset.rating = i;
+                                // update ui
+                                Array.from(starsContainer.children).forEach((s, idx) => {
+                                    if (idx < i) { s.classList.add('active'); s.classList.remove('inactive'); }
+                                    else { s.classList.add('inactive'); s.classList.remove('active'); }
+                                });
+                            };
+                            starsContainer.appendChild(span);
+                        }
+                    });
+                }
+            } catch(e) { console.error("Could not fetch order items", e); }
+        }
+
         async function submitFeedback(ev) {
             ev.preventDefault();
             formError.classList.add('hidden');
@@ -198,7 +258,17 @@
                 return;
             }
 
-            const payload = { orderId: orderIdVal, rating, title, message, email: anonymous ? '' : (email || getUserEmail()), anonymous };
+            // Harvest the item ratings
+            const itemRatings = {};
+            document.querySelectorAll('.item-rating-row').forEach(row => {
+                const fId = row.dataset.foodid;
+                const rVal = Number(row.dataset.rating);
+                if (fId && rVal >= 1 && rVal <= 5) {
+                    itemRatings[fId] = rVal;
+                }
+            });
+
+            const payload = { orderId: orderIdVal, rating, itemRatings, title, message, email: anonymous ? '' : (email || getUserEmail()), anonymous };
             try {
                 const headers = { 'Content-Type': 'application/json' };
                 const jwt = getJwt();
@@ -225,6 +295,12 @@
         document.getElementById('resetFb').onclick = () => {
             form.reset();
             renderStars(5);
+            document.querySelectorAll('.item-rating-row').forEach(row => {
+                row.dataset.rating = 5;
+                Array.from(row.querySelector('.item-stars-container').children).forEach(s => {
+                    s.classList.add('active'); s.classList.remove('inactive');
+                });
+            });
             formError.classList.add('hidden');
         };
 
@@ -232,6 +308,8 @@
             orderIdEl.value = orderIdParam;
             orderIdDisplay.value = orderIdParam;
             renderStars(5);
+            if (orderIdParam) fetchOrderDetails(orderIdParam);
+            
             const userEmail = getUserEmail();
             if (userEmail) document.getElementById('fbEmail').value = userEmail;
             form.addEventListener('submit', submitFeedback);

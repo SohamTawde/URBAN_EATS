@@ -19,10 +19,14 @@ public class Food {
     private String category;
     private double price;
     private double rating;
+    private int ratingCount;
     private int eta;
     private boolean veg;
     private String img; // path or URL (e.g. /assets/pizza.jpeg)
     private boolean available = true;
+
+    private String description;
+    private List<String> ingredients;
 
     /**
      * Optional Dominos/McDonald's-style customization options.

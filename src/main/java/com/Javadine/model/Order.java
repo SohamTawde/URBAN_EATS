@@ -27,6 +27,8 @@ public class Order {
     private String address;
     private String paymentMethod;  // CASH / UPI
 
+    private String specialInstructions; // Order level requests from customer
+
     /* ---------- LOYALTY COINS ---------- */
     private int coinsRedeemed;         // coins spent at checkout for discount
     private double discountFromCoins;  // ₹ discount applied from coins

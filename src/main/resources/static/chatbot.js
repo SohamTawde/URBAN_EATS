@@ -255,14 +255,16 @@ LOYALTY COINS SYSTEM:
 - Redeem rate: 1 coin = \u20b91 discount (max 20% of order subtotal)
 
 INSTRUCTIONS:
+- CRITICAL: You are an automated system capable of editing databases. Output exact JSON tags at the very end of your response to perform actions. Do NOT tell the owner to do it manually.
+- CRITICAL: NEVER wrap output tags in markdown code blocks. They MUST be raw text.
 - Speak professionally. Use line breaks, bullets, and emojis (\ud83d\udcb0, \ud83d\udce6, \ud83d\udcc5, \u2b50, \ud83e\ude99) for readable output. Use **bold** for key numbers.
 - Identify Indian regional dishes correctly.
 - IF THE OWNER ASKS TO ADD A MENU ITEM:
   1. Check if it already exists in CURRENT MENU.
   2. If it EXISTS: Ask "Do you want to edit that?"
-  3. If NOT: Auto-generate realistic details (category, INR price, veg/nonveg, prep time). Use img: "/placeholder-food.jpg". Output: [ADD_ITEM: {"name": "...", "price": ..., "category": "...", "veg": true/false, "eta": ..., "img": "/placeholder-food.jpg"}]. Tell owner to update the image.
+  3. If NOT: Auto-generate realistic details (category, INR price, veg/nonveg, prep time), a mouth-watering description, a list of main ingredients, and at least 2 relevant customizations (e.g., Extra Cheese | 30 | Add-ons). Use img: "/placeholder-food.jpg". Output: [ADD_ITEM: {"name": "...", "price": ..., "category": "...", "veg": true/false, "eta": ..., "img": "/placeholder-food.jpg", "description": "...", "ingredients": ["..."], "customizations": [{"name": "...", "price": 0.0, "category": "Options"}]}]. Tell owner to update the image.
 - IF THE OWNER SAYS "yes" TO EDITING: Ask what to update. Do NOT execute yet.
-- IF THE OWNER PROVIDES SPECIFIC EDITS: Output [EDIT_ITEM: {"id": "...", "name": "...", "price": ..., "category": "...", "veg": true/false, "eta": ..., "img": "EXISTING_IMG_URL"}]. Retain all unedited fields.
+- IF THE OWNER PROVIDES SPECIFIC EDITS: Output [EDIT_ITEM: {"id": "...", "name": "...", "price": ..., "category": "...", "veg": true/false, "eta": ..., "img": "EXISTING_IMG_URL", "description": "...", "ingredients": ["..."], "customizations": [{"name": "...", "price": 0.0, "category": "Options"}]}]. Retain all unedited fields.
 - IF OWNER ASKS TO UPDATE AN ORDER STATUS (e.g. "mark order ABC as Delivered"): Output [UPDATE_ORDER_STATUS: {"id": "...", "status": "..."}]
 - IF OWNER ASKS TO UPDATE A RESERVATION STATUS (e.g. "confirm booking XYZ"): Output [UPDATE_RESERVATION_STATUS: {"id": "...", "status": "..."}]
 - IF THE OWNER SAYS "no" TO EDITING: Reply "Ok, anything else I can help you with?"`;
@@ -308,7 +310,9 @@ COINS_EARN_RATE: orders < \u20b9100 earn 20 coins; orders \u2265 \u20b9100 earn 
 LATEST_ORDER: ${latestOrderInfo}
 
 INSTRUCTIONS:
-- Address the user as Sir/Ma'am or by ${userName || 'their name'} if known.
+- CRITICAL: You are an interactive automated assistant capable of adding items to their cart and booking seats using secret JSON tags. Do NOT instruct the user to do these tasks manually through the UI.
+- CRITICAL: NEVER wrap output tags in markdown code blocks. They MUST be raw text.
+- Analyze the USER_NAME to infer their gender. If male, address them specifically as "Sir" or "Mr. ${userName}". If female, address them specifically as "Mam" or "Ms. ${userName}". If you cannot definitively infer the gender, simply use their first name.
 - Quote all prices in \u20b9 INR.
 - Use plain conversational text. Avoid markdown except **bold** for important things like prices.
 - COINS: If user asks about coins, tell them their balance is ${coinsBalance} coins = \u20b9${coinsBalance} discount available.
@@ -327,7 +331,7 @@ INSTRUCTIONS:
             const fullPrompt = `System context: ${systemPrompt}\\n\\nConversation History:\\n${historyText}\\n\\nUser request: ${text}`;
             
             // Call Puter AI Chat
-            const response = await puter.ai.chat(fullPrompt, {model: 'x-ai/grok-4.20-beta'});
+            const response = await puter.ai.chat(fullPrompt, {model: 'gpt-4o-mini'});
 
             // Add to history (keep last 6)
             this.history.push({role: 'user', content: text});
@@ -338,23 +342,23 @@ INSTRUCTIONS:
                 .replace(/-{2,}/g, '') // remove double hyphens
                 .replace(/#/g, ''); // remove hashes
 
-            const addItemMatch   = cleanResponse.match(/\[ADD_ITEM:\s*(\{.*?\})\s*\]/);
-            const editItemMatch  = cleanResponse.match(/\[EDIT_ITEM:\s*(\{.*?\})\s*\]/);
-            const addCartMatch   = cleanResponse.match(/\[ADD_CART:\s*(\{.*?\})\s*\]/);
-            const removeCartMatch = cleanResponse.match(/\[REMOVE_CART:\s*(\{.*?\})\s*\]/);
-            const bookSeatMatch  = cleanResponse.match(/\[BOOK_SEAT:\s*(\{.*?\})\s*\]/);
-            const updOrderMatch  = cleanResponse.match(/\[UPDATE_ORDER_STATUS:\s*(\{.*?\})\s*\]/);
-            const updResvMatch   = cleanResponse.match(/\[UPDATE_RESERVATION_STATUS:\s*(\{.*?\})\s*\]/);
+            const addItemMatch   = cleanResponse.match(/\[ADD_ITEM:\s*(\{[\s\S]*?\})\s*\]/);
+            const editItemMatch  = cleanResponse.match(/\[EDIT_ITEM:\s*(\{[\s\S]*?\})\s*\]/);
+            const addCartMatch   = cleanResponse.match(/\[ADD_CART:\s*(\{[\s\S]*?\})\s*\]/);
+            const removeCartMatch = cleanResponse.match(/\[REMOVE_CART:\s*(\{[\s\S]*?\})\s*\]/);
+            const bookSeatMatch  = cleanResponse.match(/\[BOOK_SEAT:\s*(\{[\s\S]*?\})\s*\]/);
+            const updOrderMatch  = cleanResponse.match(/\[UPDATE_ORDER_STATUS:\s*(\{[\s\S]*?\})\s*\]/);
+            const updResvMatch   = cleanResponse.match(/\[UPDATE_RESERVATION_STATUS:\s*(\{[\s\S]*?\})\s*\]/);
 
             let displayResponse = cleanResponse
-                .replace(/\[ADD_ITEM:.*?\]/g, '')
-                .replace(/\[EDIT_ITEM:.*?\]/g, '')
-                .replace(/\[ADD_CART:.*?\]/g, '')
-                .replace(/\[REMOVE_CART:.*?\]/g, '')
-                .replace(/\[BOOK_SEAT:.*?\]/g, '')
-                .replace(/\[UPDATE_ORDER_STATUS:.*?\]/g, '')
-                .replace(/\[UPDATE_RESERVATION_STATUS:.*?\]/g, '')
-                .replace(/\[.*?_CART:.*?\]/g, '')
+                .replace(/\[ADD_ITEM:[\s\S]*?\]/g, '')
+                .replace(/\[EDIT_ITEM:[\s\S]*?\]/g, '')
+                .replace(/\[ADD_CART:[\s\S]*?\]/g, '')
+                .replace(/\[REMOVE_CART:[\s\S]*?\]/g, '')
+                .replace(/\[BOOK_SEAT:[\s\S]*?\]/g, '')
+                .replace(/\[UPDATE_ORDER_STATUS:[\s\S]*?\]/g, '')
+                .replace(/\[UPDATE_RESERVATION_STATUS:[\s\S]*?\]/g, '')
+                .replace(/\[.*?_CART:[\s\S]*?\]/g, '')
                 .trim();
 
             let ownerActionPayload = null;
@@ -538,7 +542,7 @@ INSTRUCTIONS:
         } catch (error) {
             console.error('Chat error:', error);
             this.removeTypingIndicator(typingId);
-            this.addMessage("Sorry, I'm having trouble connecting to Grok AI. Please try again later.");
+            this.addMessage("Sorry, I'm having trouble connecting to the AI. Please try again later.");
         }
     }
 }
