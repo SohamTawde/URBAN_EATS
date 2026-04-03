@@ -645,6 +645,79 @@ function closeCustomizeModal() {
     _customizeContext = null;
 }
 
+// --------------------
+// FOOD DETAILS MODAL
+// --------------------
+(function injectFoodDetailsModal() {
+    const tpl = `
+    <div id="foodDetailsModal" class="fixed inset-0 z-[9999] flex items-center justify-center p-4 hidden" role="dialog" aria-modal="true">
+        <div id="foodDetailsBackdrop" class="absolute inset-0 bg-black/60 backdrop-blur-md"></div>
+        <div class="relative w-full max-w-lg bg-white dark:bg-zinc-900 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in duration-200">
+            <!-- Close Button Overlay -->
+            <button id="foodDetailsClose" class="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-black/50 text-white flex items-center justify-center hover:bg-black/70 backdrop-blur-sm transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+            
+            <!-- Header Image -->
+            <div class="h-64 w-full relative">
+                <img id="foodDetailsImg" src="" class="w-full h-full object-cover" alt="" />
+                <div class="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-white dark:from-zinc-900 to-transparent"></div>
+            </div>
+
+            <!-- Content -->
+            <div class="flex-1 overflow-y-auto px-8 pb-8 -mt-6 relative z-0 hide-scrollbar">
+                <div class="flex items-center gap-3 mb-2">
+                    <span id="foodDetailsCategory" class="px-3 py-1 bg-primary/10 text-primary text-[10px] font-black uppercase tracking-widest rounded-full border border-primary/20"></span>
+                    <span class="flex items-center gap-1 text-sm font-black text-amber-500"><svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg><span id="foodDetailsRating"></span></span>
+                </div>
+                <h2 id="foodDetailsTitle" class="text-3xl font-black text-zinc-900 dark:text-white font-serif mb-4 leading-tight"></h2>
+                
+                <p id="foodDetailsDesc" class="text-zinc-600 dark:text-zinc-400 font-medium leading-relaxed mb-6"></p>
+
+                <div id="foodDetailsIngredientsBox" class="bg-zinc-50 dark:bg-zinc-800/50 rounded-2xl p-5 border border-zinc-100 dark:border-zinc-700/50">
+                    <h3 class="text-xs font-black uppercase tracking-widest text-zinc-500 mb-4 flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                        Main Ingredients
+                    </h3>
+                    <ul id="foodDetailsIngredientsList" class="flex flex-wrap gap-2"></ul>
+                </div>
+            </div>
+        </div>
+    </div>`;
+    document.body.insertAdjacentHTML('beforeend', tpl);
+    const closeIt = () => document.getElementById('foodDetailsModal').classList.add('hidden');
+    document.getElementById('foodDetailsClose').addEventListener('click', closeIt);
+    document.getElementById('foodDetailsBackdrop').addEventListener('click', closeIt);
+})();
+
+window.openFoodDetails = function(id) {
+    if (!window.PRODUCTS || window.PRODUCTS.length === 0) return;
+    const it = window.PRODUCTS.find(p => String(p.id) === String(id));
+    if (!it) return;
+
+    document.getElementById('foodDetailsImg').src = typeof window.normalizeImgPath === 'function' ? window.normalizeImgPath(it.img || '') : it.img;
+    document.getElementById('foodDetailsCategory').textContent = it.category;
+    document.getElementById('foodDetailsRating').textContent = it.rating;
+    document.getElementById('foodDetailsTitle').textContent = it.name;
+    document.getElementById('foodDetailsDesc').textContent = it.description || 'A delicious, hand-crafted specialty made just for you.';
+    
+    const ingList = document.getElementById('foodDetailsIngredientsList');
+    ingList.innerHTML = '';
+    if (it.ingredients && it.ingredients.length > 0) {
+        document.getElementById('foodDetailsIngredientsBox').classList.remove('hidden');
+        it.ingredients.forEach(ing => {
+            const li = document.createElement('li');
+            li.className = 'px-3 py-1.5 bg-white dark:bg-zinc-700/50 rounded-xl text-sm font-bold text-zinc-700 dark:text-zinc-200 shadow-sm border border-zinc-200/50 dark:border-zinc-700 hover:scale-105 transition-transform cursor-default';
+            li.textContent = ing;
+            ingList.appendChild(li);
+        });
+    } else {
+        document.getElementById('foodDetailsIngredientsBox').classList.add('hidden');
+    }
+    
+    document.getElementById('foodDetailsModal').classList.remove('hidden');
+};
+
 // Wire confirm button (once)
 document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('customizeConfirm').addEventListener('click', () => {
@@ -782,7 +855,12 @@ function renderMenu(filterText, filterVeg, sort) {
                                 <p class="card-desc">${it.category} · ⭐ ${it.rating} · ${it.eta} mins</p>
                                 ${customBadge}
                             </div>
-                            <div><button class="fav-btn" data-id="${it.id}">${favs.indexOf(it.id) !== -1 ? '❤️' : '🤍'}</button></div>
+                            <div class="flex flex-col items-end gap-2 shrink-0">
+                                <button class="fav-btn" data-id="${it.id}">${favs.indexOf(it.id) !== -1 ? '❤️' : '🤍'}</button>
+                                <button onclick="openFoodDetails('${it.id}')" class="px-2 py-1.5 text-[10px] uppercase tracking-wider font-black rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 transition-colors whitespace-nowrap border border-zinc-200/50 dark:border-zinc-700">
+                                   Details
+                                </button>
+                            </div>
                         </div>
                         <div class="card-bottom">
                             <span class="price">₹${it.price}</span>
@@ -1127,7 +1205,8 @@ function renderMenu(filterText, filterVeg, sort) {
                 status: "Pending",
                 address: address,
                 paymentMethod: method || "CASH",
-                coinsRedeemed: redeemCoins
+                coinsRedeemed: redeemCoins,
+                specialInstructions: document.getElementById('specialInstructions') ? document.getElementById('specialInstructions').value : ""
             };
 
             const res = await fetch('/api/orders', {
@@ -1302,7 +1381,8 @@ function renderMenu(filterText, filterVeg, sort) {
 
         <div class="mt-4 flex items-center gap-3">
           <button type="button" class="orders-btn reorder" data-idx="${idx}">Reorder</button>
-          <a href="order-details.html?id=${encodeURIComponent(o.id)}" class="orders-btn view">View Details</a>
+          <a href="order-details.html?id=${encodeURIComponent(o.id)}" class="orders-btn view border px-3 py-1 rounded-xl">View Details</a>
+          ${statusLower === 'delivered' ? `<a href="feedback.html?orderId=${encodeURIComponent(o.id)}" class="orders-btn feedback border bg-zinc-100 hover:bg-zinc-200 px-3 py-1 rounded-xl whitespace-nowrap dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:border-zinc-700">Feedback</a>` : ''}
         </div>
       </div>
       `;
@@ -1443,26 +1523,37 @@ function renderMenu(filterText, filterVeg, sort) {
                     </div>
                 </div>
 
-                <div class="bg-primary/5 dark:bg-primary/10 rounded-3xl p-6 border-2 border-primary/10">
+                <div id="digitalReceipt" class="bg-primary/5 dark:bg-primary/10 rounded-3xl p-6 border-2 border-primary/10">
                     <h3 class="text-lg font-black text-primary mb-4 flex items-center gap-2 underline underline-offset-4">
                         <span>💳</span> Digital Receipt
                     </h3>
                     <div class="space-y-3 font-medium">
                         <div class="flex justify-between text-zinc-600 dark:text-zinc-400">
                             <span>Subtotal</span>
-                            <span>₹${order.total}</span>
+                            <span>₹${order.subtotal || order.total || 0}</span>
                         </div>
+                        ${(order.cgst && order.cgst > 0) ? `
+                        <div class="flex justify-between text-zinc-600 dark:text-zinc-400">
+                            <span>CGST (2.5%)</span>
+                            <span>₹${order.cgst}</span>
+                        </div>` : ''}
+                        ${(order.gst && order.gst > 0) ? `
+                        <div class="flex justify-between text-zinc-600 dark:text-zinc-400">
+                            <span>SGST (2.5%)</span>
+                            <span>₹${order.gst}</span>
+                        </div>` : ''}
                         <div class="flex justify-between text-zinc-600 dark:text-zinc-400">
                             <span>Delivery Fee</span>
-                            <span class="text-green-600 dark:text-green-500">FREE</span>
+                            ${(order.deliveryCharge && order.deliveryCharge > 0) ? `<span>₹${order.deliveryCharge}</span>` : `<span class="text-green-600 dark:text-green-500">FREE</span>`}
                         </div>
-                        <div class="flex justify-between text-zinc-600 dark:text-zinc-400">
-                            <span>Tax (Included)</span>
-                            <span>₹0</span>
-                        </div>
+                        ${(order.discountFromCoins && order.discountFromCoins > 0) ? `
+                        <div class="flex justify-between text-green-600 dark:text-green-500">
+                            <span>Coins Discount</span>
+                            <span>-₹${order.discountFromCoins}</span>
+                        </div>` : ''}
                         <div class="pt-3 border-t-2 border-dotted border-zinc-200 dark:border-zinc-700 flex justify-between items-center text-xl font-black text-zinc-900 dark:text-zinc-50">
                             <span>Total Amount</span>
-                            <span class="text-primary">₹${order.total}</span>
+                            <span class="text-primary">₹${order.total || 0}</span>
                         </div>
                     </div>
                     <div class="mt-6 pt-4 border-t border-zinc-200/50 dark:border-zinc-800/50 text-center text-[10px] text-zinc-400 uppercase tracking-[0.2em] font-black">
@@ -1470,7 +1561,7 @@ function renderMenu(filterText, filterVeg, sort) {
                     </div>
                 </div>
 
-                <div class="mt-8 flex gap-4">
+                <div class="mt-8 flex gap-4 no-print">
                     <a href="orders.html" class="flex-1 text-center bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 font-bold py-3 rounded-2xl transition-all">← Back to Orders</a>
                     <button onclick="window.print()" class="px-6 py-3 bg-zinc-900 text-white font-bold rounded-2xl hover:bg-zinc-800 transition-all">Print Bill</button>
                 </div>
@@ -1564,9 +1655,14 @@ window.addEventListener("storage", (ev) => {
              </div>
           </div>
           <div class="px-2">
-            <div class="flex items-center justify-between mb-2">
-                <h4 class="text-xl font-bold text-zinc-900 dark:text-zinc-50 font-serif">${escapeHtml(it.name)}</h4>
-                <div class="text-sm font-black text-zinc-400">⭐ ${it.rating}</div>
+            <div class="flex items-center justify-between mb-1">
+                <h4 class="text-xl font-bold text-zinc-900 dark:text-zinc-50 font-serif truncate pr-2">${escapeHtml(it.name)}</h4>
+                <div class="flex gap-2 items-center flex-shrink-0">
+                    <button onclick="openFoodDetails('${it.id}')" class="px-3 py-1 text-[10px] uppercase tracking-wider font-black rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 transition-colors whitespace-nowrap border border-zinc-200/50 dark:border-zinc-700">
+                       Details
+                    </button>
+                    <div class="text-sm font-black text-zinc-400">⭐ ${it.rating}</div>
+                </div>
             </div>
             <p class="text-sm text-zinc-500 mb-6 font-medium">${it.eta} mins delivery time</p>
             <div class="flex items-center justify-between pt-4 border-t border-zinc-100">
@@ -1659,7 +1755,10 @@ function normalizeProduct(item) {
         eta: Number(item.eta ?? item.prepTime ?? 30),
         category: item.category ?? item.type ?? "Food",
         veg: (typeof item.veg === "boolean") ? item.veg : Boolean(item.isVegetarian),
-        img: item.img ? (typeof normalizeImgPath === "function" ? normalizeImgPath(item.img) : item.img) : placeholder
+        img: item.img ? (typeof normalizeImgPath === "function" ? normalizeImgPath(item.img) : item.img) : placeholder,
+        description: item.description,
+        ingredients: item.ingredients,
+        customizations: item.customizations
     };
 }
 
@@ -1676,7 +1775,12 @@ function renderMenuCards(products) {
         <img loading="lazy" decoding="async" src="${imgSrc}" class="card-img" alt="${escapeHtml(it.name)}"
              onerror="this.onerror=null;this.src='${placeholder}'" />
         <div class="card-body">
-          <h4 class="card-title">${escapeHtml(it.name)}</h4>
+          <div class="flex justify-between items-center mb-1">
+              <h4 class="card-title truncate pr-2">${escapeHtml(it.name)}</h4>
+              <button onclick="openFoodDetails('${it.id}')" class="px-2 py-1 text-[10px] uppercase font-black tracking-widest rounded-md bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-500 dark:text-zinc-400 border border-zinc-200/50 transition-colors whitespace-nowrap">
+                 Details
+              </button>
+          </div>
           <p class="card-desc">${escapeHtml(it.category)} · ⭐ ${it.rating} · ${it.eta} mins</p>
           <div class="card-bottom">
             <span class="price">₹${Number(it.price).toFixed(0)}</span>

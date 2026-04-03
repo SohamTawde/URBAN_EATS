@@ -35,8 +35,12 @@ public class FeedbackController {
         if (principal != null) {
             fb.setUserEmail(principal.getName());
         }
-        Feedback saved = service.createFeedback(fb);
-        return ResponseEntity.ok(saved);
+        try {
+            Feedback saved = service.createFeedback(fb);
+            return ResponseEntity.ok(saved);
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
+        }
     }
 
     // Owner-only: list all feedback

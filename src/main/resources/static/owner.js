@@ -448,6 +448,9 @@ function openAddItemModal() {
     document.getElementById("menuPrice").value = "";
     document.getElementById("menuImage").value = "";
     document.getElementById("menuEta").value = "";
+    document.getElementById("menuDescription").value = "";
+    document.getElementById("menuIngredients").value = "";
+    document.getElementById("menuCustomizations").value = "";
     document.getElementById("menuAvailable").checked = true;
     document.getElementById("menuModal").classList.remove("hidden");
 }
@@ -463,6 +466,16 @@ function editMenuItem(id) {
     document.getElementById("menuPrice").value = item.price;
     document.getElementById("menuImage").value = item.img || "";
     document.getElementById("menuEta").value = item.eta || "";
+    document.getElementById("menuDescription").value = item.description || "";
+    document.getElementById("menuIngredients").value = item.ingredients ? item.ingredients.join(", ") : "";
+    
+    // Parse customizations back to string
+    let custStr = "";
+    if (item.customizations && item.customizations.length > 0) {
+        custStr = item.customizations.map(c => `${c.name}|${c.price}|${c.category}`).join("\n");
+    }
+    document.getElementById("menuCustomizations").value = custStr;
+
     document.getElementById("menuAvailable").checked = item.available !== false;
     document.getElementById("menuModal").classList.remove("hidden");
 }
@@ -470,13 +483,37 @@ function editMenuItem(id) {
 async function saveMenuItem() {
     const id = document.getElementById("menuItemId").value;
 
+    // Parse ingredients
+    const ingStr = document.getElementById("menuIngredients").value;
+    const ingredients = ingStr ? ingStr.split(",").map(i => i.trim()).filter(i => i) : [];
+
+    // Parse customizations "Name|Cost|Category"
+    const custStr = document.getElementById("menuCustomizations").value;
+    const customizations = custStr.split("\n")
+        .map(line => line.trim())
+        .filter(line => line.length > 0)
+        .map(line => {
+            const parts = line.split("|").map(p => p.trim());
+            return {
+                name: parts[0] || "Add-on",
+                price: Number((parts[1] || "").replace("+","")) || 0,
+                category: parts[2] || "Options"
+            };
+        });
+
+    const item = id ? MENU_ITEMS.find(i => String(i.id) === String(id)) : null;
+
     const payload = {
         name: document.getElementById("menuName").value.trim(),
         category: document.getElementById("menuCategory").value.trim(),
         price: Number(document.getElementById("menuPrice").value),
         img: document.getElementById("menuImage").value.trim(),
         eta: Number(document.getElementById("menuEta").value) || 15,
-        available: document.getElementById("menuAvailable").checked
+        description: document.getElementById("menuDescription").value.trim(),
+        ingredients: ingredients,
+        customizations: customizations,
+        available: document.getElementById("menuAvailable").checked,
+        rating: item ? item.rating : 5.0
     };
 
     const url = id ? `/api/menu/${id}` : `/api/menu`;
