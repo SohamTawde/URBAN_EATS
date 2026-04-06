@@ -107,50 +107,11 @@
               <div class="text-sm text-zinc-500">Delivered on 30 Sep 2025</div>
             </div>
             <div class="flex gap-2">
-              <a href="order-details.html?id=12345" class="orders-btn view rounded-xl px-3 py-1 border">View</a>
-              <a href="feedback.html?orderId=12345" class="orders-btn feedback rounded-xl px-3 py-1 border bg-zinc-100 hover:bg-zinc-200">Feedback</a>
+              <a href="order-details.html?id=12345" class="orders-btn view rounded-xl px-3 py-1 border">View Details</a>
+              <a href="feedback.html?orderId=12345" class="orders-btn feedback rounded-xl px-3 py-1 border bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:border-zinc-700">Feedback</a>
             </div>
           </div>
         `;
-
-        // Ensure dynamic orders (rendered by script.js) also get a Feedback button.
-        // This will add a feedback button next to any "order-details.html?id=..." link inside #ordersList.
-        function attachFeedbackButtonsToRenderedOrders() {
-            const host = document.getElementById("ordersList");
-            if (!host) return;
-            host.querySelectorAll('a[href*="order-details.html"]').forEach(a => {
-                // don't add duplicate buttons
-                const container = a.parentElement;
-                if (!container) return;
-                // if a sibling feedback button already exists, skip
-                if (container.querySelector('a.feedback, button.feedback')) return;
-
-                // extract order id from href query param "id"
-                const url = new URL(a.href, window.location.origin);
-                const orderId = url.searchParams.get("id") || url.searchParams.get("orderId") || "";
-
-                const fb = document.createElement("a");
-                fb.className = "orders-btn feedback rounded-xl px-3 py-1 border bg-zinc-100 hover:bg-zinc-200";
-                fb.href = "feedback.html" + (orderId ? ("?orderId=" + encodeURIComponent(orderId)) : "");
-                fb.textContent = "Feedback";
-                // insert after the view link
-                container.insertBefore(fb, a.nextSibling);
-                // small spacing
-                fb.style.marginLeft = "8px";
-            });
-        }
-
-        // run once now (for demo + any already-rendered orders)
-        attachFeedbackButtonsToRenderedOrders();
-
-        // observe #ordersList for future additions and attach feedback buttons automatically
-        const ordersHost = document.getElementById("ordersList");
-        if (ordersHost) {
-            const mo = new MutationObserver(() => {
-                try { attachFeedbackButtonsToRenderedOrders(); } catch (e) { /* ignore */ }
-            });
-            mo.observe(ordersHost, { childList: true, subtree: true });
-        }
     });
 </script>
 

@@ -27,6 +27,7 @@
     </script>
     <script defer src="/script.js"></script>
     <script src="https://js.puter.com/v2/"></script>
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <script defer src="/chatbot.js"></script>
 </head>
 <body class="mesh-bg dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 font-sans">
@@ -160,6 +161,15 @@
                 </div>
             </div>
 
+            <!-- Special Instructions -->
+            <div class="glass rounded-2xl p-5">
+                <h2 class="text-base font-black text-zinc-800 dark:text-zinc-100 mb-3 uppercase tracking-wide">Special Instructions</h2>
+                <textarea id="specialInstructions"
+                          class="input w-full"
+                          rows="2"
+                          placeholder="E.g., Please leave at the door, or extra spicy."></textarea>
+            </div>
+
             <!-- Payment Method -->
             <div class="glass rounded-2xl p-5">
                 <h2 class="text-base font-black text-zinc-800 dark:text-zinc-100 mb-3 uppercase tracking-wide">Payment Method</h2>
@@ -169,20 +179,9 @@
                         <span class="font-semibold text-sm">💵 Cash on Delivery</span>
                     </label>
                     <label class="flex items-center gap-3 p-3 border border-zinc-200 dark:border-zinc-700 rounded-xl cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors has-[:checked]:border-primary has-[:checked]:bg-rose-50 dark:has-[:checked]:bg-zinc-800">
-                        <input type="radio" name="pay" value="upi" class="accent-primary" />
-                        <span class="font-semibold text-sm">📱 UPI Payment (URBANEATS@upi)</span>
+                        <input type="radio" name="pay" value="razorpay" class="accent-primary" />
+                        <span class="font-semibold text-sm">💳 Online Payment (Razorpay)</span>
                     </label>
-                    <div id="upiBox" class="hidden mt-3 p-4 border border-zinc-200 dark:border-zinc-700 rounded-xl bg-white dark:bg-zinc-800">
-                        <img loading="lazy" decoding="async"
-                             src="/assets/upi-qr.png"
-                             alt="UPI QR"
-                             class="w-36 h-36 object-cover mx-auto rounded-lg" />
-                        <p class="text-center text-sm mt-2">UPI ID: <strong>URBANEATS@upi</strong></p>
-                        <button id="simulateUpi" type="button"
-                                class="mt-3 w-full bg-primary text-white px-4 py-2 rounded-xl font-bold hover:bg-rose-700 transition-colors">
-                            Simulate Payment ✓
-                        </button>
-                    </div>
                 </div>
             </div>
 

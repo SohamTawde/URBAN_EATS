@@ -148,108 +148,73 @@
                 </div>
             </div>
 
-            <div class="grid lg:grid-cols-2 gap-6 mt-6">
-                <div class="glass-card p-6">
-                     <h3 class="font-bold mb-6 text-sm uppercase tracking-widest text-slate-500">Top Distributions</h3>
-                     <div class="h-[250px] w-full flex justify-center"><canvas id="topItemsChart"></canvas></div>
-                </div>
-                <div class="glass-card p-6 flex flex-col">
-                     <h3 class="font-bold mb-6 text-sm uppercase tracking-widest text-primary flex items-center gap-2">⭐ Waitstaff Leaderboard</h3>
-                     <div class="flex-1 overflow-y-auto space-y-3" id="waiterPerfList">
-                     </div>
-                </div>
-            </div>
-            
-            <div class="hidden" id="aiSuggestionsBox"></div>
-        </section>
+        <h3 class="text-2xl font-bold mb-4 pt-6 border-t border-zinc-200">Applications</h3>
+        <div id="adminJobApplications" class="space-y-4">
+            <!-- Applications go here -->
+        </div>
+    </section>
 
-        <!-- LIVE ORDERS -->
-        <section id="orders" class="tab-content hidden fade-in">
-            <h3 class="text-2xl font-extrabold mb-6">Live Dispatch Queue</h3>
-            <div id="ordersList" class="grid gap-4"></div>
-        </section>
+</main>
+<!-- ADD / EDIT MENU MODAL -->
+<div id="menuModal"
+     class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-50">
 
-        <!-- TABLES -->
-        <section id="tables" class="tab-content hidden fade-in max-w-5xl mx-auto">
-            <div class="flex items-center justify-between mb-8">
-                <div>
-                    <h3 class="text-2xl font-extrabold text-dark">Floor Plan Matrix</h3>
-                    <p class="text-slate-500 font-medium mt-1 text-sm">Real-time table synchronization.</p>
-                </div>
-                <div class="flex gap-4">
-                    <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]"></span> <span class="text-xs font-bold uppercase tracking-widest text-slate-600">Available</span></div>
-                    <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.5)]"></span> <span class="text-xs font-bold uppercase tracking-widest text-slate-600">Occupied</span></div>
-                </div>
-            </div>
-            <div class="glass-card p-10 bg-white/40">
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-8" id="liveFloorPlan"></div>
-            </div>
-        </section>
+    <div class="bg-white w-full max-w-md rounded-2xl p-6">
+        <h3 id="menuModalTitle" class="text-xl font-bold mb-4">
+            Add Menu Item
+        </h3>
 
-        <!-- INVENTORY -->
-        <section id="inventory" class="tab-content hidden fade-in">
-            <h3 class="text-2xl font-extrabold mb-6">Stock Telemetry</h3>
-            <div class="grid md:grid-cols-3 gap-6">
-                <div class="md:col-span-2 glass-card p-8">
-                    <h3 class="font-bold mb-6 text-sm uppercase tracking-widest text-slate-500">Volume (KG)</h3>
-                    <div class="h-80 w-full"><canvas id="inventoryChart"></canvas></div>
-                </div>
-                <div class="glass-card p-8 bg-white/60">
-                    <h3 class="font-black text-rose-500 uppercase tracking-widest text-sm mb-6 flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span> Depletion Alerts
-                    </h3>
-                    <div class="space-y-4" id="inventoryAlertBox"></div>
-                </div>
-            </div>
-        </section>
+        <input type="hidden" id="menuItemId"/>
 
-        <!-- COUPONS -->
-        <section id="offers" class="tab-content hidden fade-in max-w-6xl mx-auto">
-            <div class="flex justify-between items-center mb-8">
-                <h3 class="text-2xl font-extrabold tracking-tight">Active Campaigns</h3>
-                <button onclick="openCouponModal()" class="bg-dark text-white px-6 py-3 rounded-xl font-bold shadow-lg hover:-translate-y-1 transition text-sm">
-                    ✨ Generate Node
-                </button>
-            </div>
-            <div class="grid md:grid-cols-3 gap-6" id="campaignsBox"></div>
-        </section>
+        <div class="space-y-3">
+            <input id="menuName"
+                   placeholder="Item Name"
+                   class="w-full border rounded-xl px-4 py-2"/>
 
-        <!-- MENU -->
-        <section id="menu" class="tab-content hidden fade-in">
-            <div class="flex justify-between items-center mb-8">
-                <h3 class="text-2xl font-extrabold tracking-tight">Product Matrix</h3>
-                <button onclick="openAddItemModal()" class="bg-primary text-white px-6 py-3 rounded-xl font-bold shadow-lg shadow-primary/30 hover:-translate-y-1 transition text-sm">
-                    + Add Dish
-                </button>
-            </div>
-            <div id="menuList" class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
-        </section>
+            <input id="menuCategory"
+                   placeholder="Category"
+                   class="w-full border rounded-xl px-4 py-2"/>
 
-        <!-- STAFF ENTRY -->
-        <section id="staff" class="tab-content hidden fade-in max-w-5xl mx-auto">
-            <div class="flex justify-between items-center mb-8">
-                <div>
-                    <h3 class="text-2xl font-extrabold tracking-tight">Staff Network</h3>
-                    <p class="text-sm font-medium text-slate-500 mt-1">Generate credentials for Waiters and Kitchen terminals.</p>
-                </div>
-                <button onclick="openStaffModal()" class="bg-secondary text-white px-6 py-3 rounded-xl font-bold shadow-lg shadow-secondary/30 hover:-translate-y-1 transition text-sm">
-                    + Register Staff
-                </button>
-            </div>
+            <input id="menuPrice"
+                   type="number"
+                   placeholder="Price"
+                   class="w-full border rounded-xl px-4 py-2"/>
 
-            <div class="grid md:grid-cols-2 gap-8">
-                <!-- Waiters -->
-                <div class="glass-card p-6">
-                    <h3 class="font-black text-primary mb-4 flex items-center gap-2 text-lg">📝 Frontline Waiters</h3>
-                    <div id="waiterList" class="space-y-3"></div>
-                </div>
-                <!-- Kitchen -->
-                <div class="glass-card p-6">
-                    <h3 class="font-black text-rose-500 mb-4 flex items-center gap-2 text-lg">🔥 Kitchen Brigade</h3>
-                    <div id="kitchenList" class="space-y-3"></div>
-                </div>
-            </div>
-        </section>
+            <input id="menuImage"
+                   placeholder="Image URL"
+                   class="w-full border rounded-xl px-4 py-2"/>
+
+            <input id="menuEta"
+                   type="number"
+                   placeholder="Prep Time (mins)"
+                   class="w-full border rounded-xl px-4 py-2"/>
+
+            <textarea id="menuDescription"
+                   placeholder="Description (e.g., A delicious classic burger with...)"
+                   rows="2"
+                   class="w-full border rounded-xl px-4 py-2"></textarea>
+
+            <textarea id="menuIngredients"
+                   placeholder="Ingredients (comma separated. e.g., Bun, Beef Patty, Cheese, Lettuce)"
+                   rows="2"
+                   class="w-full border rounded-xl px-4 py-2"></textarea>
+
+            <textarea id="menuCustomizations"
+                   placeholder="Customizations format: Name|Cost|Category.&#10;e.g., Extra Cheese|+30|Toppings&#10;Make it a Meal|+100|Add-ons"
+                   rows="3"
+                   class="w-full border rounded-xl px-4 py-2 font-mono text-xs text-zinc-600"></textarea>
+
+            <label class="flex items-center gap-2 text-sm pt-2">
+                <input type="checkbox" id="menuAvailable" checked/>
+                Available
+            </label>
+        </div>
+
+        <div class="flex justify-end gap-3 mt-6">
+            <button onclick="closeMenuModal()"
+                    class="px-5 py-2.5 border rounded-xl font-medium hover:bg-zinc-50 transition-colors">
+                Cancel
+            </button>
 
         <!-- AI ASSISTANT -->
         <section id="ai-assistant" class="tab-content hidden fade-in h-[calc(100vh-160px)] flex flex-col max-w-4xl mx-auto">
