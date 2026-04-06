@@ -16,6 +16,11 @@ public interface SeatBookingRepository
             String status
     );
 
+    List<SeatBooking> findByDateAndStatus(
+            String date,
+            String status
+    );
+
     List<SeatBooking> findAllByOrderByCreatedAtDesc();
 }
 

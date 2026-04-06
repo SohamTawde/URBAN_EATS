@@ -27,9 +27,18 @@ public class Order {
     private String address;
     private String paymentMethod;  // CASH / UPI
 
+    /* ---------- DINE-IN SYSTEM ---------- */
+    private String tableNumber;
+    private String specialInstructions;
+    private String orderType;      // ONLINE / DINE_IN
+
     /* ---------- LOYALTY COINS ---------- */
     private int coinsRedeemed;         // coins spent at checkout for discount
     private double discountFromCoins;  // ₹ discount applied from coins
     private int coinsEarned;           // coins awarded after order placed
+
+    /* ---------- COUPONS ---------- */
+    private String couponCode;
+    private double couponDiscount;
 }
 

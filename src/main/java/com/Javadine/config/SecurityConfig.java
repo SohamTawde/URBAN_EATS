@@ -84,6 +84,7 @@ public class SecurityConfig {
                                 "/order-details.html", "/contact.html", "/orders.html", "/my-bookings.html",
                                 "/careers.html", "/landing.html", "/about.html",
                                 "/owner.html", "/owner-menu.html", "/owner-orders.html", "/owner-feedback.html",
+                                "/waiter.html", "/kitchen.html", "/waiter-order.html",
                                 "/*.js")
                         .permitAll()
 

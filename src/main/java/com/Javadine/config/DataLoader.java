@@ -76,16 +76,54 @@ public class DataLoader implements CommandLineRunner {
         }
 
         // Seed Default Owner
-        if (userRepo.findByEmail("owner@urbaneats.com").isEmpty()) {
-            com.Javadine.model.User owner = new com.Javadine.model.User();
-            owner.setName("Urban Eats Owner");
-            owner.setEmail("owner@urbaneats.com");
-            owner.setPassword(passwordEncoder.encode("owner123"));
-            owner.setRole("OWNER");
-            owner.setEmailVerified(true);
-            userRepo.save(owner);
-            System.out.println("Seeded default owner: owner@urbaneats.com");
-        }
+        var owner = userRepo.findByEmail("owner@urbaneats.com").orElseGet(com.Javadine.model.User::new);
+        owner.setName("Urban Eats Owner");
+        owner.setEmail("owner@urbaneats.com");
+        owner.setPassword(passwordEncoder.encode("owner123"));
+        owner.setRole("OWNER");
+        owner.setEmailVerified(true);
+        userRepo.save(owner);
+        System.out.println("Seeded/updated default owner: owner@urbaneats.com");
+
+        // Seed Default Manager
+        var manager = userRepo.findByEmail("manager@urbaneats.com").orElseGet(com.Javadine.model.User::new);
+        manager.setName("Restaurant Manager");
+        manager.setEmail("manager@urbaneats.com");
+        manager.setPassword(passwordEncoder.encode("manager123"));
+        manager.setRole("MANAGER");
+        manager.setEmailVerified(true);
+        userRepo.save(manager);
+        System.out.println("Seeded/updated default manager: manager@urbaneats.com");
+
+        // Seed Default Waiter
+        var waiter = userRepo.findByEmail("waiter@urbaneats.com").orElseGet(com.Javadine.model.User::new);
+        waiter.setName("Restaurant Waiter");
+        waiter.setEmail("waiter@urbaneats.com");
+        waiter.setPassword(passwordEncoder.encode("waiter123"));
+        waiter.setRole("WAITER");
+        waiter.setEmailVerified(true);
+        userRepo.save(waiter);
+        System.out.println("Seeded/updated default waiter: waiter@urbaneats.com");
+
+        // Seed Default Kitchen Staff
+        var kitchen = userRepo.findByEmail("kitchen@urbaneats.com").orElseGet(com.Javadine.model.User::new);
+        kitchen.setName("Kitchen Staff");
+        kitchen.setEmail("kitchen@urbaneats.com");
+        kitchen.setPassword(passwordEncoder.encode("kitchen123"));
+        kitchen.setRole("KITCHEN");
+        kitchen.setEmailVerified(true);
+        userRepo.save(kitchen);
+        System.out.println("Seeded/updated default kitchen staff: kitchen@urbaneats.com");
+
+        // Seed Default Customer User
+        var customer = userRepo.findByEmail("customer@urbaneats.com").orElseGet(com.Javadine.model.User::new);
+        customer.setName("Test Customer");
+        customer.setEmail("customer@urbaneats.com");
+        customer.setPassword(passwordEncoder.encode("customer123"));
+        customer.setRole("USER");
+        customer.setEmailVerified(true);
+        userRepo.save(customer);
+        System.out.println("Seeded/updated default customer: customer@urbaneats.com");
     }
 
     private Food createWithCustomizations(String name, String category, double price, double rating, int eta, boolean veg, String img, List<Customization> customizations) {

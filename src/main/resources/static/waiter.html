@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Waiter Hub | URBAN EATS</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;900&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { 
+            theme: { 
+                extend: { 
+                    fontFamily: { sans: ['Outfit', 'sans-serif'] }, 
+                    colors: { 
+                        primary: '#4f46e5', // Indigo 600
+                        secondary: '#f43f5e', // Rose 500
+                        surface: '#ffffff',
+                        dark: '#0f172a'
+                    } 
+                } 
+            } 
+        }
+    </script>
+    <style> 
+        body { background: linear-gradient(135deg, #f8fafc 0%, #e0e7ff 100%); overflow: hidden; }
+        .glass { background: rgba(255,255,255,0.85); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.4); }
+        .modern-shadow { box-shadow: 0 10px 40px -10px rgba(79, 70, 229, 0.15); }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body class="flex flex-col h-screen text-slate-800">
+
+<!-- LOGIN SCREEN -->
+<div id="loginScreen" class="fixed inset-0 bg-dark/95 flex items-center justify-center z-50 p-4">
+    <div class="glass p-10 rounded-[2rem] shadow-2xl w-full max-w-sm text-center border-t-2 border-primary">
+        <div class="w-16 h-16 bg-gradient-to-br from-primary to-secondary rounded-2xl mx-auto flex items-center justify-center font-black text-white text-2xl mb-4 shadow-lg shrink-0">W</div>
+        <h1 class="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary mb-2">Waiter Hub</h1>
+        <p class="text-slate-500 font-medium text-sm mb-8">Service Terminal Authentication</p>
+        
+        <input id="loginEmail" type="email" placeholder="waiter@urbaneats.com" class="w-full px-5 py-4 rounded-xl border border-slate-200 font-bold mb-4 focus:border-primary outline-none transition text-center shadow-sm">
+        <input id="loginPass" type="password" placeholder="Secure Password" class="w-full px-5 py-4 rounded-xl border border-slate-200 font-black tracking-widest mb-8 focus:border-primary outline-none transition text-center shadow-sm">
+        
+        <button onclick="loginWaiter()" class="w-full bg-gradient-to-r from-primary to-indigo-500 text-white font-bold py-4 rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-1 transition text-lg">Authenticate</button>
+    </div>
+</div>
+
+<!-- MAIN DASHBOARD -->
+<header class="h-20 bg-white/80 backdrop-blur-md border-b border-indigo-100 flex items-center justify-between px-6 z-20 shadow-sm relative">
+    <div class="flex items-center gap-4">
+        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-indigo-400 text-white font-black flex items-center justify-center text-xl shadow-md" id="waiterInitials">W</div>
+        <div>
+            <h2 class="font-extrabold text-xl leading-tight text-slate-800" id="waiterNameDisplay">Waitstaff</h2>
+            <p class="text-[10px] font-black text-indigo-500 uppercase tracking-widest">Active Frontline Shift</p>
+        </div>
+    </div>
+    <div class="flex items-center gap-4">
+        <div class="flex items-center bg-indigo-50 border border-indigo-100 rounded-xl px-1 py-1 pr-2">
+            <span class="px-3 text-xs font-black text-indigo-800 uppercase tracking-widest">Table >></span>
+            <select id="tableSelector" onchange="selectTable()" class="bg-white border text-indigo-900 border-indigo-200 font-black px-4 py-2 rounded-lg outline-none cursor-pointer shadow-sm hover:border-primary transition">
+                <option value="">NONE</option>
+                <option value="1">Table 1</option><option value="2">Table 2</option><option value="3">Table 3</option>
+                <option value="4">Table 4</option><option value="5">Table 5</option><option value="6">Table 6</option>
+                <option value="7">Table 7</option><option value="8">Table 8</option><option value="9">Table 9</option>
+                <option value="10">Table 10</option>
+            </select>
+        </div>
+        <button onclick="logoutWaiter()" class="text-rose-500 font-bold text-sm bg-rose-50 hover:bg-rose-100 px-5 py-3 rounded-xl border border-rose-100 transition shadow-sm">Exit</button>
+    </div>
+</header>
+
+<main class="flex-1 flex overflow-hidden p-4 gap-4">
+    <!-- LEFT: MENU (The vibrant grid) -->
+    <section class="flex-1 glass rounded-[2rem] modern-shadow flex flex-col overflow-hidden border border-white/60">
+        <div class="p-4 bg-white/50 border-b border-indigo-50 flex gap-2 overflow-x-auto items-center" id="categoryFilters">
+            <!-- Categories rendered here -->
+        </div>
+        <div class="flex-1 overflow-y-auto p-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5" id="menuGrid">
+            <!-- Menu items rendered here -->
+        </div>
+    </section>
+
+    <!-- RIGHT: ORDER PAD (Sleek side panel) -->
+    <section class="w-full max-w-[400px] glass rounded-[2rem] modern-shadow flex flex-col relative overflow-hidden border border-white/60">
+        <div class="p-6 bg-gradient-to-r from-primary to-indigo-600 text-white relative overflow-hidden">
+            <div class="absolute -top-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-2xl"></div>
+            <div class="flex justify-between items-end mb-2 relative z-10">
+                <h3 class="font-black text-3xl tracking-tight" id="activeTableDisplay">No Table</h3>
+                <span class="text-xs font-black bg-white/20 px-3 py-1.5 rounded-lg border border-white/30 truncate" id="timerDisplay">00:00</span>
+            </div>
+            <p class="text-xs font-bold text-indigo-200 mt-2 relative z-10 uppercase tracking-widest whitespace-nowrap" id="tableStatusDisplay">Please assign table.</p>
+        </div>
+
+        <!-- NEW: Full Table History (Includes Kitchen Status sync) -->
+        <div class="flex-1 overflow-y-auto bg-slate-50/50 flex flex-col">
+            <!-- Current DRAFT items to fire -->
+            <div id="orderCart" class="p-4 space-y-3"></div>
+            
+            <div class="px-4 py-2 border-t border-slate-200/50 bg-slate-100/50 flex justify-between items-center sticky top-0 z-10">
+                <span class="text-[10px] font-black text-slate-500 uppercase tracking-widest">Active Orders History</span>
+            </div>
+            <!-- Active Fired Orders History -->
+            <div id="kitchenStatusList" class="p-4 space-y-3 flex-1"></div>
+        </div>
+
+        <!-- BILLING / CHECKOUT -->
+        <div class="p-6 bg-white border-t border-indigo-100 rounded-b-[2rem]">
+            <div class="flex justify-between mb-2 text-sm font-bold text-slate-500">
+                <span>Subtotal Items</span>
+                <span id="draftCount">0</span>
+            </div>
+            
+            <div class="flex flex-col gap-2 mb-4 bg-indigo-50 border border-indigo-100 rounded-xl p-3">
+                <div class="flex items-center gap-2">
+                    <input type="checkbox" id="appBookingDiscount" class="w-5 h-5 accent-primary cursor-pointer">
+                    <label for="appBookingDiscount" class="text-xs font-black text-indigo-900 uppercase tracking-wider cursor-pointer">UrbanEats App Booking (15% OFF)</label>
+                </div>
+                <div class="flex items-center gap-2 border-t border-indigo-100 pt-2 mt-1">
+                    <input type="checkbox" id="urgentOrderCheck" class="w-5 h-5 accent-rose-500 cursor-pointer">
+                    <label for="urgentOrderCheck" class="text-xs font-black text-rose-600 uppercase tracking-wider cursor-pointer">🔥 Mark as URGENT (V.I.P)</label>
+                </div>
+            </div>
+
+            <div class="flex justify-between mb-5 items-end">
+                <span class="text-sm font-black text-slate-800 uppercase tracking-wider">Draft Total</span>
+                <span class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary" id="cartTotal">₹0.00</span>
+            </div>
+            
+            <div class="grid grid-cols-3 gap-3">
+                <button onclick="fireOrderToKitchen()" class="col-span-2 bg-gradient-to-r from-primary to-indigo-600 border border-primary text-white font-black py-4 rounded-xl shadow-lg hover:-translate-y-1 hover:shadow-indigo-500/30 transition text-sm flex items-center justify-center gap-2">
+                    🚀 FIRE ORDER
+                </button>
+                <button onclick="generateBill()" class="bg-dark text-white font-black py-4 rounded-xl shadow-lg hover:-translate-y-1 hover:shadow-slate-500/30 transition text-sm flex items-center justify-center gap-2 whitespace-nowrap">
+                    💸 BILL
+                </button>
+            </div>
+        </div>
+        
+        <!-- BLOCKER OVERLAY -->
+        <div id="tableBlocker" class="absolute inset-0 bg-white/60 backdrop-blur-md z-30 flex flex-col items-center justify-center text-center p-8">
+            <div class="w-20 h-20 bg-indigo-50 rounded-full flex items-center justify-center text-3xl mb-4 border border-indigo-100 shadow-sm animate-bounce">🪑</div>
+            <h4 class="text-2xl font-black text-slate-800 mb-2">No Target</h4>
+            <p class="text-sm font-semibold text-slate-500">Select a table from the top menu to initiate the order protocol.</p>
+        </div>
+    </section>
+</main>
+
+<!-- ITEM MODAL (NOTES & ADDONS) -->
+<div id="itemModal" class="fixed inset-0 bg-dark/80 backdrop-blur-md hidden flex items-center justify-center z-50 p-4">
+    <div class="bg-white w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden transform scale-100">
+        <div class="p-6 bg-slate-50 border-b border-slate-100">
+            <h3 id="modalItemName" class="text-2xl font-black mb-1 text-slate-800">Dish Name</h3>
+            <p class="text-lg font-bold text-primary" id="modalItemPrice">₹0</p>
+        </div>
+        <div class="p-6 max-h-[60vh] overflow-y-auto">
+            
+            <!-- DYNAMIC ADD-ONS -->
+            <div id="modalAddons" class="mb-6 space-y-4"></div>
+
+            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">Special Instructions ✍️</label>
+            <textarea id="modalItemNotes" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-medium focus:border-primary focus:ring-2 focus:ring-indigo-100 outline-none min-h-[80px] shadow-inner mb-6" placeholder="E.g., Less spicy, severe nut allergy..."></textarea>
+            
+            <div class="flex items-center justify-between gap-4 sticky bottom-0 bg-white pt-2">
+                <div class="flex items-center bg-slate-50 rounded-xl p-1 border border-slate-200 shadow-inner">
+                    <button onclick="document.getElementById('modalQty').textContent = Math.max(1, parseInt(document.getElementById('modalQty').textContent)-1)" class="w-12 h-12 flex items-center justify-center font-black text-2xl hover:text-primary transition">-</button>
+                    <span id="modalQty" class="w-10 text-center font-black text-xl">1</span>
+                    <button onclick="document.getElementById('modalQty').textContent = parseInt(document.getElementById('modalQty').textContent)+1" class="w-12 h-12 flex items-center justify-center font-black text-2xl hover:text-primary transition">+</button>
+                </div>
+                <button onclick="confirmAddItem()" class="flex-1 bg-dark hover:bg-black text-white font-black py-4 rounded-xl shadow-lg transition">ADD</button>
+            </div>
+            <button onclick="document.getElementById('itemModal').classList.add('hidden')" class="w-full text-slate-400 hover:text-slate-600 font-bold text-sm mt-6 transition uppercase tracking-widest">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<div id="toastContainer" class="fixed top-5 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2"></div>
+
+<script src="/waiter.js"></script>
+</body>
+</html>

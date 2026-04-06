@@ -2,245 +2,308 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
-    <title>Owner Dashboard | Urban Eats</title>
+    <title>AURA Owner Hub | Vibrant</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- Tailwind -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
 
+    <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
             theme: {
                 extend: {
+                    fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] },
                     colors: {
-                        primary: "#ff7a18"
+                        primary: '#6366f1', // Indigo 500
+                        secondary: '#ec4899', // Pink 500
+                        dark: '#0f172a', // Slate 900
                     }
                 }
             }
         }
     </script>
-
-    <link rel="stylesheet" href="/style.css" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="/modals.js"></script>
-    <script defer src="/owner.js"></script>
     <script src="https://js.puter.com/v2/"></script>
-    <script defer src="/chatbot.js"></script>
+    
+    <style>
+        body { 
+            background: linear-gradient(135deg, #f0fdf4 0%, #e0e7ff 50%, #fae8ff 100%);
+            background-attachment: fixed;
+            color: #0f172a;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 10px 40px -10px rgba(0,0,0,0.05);
+            border-radius: 1.5rem;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .glass-card:hover { transform: translateY(-3px); box-shadow: 0 15px 50px -10px rgba(0,0,0,0.1); }
+
+        .nav-item { color: #64748b; font-weight: 600; padding: 0.75rem 1.5rem; border-radius: 1rem; transition: all 0.3s; }
+        .nav-item:hover { color: #6366f1; background: rgba(255,255,255,0.6); }
+        .nav-item.active { background: #6366f1; color: white; box-shadow: 0 5px 15px rgba(99, 102, 241, 0.3); }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .fade-in { animation: fadeIn 0.5s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        input, select { background: rgba(255,255,255,0.9); border: 2px solid transparent; transition: all 0.2s; }
+        input:focus, select:focus { border: 2px solid #6366f1; outline: none; background: white; }
+    </style>
 </head>
 
-<body class="bg-zinc-100 text-zinc-800">
+<body class="flex h-screen overflow-hidden selection:bg-primary selection:text-white">
 
-<!-- ================= HEADER ================= -->
-<header class="bg-white shadow px-6 py-4 flex justify-between items-center">
-    <h1 class="text-xl font-bold">Urban <span class="text-primary">Eats</span></h1>
-    <div class="flex items-center gap-4">
-        <div class="text-sm">Owner Dashboard</div>
-        <button id="logoutBtn" title="Logout" class="flex items-center justify-center p-2 rounded-lg hover:bg-zinc-100 text-zinc-600 hover:text-red-500 transition-colors shadow-sm border border-zinc-200 bg-white">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                <polyline points="16 17 21 12 16 7"></polyline>
-                <line x1="21" y1="12" x2="9" y2="12"></line>
-            </svg>
-        </button>
+<!-- VIBRANT SIDEBAR -->
+<aside class="w-64 glass-card m-4 hidden md:flex flex-col z-20">
+    <div class="h-24 flex flex-col justify-center px-8 border-b border-white/50">
+        <h1 class="text-2xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary">URBAN EATS</h1>
+        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Owner Nexus</p>
     </div>
-</header>
-
-<!-- ================= MAIN ================= -->
-<main class="max-w-7xl mx-auto px-6 py-6">
-
-    <!-- TITLE -->
-    <h2 class="text-3xl font-bold mb-6">Owner Dashboard</h2>
-
-    <!-- ================= TABS ================= -->
-    <div class="flex gap-2 bg-zinc-200 p-2 rounded-full mb-6 w-full max-w-5xl mx-auto">
-        <button class="tab flex-1 px-4 py-2 rounded-full text-sm font-medium bg-white shadow" data-tab="analytics">
-            Analytics
+    
+    <nav class="flex-1 overflow-y-auto px-4 py-6 space-y-2" id="sidebarMenu">
+        <button class="nav-item active flex items-center w-full text-left" data-tab="analytics">📊 Overview</button>
+        <button class="nav-item flex items-center w-full text-left" data-tab="orders">⚡ Dispatch</button>
+        <button class="nav-item flex items-center w-full text-left" data-tab="tables">🪑 Floor Plan</button>
+        <button class="nav-item flex items-center w-full text-left" data-tab="inventory">📦 Inventory</button>
+        <button class="nav-item flex items-center w-full text-left" data-tab="offers">🎁 Campaigns</button>
+        <button class="nav-item flex items-center w-full text-left" data-tab="menu">🍔 Menu Grid</button>
+        <button class="nav-item flex items-center w-full text-left" data-tab="staff">👥 Staff Entry</button>
+        <button class="nav-item flex items-center w-full text-left relative" data-tab="ai-assistant">
+            🤖 Neural AURA
+            <span class="absolute top-1/2 right-4 -translate-y-1/2 w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
         </button>
-        <button class="tab flex-1 px-4 py-2 rounded-full text-sm font-medium" data-tab="orders">
-            Orders
-        </button>
-        <button class="tab flex-1 px-4 py-2 rounded-full text-sm font-medium" data-tab="reservations">
-            Reservations
-        </button>
-        <button class="tab flex-1 px-4 py-2 rounded-full text-sm font-medium" data-tab="menu">
-            Menu
-        </button>
-        <button class="tab flex-1 px-4 py-2 rounded-full text-sm font-medium" data-tab="careers">
-            Careers
-        </button>
-        <button class="tab flex-1 px-4 py-2 rounded-full text-sm font-medium" data-tab="feedback">
-            Feedback
-        </button>
+    </nav>
+    
+    <div class="p-4 border-t border-white/50">
+        <button onclick="logout()" class="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-red-500 font-bold hover:bg-red-50 hover:text-red-600 transition">Log Out ⏏</button>
     </div>
+</aside>
 
-    <!-- ================= ANALYTICS ================= -->
-    <section id="analytics" class="tab-content">
-        <div class="grid md:grid-cols-3 gap-6 mb-8">
-            <div class="bg-white rounded-xl p-6 shadow">
-                <p class="text-sm text-zinc-500">Total Revenue</p>
-                <p id="totalRevenue" class="text-2xl font-bold text-primary">₹0</p>
-            </div>
-            <div class="bg-white rounded-xl p-6 shadow">
-                <p class="text-sm text-zinc-500">Total Orders</p>
-                <p id="totalOrders" class="text-2xl font-bold">0</p>
-            </div>
-            <div class="bg-white rounded-xl p-6 shadow">
-                <p class="text-sm text-zinc-500">Avg Order Value</p>
-                <p id="avgOrder" class="text-2xl font-bold text-green-600">₹0</p>
-            </div>
+<!-- MAIN CONTENT -->
+<main class="flex-1 flex flex-col h-screen relative">
+    
+    <header class="h-24 flex items-center justify-between px-8 z-20 m-4 ml-0 glass-card">
+        <div>
+            <h2 class="text-3xl font-extrabold text-dark tracking-tight" id="topbarTitle">Overview</h2>
         </div>
-
-        <div class="grid md:grid-cols-2 gap-6">
-            <div class="bg-white rounded-xl p-6 shadow">
-                <h3 class="font-semibold mb-6 text-lg">Daily Revenue</h3>
-                <div class="relative h-72 w-full">
-                    <canvas id="analyticsChart"></canvas>
-                </div>
-            </div>
-
-            <div class="bg-white rounded-xl p-6 shadow">
-                <h3 class="font-semibold mb-6 text-lg">Top Selling Items</h3>
-                <div class="relative h-72 w-full">
-                    <canvas id="topItemsChart"></canvas>
-                </div>
-            </div>
-
-            <div class="bg-white rounded-xl p-6 shadow md:col-span-2 flex flex-col items-center">
-                <h3 class="font-semibold mb-6 text-lg w-full text-left">Order Status Distribution</h3>
-                <div class="relative h-72 w-full max-w-lg">
-                    <canvas id="orderStatusChart"></canvas>
-                </div>
-            </div>
+        <div class="flex items-center gap-4">
+            <span id="topbarDate" class="text-sm font-bold text-slate-500 uppercase tracking-widest hidden sm:block">Syncing...</span>
+            <div class="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-secondary text-white flex items-center justify-center font-black shadow-lg">O</div>
         </div>
-    </section>
+    </header>
 
-    <!-- ================= ORDERS ================= -->
-    <section id="orders" class="tab-content hidden">
-        <h3 class="text-xl font-bold mb-4">Orders</h3>
-        <div id="ordersList" class="space-y-4"></div>
-    </section>
-
-    <!-- ================= RESERVATIONS ================= -->
-    <section id="reservations" class="tab-content hidden">
-        <h3 class="text-xl font-bold mb-4">Reservations</h3>
-        <div id="bookingList" class="space-y-4"></div>
-    </section>
-
-    <!-- ================= MENU ================= -->
-    <section id="menu" class="tab-content hidden">
-        <div class="flex justify-between items-center mb-6">
-            <h3 class="text-2xl font-bold">Menu</h3>
-
-            <button
-                    onclick="openAddItemModal()"
-                    class="px-4 py-2 rounded-xl bg-primary text-white">
-                Add Item
-            </button>
-        </div>
-
-        <div id="menuList"
-             class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        </div>
-    </section>
-    <!-- ================= FEEDBACK ================= -->
-    <section id="feedback" class="tab-content hidden">
-        <h3 class="text-xl font-bold mb-4">Customer Feedback</h3>
-        <div id="feedbackList" class="space-y-4">
-            <p class="text-zinc-500">Loading feedback...</p>
-        </div>
-    </section>
-
-    <!-- ================= CAREERS ================= -->
-    <section id="careers" class="tab-content hidden">
-        <div class="flex justify-between items-center mb-6">
-            <h3 class="text-2xl font-bold">Job Listings</h3>
-            <button onclick="openAddJobModal()" class="px-4 py-2 rounded-xl bg-primary text-white">
-                Add Listing
-            </button>
-        </div>
-        <div id="adminJobListings" class="space-y-4 mb-8">
-            <!-- Jobs go here -->
-        </div>
-
-        <h3 class="text-2xl font-bold mb-4 pt-6 border-t border-zinc-200">Applications</h3>
-        <div id="adminJobApplications" class="space-y-4">
-            <!-- Applications go here -->
-        </div>
-    </section>
-
-</main>
-<!-- ADD / EDIT MENU MODAL -->
-<div id="menuModal"
-     class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-50">
-
-    <div class="bg-white w-full max-w-md rounded-2xl p-6">
-        <h3 id="menuModalTitle" class="text-xl font-bold mb-4">
-            Add Menu Item
-        </h3>
-
-        <input type="hidden" id="menuItemId"/>
-
-        <div class="space-y-3">
-            <input id="menuName"
-                   placeholder="Item Name"
-                   class="w-full border rounded-xl px-4 py-2"/>
-
-            <input id="menuCategory"
-                   placeholder="Category"
-                   class="w-full border rounded-xl px-4 py-2"/>
-
-            <input id="menuPrice"
-                   type="number"
-                   placeholder="Price"
-                   class="w-full border rounded-xl px-4 py-2"/>
-
-            <input id="menuImage"
-                   placeholder="Image URL"
-                   class="w-full border rounded-xl px-4 py-2"/>
-
-            <input id="menuEta"
-                   type="number"
-                   placeholder="Prep Time (mins)"
-                   class="w-full border rounded-xl px-4 py-2"/>
-
-            <label class="flex items-center gap-2 text-sm">
-                <input type="checkbox" id="menuAvailable" checked/>
-                Available
-            </label>
-        </div>
-
-        <div class="flex justify-end gap-3 mt-6">
-            <button onclick="closeMenuModal()"
-                    class="px-4 py-2 border rounded-xl">
-                Cancel
-            </button>
-
-            <button onclick="saveMenuItem()"
-                    class="px-4 py-2 bg-primary text-white rounded-xl">
-                Save
-            </button>
-
-        </div>
-    </div>
-</div>
-
-<!-- ADD JOB MODAL -->
-<div id="jobModal" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-50 p-4">
-    <div class="bg-white w-full max-w-lg rounded-2xl p-6 shadow-2xl">
-        <h3 class="text-xl font-bold mb-4">Add Job Listing</h3>
+    <div class="flex-1 overflow-y-auto px-4 pb-8 md:pl-0 pr-4" id="mainContainer">
         
-        <div class="space-y-4">
-            <input id="jobTitle" placeholder="Job Title (e.g. Chef)" class="w-full border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary"/>
-            <textarea id="jobDescription" placeholder="Job Description" rows="4" class="w-full border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary"></textarea>
-            <input id="jobSkills" placeholder="Required Skills (e.g. Cooking, Management)" class="w-full border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary"/>
-        </div>
+        <!-- ANALYTICS -->
+        <section id="analytics" class="tab-content block fade-in">
+            <!-- AI Live Insight Bento -->
+            <div class="mb-6 glass-card p-6 flex items-start gap-4 border-l-4 border-l-secondary bg-white/40">
+                <div class="flex-1">
+                    <h3 class="font-bold flex items-center gap-2 mb-1 text-xs uppercase tracking-widest text-secondary">AURA Telemetry</h3>
+                    <p class="text-lg font-medium text-slate-800" id="aiInsightText">Warming up operational AI streams...</p>
+                </div>
+            </div>
 
-        <div class="flex justify-end gap-3 mt-6">
-            <button onclick="closeJobModal()" class="px-5 py-2.5 border rounded-xl text-zinc-600 hover:bg-zinc-100 font-medium transition-colors">Cancel</button>
-            <button onclick="saveJobListing()" class="px-6 py-2.5 bg-primary text-white rounded-xl shadow-md hover:shadow-lg font-medium transition-all">Save</button>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="glass-card p-8 flex flex-col justify-between">
+                    <p class="text-slate-500 font-bold text-[10px] tracking-widest uppercase mb-2">Revenue Pulse</p>
+                    <div class="text-4xl font-extrabold text-primary" id="statRevenue">₹0</div>
+                </div>
+                <div class="glass-card p-8 flex flex-col justify-between">
+                    <p class="text-slate-500 font-bold text-[10px] tracking-widest uppercase mb-2">Total Packets</p>
+                    <div class="text-4xl font-extrabold text-dark" id="statOrders">0</div>
+                </div>
+                <div class="glass-card p-8 flex flex-col justify-between">
+                    <p class="text-slate-500 font-bold text-[10px] tracking-widest uppercase mb-2">Avg Vector</p>
+                    <div class="text-4xl font-extrabold text-dark" id="statAov">₹0</div>
+                </div>
+                <div class="glass-card p-8 flex flex-col justify-between">
+                    <p class="text-slate-500 font-bold text-[10px] tracking-widest uppercase mb-2">Spatial Load</p>
+                    <div class="text-4xl font-extrabold text-secondary" id="statOccupancy">0%</div>
+                </div>
+            </div>
+
+            <div class="grid lg:grid-cols-3 gap-6 mb-6">
+                <!-- Revenue Chart -->
+                <div class="lg:col-span-2 glass-card p-6">
+                    <h3 class="font-bold mb-6 text-sm uppercase tracking-widest text-slate-500">Revenue Flow</h3>
+                    <div class="h-64 w-full"><canvas id="revenueChart"></canvas></div>
+                </div>
+                <!-- Heatmap -->
+                <div class="glass-card p-6">
+                    <h3 class="font-bold mb-6 text-sm uppercase tracking-widest text-slate-500">Heatmap</h3>
+                    <div class="h-64 w-full"><canvas id="heatmapChart"></canvas></div>
+                </div>
+            </div>
+
+            <div class="grid lg:grid-cols-2 gap-6 mt-6">
+                <div class="glass-card p-6">
+                     <h3 class="font-bold mb-6 text-sm uppercase tracking-widest text-slate-500">Top Distributions</h3>
+                     <div class="h-[250px] w-full flex justify-center"><canvas id="topItemsChart"></canvas></div>
+                </div>
+                <div class="glass-card p-6 flex flex-col">
+                     <h3 class="font-bold mb-6 text-sm uppercase tracking-widest text-primary flex items-center gap-2">⭐ Waitstaff Leaderboard</h3>
+                     <div class="flex-1 overflow-y-auto space-y-3" id="waiterPerfList">
+                     </div>
+                </div>
+            </div>
+            
+            <div class="hidden" id="aiSuggestionsBox"></div>
+        </section>
+
+        <!-- LIVE ORDERS -->
+        <section id="orders" class="tab-content hidden fade-in">
+            <h3 class="text-2xl font-extrabold mb-6">Live Dispatch Queue</h3>
+            <div id="ordersList" class="grid gap-4"></div>
+        </section>
+
+        <!-- TABLES -->
+        <section id="tables" class="tab-content hidden fade-in max-w-5xl mx-auto">
+            <div class="flex items-center justify-between mb-8">
+                <div>
+                    <h3 class="text-2xl font-extrabold text-dark">Floor Plan Matrix</h3>
+                    <p class="text-slate-500 font-medium mt-1 text-sm">Real-time table synchronization.</p>
+                </div>
+                <div class="flex gap-4">
+                    <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]"></span> <span class="text-xs font-bold uppercase tracking-widest text-slate-600">Available</span></div>
+                    <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.5)]"></span> <span class="text-xs font-bold uppercase tracking-widest text-slate-600">Occupied</span></div>
+                </div>
+            </div>
+            <div class="glass-card p-10 bg-white/40">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-8" id="liveFloorPlan"></div>
+            </div>
+        </section>
+
+        <!-- INVENTORY -->
+        <section id="inventory" class="tab-content hidden fade-in">
+            <h3 class="text-2xl font-extrabold mb-6">Stock Telemetry</h3>
+            <div class="grid md:grid-cols-3 gap-6">
+                <div class="md:col-span-2 glass-card p-8">
+                    <h3 class="font-bold mb-6 text-sm uppercase tracking-widest text-slate-500">Volume (KG)</h3>
+                    <div class="h-80 w-full"><canvas id="inventoryChart"></canvas></div>
+                </div>
+                <div class="glass-card p-8 bg-white/60">
+                    <h3 class="font-black text-rose-500 uppercase tracking-widest text-sm mb-6 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span> Depletion Alerts
+                    </h3>
+                    <div class="space-y-4" id="inventoryAlertBox"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- COUPONS -->
+        <section id="offers" class="tab-content hidden fade-in max-w-6xl mx-auto">
+            <div class="flex justify-between items-center mb-8">
+                <h3 class="text-2xl font-extrabold tracking-tight">Active Campaigns</h3>
+                <button onclick="openCouponModal()" class="bg-dark text-white px-6 py-3 rounded-xl font-bold shadow-lg hover:-translate-y-1 transition text-sm">
+                    ✨ Generate Node
+                </button>
+            </div>
+            <div class="grid md:grid-cols-3 gap-6" id="campaignsBox"></div>
+        </section>
+
+        <!-- MENU -->
+        <section id="menu" class="tab-content hidden fade-in">
+            <div class="flex justify-between items-center mb-8">
+                <h3 class="text-2xl font-extrabold tracking-tight">Product Matrix</h3>
+                <button onclick="openAddItemModal()" class="bg-primary text-white px-6 py-3 rounded-xl font-bold shadow-lg shadow-primary/30 hover:-translate-y-1 transition text-sm">
+                    + Add Dish
+                </button>
+            </div>
+            <div id="menuList" class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+        </section>
+
+        <!-- STAFF ENTRY -->
+        <section id="staff" class="tab-content hidden fade-in max-w-5xl mx-auto">
+            <div class="flex justify-between items-center mb-8">
+                <div>
+                    <h3 class="text-2xl font-extrabold tracking-tight">Staff Network</h3>
+                    <p class="text-sm font-medium text-slate-500 mt-1">Generate credentials for Waiters and Kitchen terminals.</p>
+                </div>
+                <button onclick="openStaffModal()" class="bg-secondary text-white px-6 py-3 rounded-xl font-bold shadow-lg shadow-secondary/30 hover:-translate-y-1 transition text-sm">
+                    + Register Staff
+                </button>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-8">
+                <!-- Waiters -->
+                <div class="glass-card p-6">
+                    <h3 class="font-black text-primary mb-4 flex items-center gap-2 text-lg">📝 Frontline Waiters</h3>
+                    <div id="waiterList" class="space-y-3"></div>
+                </div>
+                <!-- Kitchen -->
+                <div class="glass-card p-6">
+                    <h3 class="font-black text-rose-500 mb-4 flex items-center gap-2 text-lg">🔥 Kitchen Brigade</h3>
+                    <div id="kitchenList" class="space-y-3"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- AI ASSISTANT -->
+        <section id="ai-assistant" class="tab-content hidden fade-in h-[calc(100vh-160px)] flex flex-col max-w-4xl mx-auto">
+            <div class="text-center mb-6">
+                <h3 class="text-xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">AURA AI</h3>
+                <p class="text-slate-500 text-sm font-medium">Neural processing ready for operational commands.</p>
+            </div>
+            
+            <div class="flex-1 glass-card flex flex-col overflow-hidden">
+                <div id="copilotChat" class="flex-1 p-8 overflow-y-auto space-y-6">
+                    <!-- Chats -->
+                </div>
+                <div class="p-4 bg-white/60 border-t border-white flex gap-3">
+                    <input type="text" id="copilotInput" onkeypress="if(event.key === 'Enter') sendCopilotMsg()" placeholder="Deploy logic command..." class="flex-1 rounded-xl px-6 py-3 font-medium text-slate-700 placeholder:text-slate-400">
+                    <button onclick="sendCopilotMsg()" class="bg-primary text-white px-8 py-3 rounded-xl font-black uppercase tracking-widest shadow-lg shadow-primary/30 hover:scale-105 transition">GO</button>
+                </div>
+            </div>
+        </section>
+
+    </div>
+</main>
+
+<!-- STAFF MODAL -->
+<div id="staffModal" class="fixed inset-0 bg-dark/60 backdrop-blur-sm hidden flex items-center justify-center z-[100] p-4">
+    <div class="glass-card w-full max-w-md p-8 bg-white/95">
+        <h3 class="text-2xl font-extrabold mb-6">Register Staff Member</h3>
+        <div class="space-y-5">
+            <div>
+                <label class="text-[10px] uppercase font-bold tracking-widest text-slate-500 mb-2 block">Name</label>
+                <input id="staffName" placeholder="E.g., John Doe" class="w-full rounded-xl px-4 py-3 bg-white border border-slate-200">
+            </div>
+            <div>
+                <label class="text-[10px] uppercase font-bold tracking-widest text-slate-500 mb-2 block">Email ID</label>
+                <input id="staffEmail" type="email" placeholder="john@urbaneats.com" class="w-full rounded-xl px-4 py-3 bg-white border border-slate-200 drop-shadow-sm">
+            </div>
+            <div>
+                <label class="text-[10px] uppercase font-bold tracking-widest text-slate-500 mb-2 block">Role Designator</label>
+                <select id="staffRole" class="w-full rounded-xl px-4 py-3 bg-white border border-slate-200 font-bold text-slate-800">
+                    <option value="WAITER">WAITER (Frontline)</option>
+                    <option value="KITCHEN">KITCHEN (Command)</option>
+                </select>
+            </div>
+            <div>
+                <label class="text-[10px] uppercase font-bold tracking-widest text-slate-500 mb-2 block">Password</label>
+                <input id="staffPass" type="password" placeholder="Secure Password" class="w-full rounded-xl px-4 py-3 bg-white border border-slate-200 font-black">
+            </div>
+        </div>
+        <div class="flex justify-end gap-3 mt-8">
+            <button onclick="closeStaffModal()" class="px-6 py-2 rounded-xl text-slate-500 font-bold hover:bg-slate-100">Cancel</button>
+            <button onclick="saveStaff()" class="px-6 py-2 rounded-xl bg-primary text-white font-bold shadow-lg shadow-primary/30">Register</button>
         </div>
     </div>
 </div>
 
+<script src="/owner.js"></script>
 </body>
 </html>
