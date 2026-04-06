@@ -19,9 +19,14 @@ const chatBoxTemplate = `
                     <p class="text-xs text-white/80">Online</p>
                 </div>
             </div>
-            <button id="chatbotCloseBtn" class="text-white/80 hover:text-white">
-                <svg xmlns="http://www.w3.org/2001/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
-            </button>
+            <div class="flex items-center gap-2">
+                <button id="chatbotClearBtn" class="text-white/80 hover:text-white" title="Clear Chat">
+                    <svg xmlns="http://www.w3.org/2001/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                </button>
+                <button id="chatbotCloseBtn" class="text-white/80 hover:text-white" title="Close">
+                    <svg xmlns="http://www.w3.org/2001/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+            </div>
         </div>
 
         <!-- Messages Area -->
@@ -58,6 +63,10 @@ class UrbanEatsChatbot {
         this.init();
     }
 
+    saveHistory() {
+        localStorage.setItem(`chatbotHistory_${this.context}`, JSON.stringify(this.history));
+    }
+
     init() {
         // Inject HTML
         document.body.insertAdjacentHTML('beforeend', chatBoxTemplate);
@@ -66,6 +75,7 @@ class UrbanEatsChatbot {
         this.container = document.getElementById('urbanEatsChatbot');
         this.toggleBtn = document.getElementById('chatbotToggleBtn');
         this.closeBtn = document.getElementById('chatbotCloseBtn');
+        this.clearBtn = document.getElementById('chatbotClearBtn');
         this.window = document.getElementById('chatbotWindow');
         this.form = document.getElementById('chatbotForm');
         this.input = document.getElementById('chatbotInput');
@@ -89,6 +99,7 @@ class UrbanEatsChatbot {
         // Event Listeners
         this.toggleBtn.addEventListener('click', () => this.toggleWindow());
         this.closeBtn.addEventListener('click', () => this.toggleWindow(false));
+        this.clearBtn.addEventListener('click', () => this.clearChat());
         this.form.addEventListener('submit', (e) => this.handleSubmit(e));
         
         // Quick Action Listeners
@@ -99,8 +110,23 @@ class UrbanEatsChatbot {
             });
         });
 
-        // Initial Greeting
-        this.sendGreeting();
+        // Load History or Initial Greeting
+        const savedHistory = localStorage.getItem(`chatbotHistory_${this.context}`);
+        if (savedHistory) {
+            try {
+                this.history = JSON.parse(savedHistory);
+            } catch (e) {
+                this.history = [];
+            }
+        }
+
+        if (this.history && this.history.length > 0) {
+            this.history.forEach(msg => {
+                this.addMessage(msg.content, msg.role === 'user');
+            });
+        } else {
+            this.sendGreeting();
+        }
     }
 
     toggleWindow(forceState) {
@@ -114,6 +140,15 @@ class UrbanEatsChatbot {
         } else {
             this.window.classList.add('hidden');
             this.toggleBtn.classList.remove('hidden');
+        }
+    }
+
+    clearChat() {
+        if (confirm("Are you sure you want to clear the chat history?")) {
+            this.history = [];
+            this.saveHistory();
+            this.messages.innerHTML = '';
+            this.sendGreeting();
         }
     }
 
@@ -318,8 +353,10 @@ INSTRUCTIONS:
 - COINS: If user asks about coins, tell them their balance is ${coinsBalance} coins = \u20b9${coinsBalance} discount available.
 - ORDER STATUS: If user asks "where is my order", "what's my order status", use LATEST_ORDER info above.
 - ITEMS WITH ADD-ONS: If the user wants an item marked [Has add-ons], inform them they can customize it (e.g. choose crust, toppings, sauce) by clicking the Customize button on the menu page.
-- CART MANAGEMENT: To add to cart, output at VERY END of response: [ADD_CART: {"id": "ITEM_ID", "qty": 1}]. To remove: [REMOVE_CART: {"id": "ITEM_ID"}].
-  - IMPORTANT: If USER_LOGGED_IN is false, do NOT use [ADD_CART]. Instead say: "Please login first, Sir/Ma'am."
+- CART MANAGEMENT: If the user asks for an item, says they want something, or says "add", "get", or "buy" (e.g. "I want a burger", "add pizza"), you MUST PROACTIVELY add it to their cart!
+  - Output at VERY END of response: [ADD_CART: {"id": "ITEM_ID", "qty": NUMBER}]. (Match the exact ITEM_ID from CURRENT MENU and extract the quantity).
+  - To remove from cart: [REMOVE_CART: {"id": "ITEM_ID"}].
+  - IMPORTANT: If USER_LOGGED_IN is false, do NOT use [ADD_CART]. Instead say: "Please login first to add items, Sir/Ma'am."
 - SEAT BOOKING FLOW (strict order):
   1. Ask which seats/hall (tables 1-20, Hall A, Hall B)
   2. Confirm selected seat, ask for date and time
@@ -333,8 +370,9 @@ INSTRUCTIONS:
             // Call Puter AI Chat
             const response = await puter.ai.chat(fullPrompt, {model: 'gpt-4o-mini'});
 
-            // Add to history (keep last 6)
+            // Add to history (keep recent messages)
             this.history.push({role: 'user', content: text});
+            this.saveHistory();
 
             // Clean any potential markdown characters the AI might still leak
             let cleanResponse = response.message.content
@@ -403,9 +441,10 @@ INSTRUCTIONS:
             }
 
             this.history.push({role: 'assistant', content: displayResponse.trim()});
-            if (this.history.length > 6) {
-                this.history = this.history.slice(this.history.length - 6);
+            if (this.history.length > 20) {
+                this.history = this.history.slice(this.history.length - 20);
             }
+            this.saveHistory();
 
             this.removeTypingIndicator(typingId);
             this.addMessage(displayResponse.trim() || 'Action initiated.');
