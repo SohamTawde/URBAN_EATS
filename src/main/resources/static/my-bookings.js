@@ -40,79 +40,56 @@ async function loadMyBookings() {
 
         if (!bookings || bookings.length === 0) {
             bookingList.innerHTML = `
-                <div class="col-span-full py-20 text-center bg-zinc-50 dark:bg-zinc-800/50 rounded-3xl border border-zinc-200 dark:border-zinc-800">
-                    <div class="text-5xl mb-4">🍽️</div>
-                    <h3 class="text-2xl font-bold mb-2">No Reservations Found</h3>
-                    <p class="text-zinc-500 mb-6">You haven't booked any tables or event halls with us yet.</p>
-                    <a href="book-table.html" class="px-8 py-3 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 font-bold rounded-full hover:bg-zinc-800 dark:hover:bg-zinc-200 shadow-xl transition">Explore Dining Experiences ➔</a>
+                <div class="col-span-full py-20 text-center bg-white/5 dark:bg-zinc-900/50 backdrop-blur-xl border border-zinc-200 dark:border-zinc-800 rounded-3xl">
+                    <div class="text-6xl mb-4 animate-bounce">🍽️</div>
+                    <h3 class="text-2xl font-bold text-zinc-900 dark:text-zinc-50 mb-2">No Reservations Found</h3>
+                    <p class="text-zinc-500 mb-8 max-w-sm mx-auto">It looks like you haven't booked any seats or party halls with us yet.</p>
+                    <a href="/" class="px-8 py-3 bg-primary text-white hover:bg-rose-700 transition-all rounded-full font-bold shadow-xl shadow-primary/20 hover:-translate-y-1">Book a Table Now</a>
                 </div>
             `;
             return;
         }
 
         bookings.forEach(b => {
-            const isHall = b.bookingType === "Hall";
-            const isActive = b.status === "ACTIVE";
+            const isActive = b.status === 'ACTIVE';
+            const statusColor = isActive ? 'bg-green-500/10 text-green-600 dark:text-green-500 border-green-500/20 shadow-[0_0_15px_rgba(34,197,94,0.3)]' : 'bg-red-500/10 text-red-500 dark:text-red-500 border-red-500/20';
             
-            // Decorative elements
-            const badgeIcon = isHall ? "🎉" : "🪑";
-            const cardBg = isHall ? "bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/20 dark:to-orange-950/20" : "bg-white dark:bg-zinc-900";
-            const borderGlow = isActive ? "border-emerald-200 dark:border-emerald-800 shadow-[0_4px_20px_rgba(16,185,129,0.05)]" : "border-zinc-200 dark:border-zinc-800 opacity-70";
-            
-            let seatsInfo = "";
-            if (isHall) {
-                seatsInfo = `<p class="text-xl font-bold text-zinc-800 dark:text-zinc-100">${b.hall}</p><p class="text-zinc-500 text-sm">Venue Booked</p>`;
-            } else {
-                seatsInfo = `<p class="text-xl font-bold text-zinc-800 dark:text-zinc-100">Table ${b.seats?.join(", ") || "-"}</p><p class="text-zinc-500 text-sm">${b.guestCount} Guests</p>`;
-            }
-
             bookingList.innerHTML += `
-                <div class="relative overflow-hidden ${cardBg} border-2 ${borderGlow} rounded-3xl p-6 sm:p-8 transition-transform hover:-translate-y-1 hover:shadow-xl">
-                    <div class="absolute top-0 right-0 bg-primary text-white text-[10px] font-black uppercase tracking-widest px-4 py-1.5 rounded-bl-xl shadow-md z-10">
-                         URBAN EATS BOOKING
-                    </div>
-                    
-                    <div class="flex items-center justify-between mb-6">
-                        <div class="flex items-center gap-4">
-                            <div class="w-14 h-14 rounded-full bg-white dark:bg-zinc-800 flex items-center justify-center text-3xl shadow-sm border border-zinc-100 dark:border-zinc-700">
-                                ${badgeIcon}
-                            </div>
+                <div class="glass dark:bg-zinc-900/60 p-6 rounded-3xl border border-zinc-200/50 dark:border-zinc-800 transition-all duration-300 hover:border-primary/40 hover:shadow-2xl hover:shadow-primary/5 flex flex-col justify-between group">
+                    <div>
+                        <div class="flex justify-between items-start mb-6">
                             <div>
-                                <h3 class="text-lg font-black tracking-tight">${isHall ? "Event Hall Booking" : "Premium Dine-in"}</h3>
-                                <p class="text-sm font-semibold ${isActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'} flex items-center gap-1">
-                                    <span class="w-2 h-2 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-rose-500'}"></span>
-                                    ${b.status}
-                                </p>
+                                <h3 class="text-2xl font-black text-zinc-900 dark:text-zinc-50 tracking-tight">${b.bookingType === 'party' ? 'Party Hall' : 'Table Reservation'}</h3>
+                                <div class="text-[11px] font-mono font-bold text-zinc-400 mt-1 uppercase tracking-widest">ID: ${b.id.substring(b.id.length - 8)}</div>
                             </div>
+                            <span class="px-4 py-1.5 text-[10px] font-black uppercase tracking-widest rounded-full border ${statusColor}">
+                                ${b.status}
+                            </span>
                         </div>
-                    </div>
-                    
-                    <div class="grid grid-cols-2 gap-4 mb-6 pt-6 border-t border-zinc-200/50 dark:border-zinc-700/50">
-                        <div>
-                            <p class="text-xl font-bold text-zinc-800 dark:text-zinc-100">${b.date}</p>
-                            <p class="text-zinc-500 text-sm">Date</p>
-                        </div>
-                        <div>
-                            <p class="text-xl font-bold text-zinc-800 dark:text-zinc-100">${b.time}</p>
-                            <p class="text-zinc-500 text-sm">Arrival Time</p>
-                        </div>
-                        <div>
-                            ${seatsInfo}
-                        </div>
-                        <div>
-                            <p class="text-xl font-bold text-primary">₹${b.bookingFee}</p>
-                            <p class="text-zinc-500 text-sm">Amount Paid • ${b.paymentStatus || 'PAID'}</p>
+                        
+                        <div class="space-y-4">
+                            <div class="flex items-center gap-4 p-3 bg-zinc-50 dark:bg-zinc-800/50 rounded-2xl border border-zinc-100 dark:border-zinc-700/50 group-hover:bg-primary/5 group-hover:border-primary/10 transition-colors">
+                                <span class="bg-white dark:bg-zinc-700 w-10 h-10 flex items-center justify-center rounded-xl text-lg shadow-sm">📅</span>
+                                <div><div class="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Date</div><div class="font-bold text-zinc-700 dark:text-zinc-200">${b.date}</div></div>
+                            </div>
+                            <div class="flex items-center gap-4 p-3 bg-zinc-50 dark:bg-zinc-800/50 rounded-2xl border border-zinc-100 dark:border-zinc-700/50 group-hover:bg-primary/5 group-hover:border-primary/10 transition-colors">
+                                <span class="bg-white dark:bg-zinc-700 w-10 h-10 flex items-center justify-center rounded-xl text-lg shadow-sm">🕒</span>
+                                <div><div class="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Time</div><div class="font-bold text-zinc-700 dark:text-zinc-200">${b.time}</div></div>
+                            </div>
+                            <div class="flex items-center gap-4 p-3 bg-zinc-50 dark:bg-zinc-800/50 rounded-2xl border border-zinc-100 dark:border-zinc-700/50 group-hover:bg-primary/5 group-hover:border-primary/10 transition-colors">
+                                <span class="bg-white dark:bg-zinc-700 w-10 h-10 flex items-center justify-center rounded-xl text-lg shadow-sm">🪑</span>
+                                <div><div class="text-[10px] font-black text-zinc-400 uppercase tracking-widest">${b.hall ? 'Hall' : 'Seats'}</div><div class="font-bold text-zinc-700 dark:text-zinc-200">${b.hall ? b.hall : (b.seats?.join(", ") || "-")}</div></div>
+                            </div>
                         </div>
                     </div>
 
                     ${isActive ? `
-                        <div class="mt-4 pt-4 border-t border-zinc-200/50 dark:border-zinc-700/50 flex justify-end">
+                        <div class="mt-6 pt-6 border-t border-zinc-200/50 dark:border-zinc-800/50">
                             <button onclick="cancelBooking('${b.id}')"
-                                    class="text-xs font-bold uppercase tracking-widest text-rose-500 hover:text-rose-700 hover:bg-rose-50 px-4 py-2 rounded-full transition-colors">
+                                    class="w-full text-sm font-bold text-red-500 hover:text-white bg-red-500/10 hover:bg-red-500 px-4 py-3 rounded-2xl transition-all border border-red-500/20 hover:border-transparent active:scale-95 shadow-lg shadow-transparent hover:shadow-red-500/20">
                                 Cancel Reservation
                             </button>
-                        </div>
-                    ` : ""}
+                        </div>` : ""}
                 </div>
             `;
         });
@@ -135,17 +112,21 @@ async function cancelBooking(id) {
         });
 
         if (!res.ok) {
-            const errData = await res.json().catch(() => ({}));
-            alert("❌ " + (errData.error || "Failed to cancel booking."));
+            const msg = await res.text();
+            if (typeof showToast === 'function') showToast("❌ Failed to cancel booking. " + msg);
+            else alert("Failed to cancel booking.");
             return;
         }
 
-        alert("✅ Booking cancelled successfully!");
-        loadMyBookings();
+        if (typeof showToast === 'function') showToast("✅ Booking cancelled successfully!", "success");
+        else alert("Booking cancelled successfully!");
+        
+        loadMyBookings(); // Refresh the list dynamically to show the CANCELLED status
 
     } catch (err) {
         console.error(err);
-        alert("⚠️ Something went wrong. Try again.");
+        if (typeof showToast === 'function') showToast("⚠️ Something went wrong. Try again.");
+        else alert("Something went wrong.");
     }
 }
 

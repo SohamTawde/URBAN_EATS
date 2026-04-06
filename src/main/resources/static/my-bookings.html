@@ -71,8 +71,11 @@
 </header>
 
 <main class="max-w-7xl mx-auto px-4 py-10">
-    <h2 class="text-4xl font-serif font-black mb-10 text-center">My Reservations</h2>
-    <div id="bookingList" class="grid grid-cols-1 md:grid-cols-2 gap-8">
+    <div class="flex items-center gap-3 mb-8">
+        <h2 class="text-4xl font-black tracking-tight text-zinc-900 dark:text-zinc-50">My Bookings</h2>
+        <span class="px-3 py-1 bg-primary/10 text-primary text-xs font-bold rounded-full border border-primary/20">Dashboard</span>
+    </div>
+    <div id="bookingList" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         <!-- Bookings will be injected here -->
     </div>
 </main>
