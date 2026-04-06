@@ -10,4 +10,8 @@ import java.util.List;
 public interface OrderRepository extends MongoRepository<Order, String> {
     List<Order> findByUserEmailOrderByWhenDesc(String email);
     List<Order> findAllByOrderByWhenDesc();
+    
+    // For Dine-In Orders
+    List<Order> findByOrderTypeOrderByWhenDesc(String orderType);
+    List<Order> findByOrderTypeAndStatusInOrderByWhenDesc(String orderType, List<String> statuses);
 }

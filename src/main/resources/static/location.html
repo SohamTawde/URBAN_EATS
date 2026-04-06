@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Verify Location | URBAN EATS</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/style.css" />
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: { extend: { colors: { primary: "#e11d48", accent: "#facc15" } } }
+        };
+    </script>
+    <script defer src="/cursor.js"></script>
+
+    <style>
+        .map-bg {
+            background-color: #f1f5f9;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        .dark .map-bg {
+            background-color: #09090b;
+            background-image: radial-gradient(#27272a 1px, transparent 1px);
+        }
+    </style>
+</head>
+<body class="map-bg text-zinc-900 dark:text-zinc-100 font-[Poppins] flex items-center justify-center min-h-screen p-4 overflow-hidden">
+
+    <div class="relative w-full max-w-lg bg-white/90 dark:bg-zinc-900/90 backdrop-blur-3xl shadow-[0_20px_50px_rgba(0,0,0,0.1)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-zinc-200/50 dark:border-zinc-800/50 rounded-[40px] p-8 md:p-12 overflow-hidden z-10 transition-all duration-500" id="mainModal">
+        
+        <!-- Glowing Ambient Circle behind the modal content -->
+        <div class="absolute -top-32 -right-32 w-64 h-64 bg-primary/20 rounded-full blur-[100px] pointer-events-none"></div>
+        <div class="absolute -bottom-32 -left-32 w-64 h-64 bg-rose-400/20 rounded-full blur-[100px] pointer-events-none"></div>
+
+        <div id="selectionScreen" class="relative z-10 flex flex-col items-center">
+            <div class="w-20 h-20 bg-gradient-to-tr from-rose-50 to-rose-100 dark:from-rose-950/30 dark:to-primary/20 rounded-3xl flex items-center justify-center shadow-inner border border-rose-200 dark:border-rose-900/30 mb-8 transform -rotate-3 hover:rotate-0 transition-transform">
+                <span class="text-4xl text-primary drop-shadow-sm">📍</span>
+            </div>
+            
+            <h1 class="text-3xl font-black text-center mb-3 tracking-tight">Where are you?</h1>
+            <p class="text-center text-zinc-500 dark:text-zinc-400 font-medium mb-10 leading-relaxed px-4 text-sm">
+                Urban Eats officially operates from our kitchen at <span class="font-bold text-zinc-800 dark:text-zinc-200 border-b border-dashed border-zinc-400">205 Anandnagar, Godbunder Road, Thane</span>. We safely deliver within a <span class="text-primary font-bold">15 KM radius</span> to keep your food piping hot.
+            </p>
+
+            <div class="space-y-4 w-full">
+                <!-- Option 1: Auto -->
+                <button id="btnAuto" class="group relative w-full flex items-center justify-between p-5 bg-zinc-50 dark:bg-[#1C2128] border-2 border-zinc-200 dark:border-zinc-800 rounded-2xl hover:border-primary dark:hover:border-primary transition-all active:scale-[0.98]">
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 bg-white dark:bg-zinc-800 rounded-full flex items-center justify-center shadow-sm border border-zinc-100 dark:border-zinc-700 group-hover:text-primary transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                        </div>
+                        <div class="text-left">
+                            <div class="font-bold text-zinc-900 dark:text-white">Detect Automatically</div>
+                            <div class="text-[11px] text-zinc-500 uppercase tracking-widest font-semibold mt-0.5">Use GPS Location</div>
+                        </div>
+                    </div>
+                </button>
+
+                <!-- Option 2: Manual -->
+                <button id="btnManual" class="group relative w-full flex items-center justify-between p-5 bg-zinc-50 dark:bg-[#1C2128] border-2 border-zinc-200 dark:border-zinc-800 rounded-2xl hover:border-zinc-400 dark:hover:border-zinc-600 transition-all active:scale-[0.98]">
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 bg-white dark:bg-zinc-800 rounded-full flex items-center justify-center shadow-sm border border-zinc-100 dark:border-zinc-700 transition-colors">
+                            <span class="text-lg">✍️</span>
+                        </div>
+                        <div class="text-left">
+                            <div class="font-bold text-zinc-900 dark:text-white">Enter Manually</div>
+                            <div class="text-[11px] text-zinc-500 uppercase tracking-widest font-semibold mt-0.5">Type Area or Pincode</div>
+                        </div>
+                    </div>
+                </button>
+            </div>
+            
+            <button onclick="logout()" class="mt-8 text-xs font-bold text-zinc-400 hover:text-primary transition-colors underline underline-offset-4">Sign out instead</button>
+        </div>
+
+        <!-- MANUAL ENTRY SCREEN -->
+        <div id="manualScreen" class="relative z-10 flex flex-col items-center hidden">
+            <button id="btnBack" class="absolute -top-4 -left-4 p-2 text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+            </button>
+            
+            <div class="w-16 h-16 bg-zinc-100 dark:bg-zinc-800 rounded-3xl flex items-center justify-center mb-6">
+                <span class="text-2xl">✍️</span>
+            </div>
+            <h1 class="text-2xl font-black text-center mb-2">Manual Entry</h1>
+            <p class="text-center text-zinc-500 dark:text-zinc-400 text-sm mb-8">Enter your Pincode or Area Name.</p>
+
+            <div class="w-full relative">
+                <input type="text" id="areaInput" placeholder="e.g. 400615 or Thane West" class="w-full bg-zinc-50 dark:bg-[#1C2128] border-2 border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 pl-5 text-base font-medium outline-none focus:border-primary focus:bg-white dark:focus:bg-zinc-900 transition-colors shadow-inner text-zinc-900 dark:text-white" />
+                <button id="btnVerifyArea" class="absolute right-2 top-2 bottom-2 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 px-6 rounded-xl font-bold hover:opacity-90 transition-opacity">Check</button>
+            </div>
+            
+            <p id="manualError" class="mt-4 text-xs font-semibold text-primary hidden max-w-sm text-center">Invalid entry. Please try again.</p>
+        </div>
+
+        <!-- ERROR SCREEN: OUT OF BOUNDS -->
+        <div id="errorScreen" class="relative z-10 flex flex-col items-center hidden">
+            <div class="w-24 h-24 bg-red-50 dark:bg-red-950/30 rounded-[30px] flex items-center justify-center mb-8 border-[3px] border-dashed border-red-200 dark:border-red-900/50">
+                <span class="text-5xl drop-shadow-sm">🛑</span>
+            </div>
+            <h1 class="text-2xl font-black text-center mb-4 text-zinc-900 dark:text-white uppercase tracking-tight">Out of Delivery Zone</h1>
+            <p class="text-center font-bold text-red-600 dark:text-red-400 mb-2">We are expanding and we'll be at your location soon!</p>
+            <p class="text-center text-zinc-500 dark:text-zinc-400 text-sm mb-10 leading-relaxed">
+                Currently, our operations are restricted to a 15 KM radius from our kitchens in Godbunder Road, Thane. 
+            </p>
+
+            <button onclick="logout()" class="w-full py-4 rounded-2xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 font-black uppercase tracking-widest hover:scale-[1.02] active:scale-95 transition-all shadow-xl">
+                Sign Out
+            </button>
+            <button id="btnRetryError" class="mt-6 text-xs font-bold text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors">Try another location</button>
+        </div>
+
+        <!-- LOADING OVERLAY -->
+        <div id="loadingOverlay" class="absolute inset-0 z-20 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-sm flex flex-col items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+            <div class="w-12 h-12 border-4 border-zinc-200 dark:border-zinc-800 border-t-primary rounded-full animate-spin mb-4"></div>
+            <div class="text-sm font-bold text-zinc-600 dark:text-zinc-400 tracking-widest uppercase animate-pulse">Calculating Distance...</div>
+        </div>
+    </div>
+
+    <!-- Celebration Screen (Success) -->
+    <div id="successOverlay" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-500 hidden">
+        <div class="bg-white dark:bg-zinc-900 rounded-3xl p-10 max-w-sm w-[90%] text-center shadow-[0_20px_50px_rgba(0,0,0,0.5)] transform scale-[0.8] opacity-0 transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] translate-y-8 flex flex-col items-center" id="successBox">
+            <div class="w-24 h-24 bg-gradient-to-tr from-emerald-300 to-emerald-500 rounded-full flex items-center justify-center shadow-[0_0_40px_rgba(16,185,129,0.3)] mb-6 animate-[bounce_1s_infinite]">
+                <span class="text-5xl drop-shadow-md">✨</span>
+            </div>
+            <h2 class="text-3xl font-black text-zinc-900 dark:text-white tracking-tight mb-3">You're in!</h2>
+            <p class="text-zinc-500 dark:text-zinc-400 font-medium mb-8 leading-relaxed">
+                Great news! Your location is within our <span class="text-emerald-500 font-black">15 KM</span> delivery zone. Get ready for some delicious food!
+            </p>
+            <button onclick="continueToApp()" class="w-full py-4 rounded-full bg-emerald-500 text-white font-black uppercase tracking-widest hover:scale-[1.02] active:scale-95 transition-all shadow-xl shadow-emerald-500/20">
+                Let's Go!
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const screens = {
+            selection: document.getElementById("selectionScreen"),
+            manual: document.getElementById("manualScreen"),
+            error: document.getElementById("errorScreen")
+        };
+        const loadingOverlay = document.getElementById("loadingOverlay");
+        const successOverlay = document.getElementById("successOverlay");
+        const successBox = document.getElementById("successBox");
+        const manualError = document.getElementById("manualError");
+
+        // Constants
+        const STORE_LAT = 19.2644;
+        const STORE_LON = 72.9645;
+        const MAX_RADIUS_KM = 15;
+
+        // Transitions
+        function switchScreen(screenName) {
+            Object.values(screens).forEach(el => el.classList.add("hidden"));
+            screens[screenName].classList.remove("hidden");
+            // small animation kick
+            screens[screenName].animate([
+                { opacity: 0, transform: 'translateY(10px)' },
+                { opacity: 1, transform: 'translateY(0)' }
+            ], { duration: 400, easing: 'ease-out' });
+        }
+
+        function showLoading() {
+            loadingOverlay.classList.remove("opacity-0", "pointer-events-none");
+        }
+        function hideLoading() {
+            loadingOverlay.classList.add("opacity-0", "pointer-events-none");
+        }
+
+        function handleSuccess() {
+            hideLoading();
+            successOverlay.classList.remove("hidden");
+            // Force reflow
+            void successOverlay.offsetWidth;
+            successOverlay.classList.remove("opacity-0", "pointer-events-none");
+            successBox.classList.remove("scale-[0.8]", "opacity-0", "translate-y-8");
+            localStorage.setItem("locationVerified", "true");
+        }
+
+        function handleError() {
+            hideLoading();
+            switchScreen("error");
+        }
+
+        function continueToApp() {
+            window.location.href = "index.html";
+        }
+
+        function logout() {
+            localStorage.removeItem("jwt");
+            localStorage.removeItem("userEmail");
+            localStorage.removeItem("userName");
+            localStorage.removeItem("userRole");
+            localStorage.removeItem("locationVerified");
+            window.location.href = "auth.html";
+        }
+
+        // Distance Math (Haversine formula)
+        function calcDistanceKM(lat1, lon1, lat2, lon2) {
+            const R = 6371; // km
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+
+        // Logic
+        document.getElementById("btnAuto").addEventListener("click", () => {
+            showLoading();
+            if (!navigator.geolocation) {
+                setTimeout(() => { hideLoading(); alert("Geolocation not supported by your browser."); }, 1000);
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const lat = pos.coords.latitude;
+                    const lon = pos.coords.longitude;
+                    const dist = calcDistanceKM(lat, lon, STORE_LAT, STORE_LON);
+                    
+                    setTimeout(() => {
+                        if (dist <= MAX_RADIUS_KM) {
+                            handleSuccess();
+                        } else {
+                            handleError();
+                        }
+                    }, 800); // UI delay for effect
+                },
+                (err) => {
+                    hideLoading();
+                    alert("Could not detect location. Please enter manually.");
+                },
+                { enableHighAccuracy: true, timeout: 5000 }
+            );
+        });
+
+        document.getElementById("btnManual").addEventListener("click", () => switchScreen("manual"));
+        document.getElementById("btnBack").addEventListener("click", () => {
+            manualError.classList.add("hidden");
+            document.getElementById("areaInput").value = '';
+            switchScreen("selection");
+        });
+        document.getElementById("btnRetryError").addEventListener("click", () => switchScreen("selection"));
+
+        document.getElementById("btnVerifyArea").addEventListener("click", () => {
+            const val = document.getElementById("areaInput").value.trim().toLowerCase();
+            if (!val) return;
+            
+            showLoading();
+            manualError.classList.add("hidden");
+
+            // Mock check: valid pincodes or containing generic area strings for Thane
+            // Actual production would use a geocoding API to get lat/lon to check radius.
+            const validPins = ["400601","400602","400603","400604","400605","400606","400607","400608","400609","400610","400615","401107"];
+            let isValid = validPins.includes(val) || val.includes("thane") || val.includes("ghodbunder") || val.includes("majiwada") || val.includes("kapurbawdi") || val.includes("kasarvadavali");
+
+            setTimeout(() => {
+                if (isValid) {
+                    handleSuccess();
+                } else {
+                    handleError();
+                }
+            }, 1200);
+        });
+
+    </script>
+</body>
+</html>

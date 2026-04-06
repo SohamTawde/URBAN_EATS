@@ -132,11 +132,33 @@
         <div class="space-y-4">
             <!-- Delivery Address -->
             <div class="glass rounded-2xl p-5">
-                <h2 class="text-base font-black text-zinc-800 dark:text-zinc-100 mb-3 uppercase tracking-wide">Delivery Address</h2>
-                <textarea id="deliveryAddress"
-                          class="input w-full"
-                          rows="3"
-                          placeholder="House no., Street, Area, City, PIN"></textarea>
+                <h2 class="text-base font-black text-zinc-800 dark:text-zinc-100 mb-4 uppercase tracking-wide">Delivery Address</h2>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="space-y-1 col-span-1">
+                        <label class="text-xs font-bold text-zinc-500">Flat / House No <span class="text-primary">*</span></label>
+                        <input type="text" id="addrFlat" required class="w-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl p-3 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary shadow-sm" placeholder="e.g. 401">
+                    </div>
+                    <div class="space-y-1 col-span-1">
+                        <label class="text-xs font-bold text-zinc-500">Wing / Block <span class="text-primary">*</span></label>
+                        <input type="text" id="addrWing" required class="w-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl p-3 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary shadow-sm" placeholder="e.g. A Wing">
+                    </div>
+                    <div class="col-span-2 space-y-1">
+                        <label class="text-xs font-bold text-zinc-500">Building / Apartment / Society Name <span class="text-primary">*</span></label>
+                        <input type="text" id="addrBuilding" required class="w-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl p-3 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary shadow-sm" placeholder="e.g. Anandnagar Society">
+                    </div>
+                    <div class="space-y-1 col-span-1">
+                        <label class="text-xs font-bold text-zinc-500">Landmark</label>
+                        <input type="text" id="addrLandmark" class="w-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl p-3 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary shadow-sm" placeholder="e.g. Opp Godbunder Road">
+                    </div>
+                    <div class="space-y-1 col-span-1">
+                        <label class="text-xs font-bold text-zinc-500">City <span class="text-primary">*</span></label>
+                        <input type="text" id="addrCity" value="Thane" class="w-full bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl p-3 text-sm outline-none text-zinc-500 font-bold" readonly title="We currently only safely deliver within Thane Godbunder area.">
+                    </div>
+                    <div class="col-span-2 space-y-1 mt-1">
+                        <label class="text-xs font-bold text-zinc-500">🧭 Delivery Instructions</label>
+                        <textarea id="addrDirection" rows="2" class="w-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl p-3 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary shadow-sm" placeholder="e.g. Leave at door, or Ring the bell twice"></textarea>
+                    </div>
+                </div>
             </div>
 
             <!-- Special Instructions -->
@@ -197,20 +219,7 @@
 </footer>
 
 <script>
-    (function () {
-        const addr = document.getElementById("deliveryAddress");
-        if (addr) {
-            addr.addEventListener("keydown", function (e) {
-                if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    const start = addr.selectionStart;
-                    const end = addr.selectionEnd;
-                    addr.value = addr.value.slice(0, start) + "\n" + addr.value.slice(end);
-                    addr.selectionStart = addr.selectionEnd = start + 1;
-                }
-            });
-        }
-    })();
+    // Minimal inline init logic if needed, mostly handled in script.js
 </script>
 </body>
 </html>
