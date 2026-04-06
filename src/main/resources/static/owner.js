@@ -1,820 +1,677 @@
-
-
-
 let MENU_ITEMS = [];
-
+let LIVE_INVENTORY = [];
+let LIVE_ORDERS = [];
+let copilotHistory = [];
 
 document.addEventListener("DOMContentLoaded", () => {
-    // Client-side role protection
+    // Auth Check
     const role = localStorage.getItem("userRole");
     if (role !== "OWNER") {
-        console.warn("Unauthorized access attempt to owner dashboard.");
         window.location.href = "/auth.html#login";
         return;
     }
 
-    const logoutBtn = document.getElementById("logoutBtn");
-    if (logoutBtn) {
-        logoutBtn.addEventListener("click", async () => {
-            if (await window.showConfirm("Logout", "Are you sure you want to log out?")) {
-                localStorage.removeItem("jwt");
-                localStorage.removeItem("userEmail");
-                localStorage.removeItem("userName");
-                localStorage.removeItem("userRole");
-                window.location.href = "/auth.html";
-            }
-        });
-    }
-
-    /* ---------- TAB SWITCH ---------- */
-    document.querySelectorAll(".tab").forEach(tab => {
+    // Sidebar navigation
+    document.querySelectorAll(".nav-item").forEach(tab => {
         tab.addEventListener("click", () => {
-
-            document.querySelectorAll(".tab")
-                .forEach(t => t.classList.remove("bg-white", "shadow"));
-
-            tab.classList.add("bg-white", "shadow");
+            document.querySelectorAll(".nav-item").forEach(t => t.classList.remove("active"));
+            tab.classList.add("active");
 
             const target = tab.dataset.tab;
+            document.querySelectorAll(".tab-content").forEach(sec => sec.classList.add("hidden"));
+            const targetEl = document.getElementById(target);
+            if (targetEl) targetEl.classList.remove("hidden");
 
-            document.querySelectorAll(".tab-content")
-                .forEach(sec => sec.classList.add("hidden"));
-
-            document.getElementById(target).classList.remove("hidden");
-
+            // Load specifics
             if (target === "analytics") loadAnalytics();
             if (target === "orders") loadOrders();
-            if (target === "reservations") loadReservations();
+            if (target === "tables") loadTables();
+            if (target === "inventory") loadInventory();
+            if (target === "offers") loadOffers();
             if (target === "menu") loadMenu();
-            if (target === "careers") {
-                loadAdminJobs();
-                loadAdminApplications();
-            }
-            if (target === "feedback") loadFeedback();
+            if (target === "staff") loadStaff();
+            
+            // Update Topbar Title
+            const topTitle = document.getElementById("topbarTitle");
+            if (topTitle) topTitle.textContent = tab.innerText.trim();
         });
     });
 
-    loadAnalytics(); // default tab
+    setupDragAndDrop();
+    loadAnalytics(); // default active
 });
 
-/* ===============================
-   HELPERS
-================================ */
 function authHeader() {
-    return {
-        "Authorization": "Bearer " + localStorage.getItem("jwt")
-    };
+    return { "Authorization": "Bearer " + localStorage.getItem("jwt") };
 }
 
-/* ===============================
-   ANALYTICS
-================================ */
-let analyticsChartInstance = null;
-let topItemsChartInstance = null;
-let orderStatusChartInstance = null;
+/* ============================
+   SMART ANALYTICS DASHBOARD
+============================ */
+let rChart, hChart, tChart;
 
 async function loadAnalytics() {
     try {
-        const res = await fetch("/api/orders", { headers: authHeader() });
-        if (!res.ok) return;
+        const oRes = await fetch("/api/orders", { headers: authHeader() });
+        LIVE_ORDERS = await oRes.json();
+        if(!Array.isArray(LIVE_ORDERS)) LIVE_ORDERS = [];
+    } catch(e) { LIVE_ORDERS = []; }
 
-        const orders = await res.json();
+    try {
+        const iRes = await fetch("/api/inventory", { headers: authHeader() });
+        LIVE_INVENTORY = await iRes.json();
+        if(!Array.isArray(LIVE_INVENTORY)) LIVE_INVENTORY = [];
+    } catch(e) { LIVE_INVENTORY = []; }
 
-        const totalRevenue = orders.reduce((s, o) => s + (o.total || 0), 0);
-        const totalOrders = orders.length;
-        const avg = totalOrders === 0 ? 0 : totalRevenue / totalOrders;
+    const totalRev = LIVE_ORDERS.reduce((s, o) => s + (o.total || 0), 0);
+    const totalOrd = LIVE_ORDERS.length;
+    const aov = totalOrd ? totalRev / totalOrd : 0;
 
-        document.getElementById("totalRevenue").textContent = `₹${totalRevenue}`;
-        document.getElementById("totalOrders").textContent = totalOrders;
-        document.getElementById("avgOrder").textContent = `₹${avg.toFixed(2)}`;
+    // UI Updates
+    document.getElementById("statRevenue").textContent = `₹${totalRev.toFixed(0)}`;
+    document.getElementById("statOrders").textContent = totalOrd;
+    document.getElementById("statAov").textContent = `₹${aov.toFixed(1)}`;
+    document.getElementById("topbarDate").textContent = new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-        // Process data for Charts
-        const dailyData = {};
-        const itemSales = {};
-        const statusCounts = { "Ongoing": 0, "Delivered": 0, "Cancelled": 0 };
+    // Floor Plan stat deduction
+    try {
+        const bRes = await fetch("/api/seat-bookings/all", { headers: authHeader() });
+        const bookings = await bRes.json();
+        let occupiedItems = bookings.filter(b => b.status === 'CONFIRMED' || b.status === 'ACTIVE');
+        // Let's pretend each active booking is 1 table (out of 12 max tables)
+        document.getElementById("statOccupancy").textContent = Math.min(100, Math.round((occupiedItems.length/12)*100)) + "%";
+    } catch(e){}
 
-        orders.forEach(o => {
-            const dateStr = new Date(o.when).toLocaleDateString();
-            if(!dailyData[dateStr]) dailyData[dateStr] = 0;
-            dailyData[dateStr] += (o.total || 0);
+    // Trigger Puter AI for Insight!
+    generateAiInsight(LIVE_ORDERS, LIVE_INVENTORY);
 
-            // Status counts
-            const stat = o.status || "Ongoing";
-            if(statusCounts[stat] === undefined) statusCounts[stat] = 0;
-            statusCounts[stat]++;
+    // Prepare arrays for Charts
+    const dailyRevs = {};
+    const hourCounts = Array(24).fill(0);
+    const itemSales = {};
 
-            // Item counts
-            if (o.items && Array.isArray(o.items)) {
-                o.items.forEach(it => {
-                    const itemName = it.name || "Unknown";
-                    if(!itemSales[itemName]) itemSales[itemName] = 0;
-                    itemSales[itemName] += (it.qty || 1);
-                });
+    LIVE_ORDERS.forEach(o => {
+        const d = new Date(o.when);
+        const dStr = d.toLocaleDateString();
+        dailyRevs[dStr] = (dailyRevs[dStr] || 0) + o.total;
+        hourCounts[d.getHours()]++;
+        if (o.items) {
+            o.items.forEach(it => {
+                const name = it.name || "Unknown";
+                itemSales[name] = (itemSales[name] || 0) + (it.qty || 1);
+            });
+        }
+    });
+
+    // Chart 1: Timeline
+    const dates = Object.keys(dailyRevs).sort((a,b)=> new Date(a)-new Date(b));
+    const vals = dates.map(d => dailyRevs[d]);
+    if (rChart) rChart.destroy();
+    rChart = new Chart(document.getElementById('revenueChart'), {
+        type: 'line',
+        data: {
+            labels: dates.length ? dates : ["No Data"],
+            datasets: [{
+                label: 'Revenue (₹)',
+                data: vals.length ? vals : [0],
+                borderColor: '#09090b', backgroundColor: 'rgba(9, 9, 11, 0.05)',
+                borderWidth: 2, tension: 0.2, fill: true, pointBackgroundColor: '#ffffff'
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { grid: { color: '#f4f4f5' }, ticks: { color: '#71717a' } },
+                y: { grid: { color: '#f4f4f5', borderDash: [5, 5] }, ticks: { color: '#71717a' } }
             }
-        });
-
-        // 1. Daily Revenue Chart
-        const dates = Object.keys(dailyData).sort((a,b) => new Date(a) - new Date(b));
-        const revenues = dates.map(d => dailyData[d]);
-
-        const ctx = document.getElementById('analyticsChart');
-        if(ctx) {
-            if (analyticsChartInstance) analyticsChartInstance.destroy();
-            analyticsChartInstance = new Chart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: dates.length > 0 ? dates : ['No Data'],
-                    datasets: [{
-                        label: 'Daily Revenue (₹)',
-                        data: revenues.length > 0 ? revenues : [0],
-                        backgroundColor: 'rgba(255, 122, 24, 0.8)',
-                        borderColor: '#ff7a18',
-                        borderWidth: 1,
-                        borderRadius: 4
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { position: 'top' } },
-                    scales: {
-                        y: { beginAtZero: true, ticks: { callback: function(v) { return '₹' + v; } } }
-                    }
-                }
-            });
         }
+    });
 
-        // 2. Top Selling Items Chart
-        const sortedItems = Object.keys(itemSales).sort((a,b) => itemSales[b] - itemSales[a]).slice(0, 5);
-        const topItemQtys = sortedItems.map(name => itemSales[name]);
-
-        const ctxTop = document.getElementById('topItemsChart');
-        if(ctxTop) {
-            if (topItemsChartInstance) topItemsChartInstance.destroy();
-            topItemsChartInstance = new Chart(ctxTop, {
-                type: 'bar',
-                data: {
-                    labels: sortedItems.length > 0 ? sortedItems : ['No Data'],
-                    datasets: [{
-                        label: 'Quantity Sold',
-                        data: topItemQtys.length > 0 ? topItemQtys : [0],
-                        backgroundColor: 'rgba(52, 211, 153, 0.8)', // emerald
-                        borderColor: '#10b981',
-                        borderWidth: 1,
-                        borderRadius: 4
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    indexAxis: 'y', // Horizontal bar char
-                    plugins: { legend: { position: 'top' } },
-                    scales: {
-                        x: { beginAtZero: true }
-                    }
-                }
-            });
+    // Chart 2: Heatmap
+    const hours = ['10am','12pm','2pm','4pm','6pm','8pm','10pm','12am'];
+    const hmMap = [ hourCounts[10], hourCounts[12], hourCounts[14], hourCounts[16], hourCounts[18], hourCounts[20], hourCounts[22], hourCounts[0] ];
+    
+    if (hChart) hChart.destroy();
+    hChart = new Chart(document.getElementById('heatmapChart'), {
+        type: 'bar',
+        data: {
+            labels: hours,
+            datasets: [{
+                label: 'Volume', data: hmMap,
+                backgroundColor: '#2563eb', borderRadius: 4
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { grid: { display: false }, ticks: { color: '#71717a' } },
+                y: { grid: { color: '#f4f4f5' }, ticks: { color: '#71717a' } }
+            }
         }
+    });
 
-        // 3. Order Status Distribution Chart
-        const statusLabels = Object.keys(statusCounts);
-        const statusData = statusLabels.map(l => statusCounts[l]);
-
-        const ctxStatus = document.getElementById('orderStatusChart');
-        if(ctxStatus) {
-            if (orderStatusChartInstance) orderStatusChartInstance.destroy();
-            orderStatusChartInstance = new Chart(ctxStatus, {
-                type: 'doughnut',
-                data: {
-                    labels: statusLabels,
-                    datasets: [{
-                        data: statusData,
-                        backgroundColor: [
-                            'rgba(59, 130, 246, 0.8)', // blue (Ongoing)
-                            'rgba(16, 185, 129, 0.8)', // green (Delivered)
-                            'rgba(239, 68, 68, 0.8)'   // red (Cancelled)
-                        ],
-                        hoverOffset: 4
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { position: 'bottom' } }
-                }
-            });
+    // Chart 3: Top Items
+    const topItems = Object.keys(itemSales).sort((a,b) => itemSales[b] - itemSales[a]).slice(0, 5);
+    const topVals = topItems.map(i => itemSales[i]);
+    if (tChart) tChart.destroy();
+    tChart = new Chart(document.getElementById('topItemsChart'), {
+        type: 'doughnut',
+        data: {
+            labels: topItems.length ? topItems : ["Empty"],
+            datasets: [{
+                data: topVals.length ? topVals : [1],
+                backgroundColor: ['#09090b','#2563eb','#10b981','#eab308','#f43f5e'],
+                borderWidth: 2, borderColor: '#ffffff'
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false, cutout: '70%',
+            plugins: { legend: { position: 'right', labels: { color: '#52525b', boxWidth: 12 } } }
         }
+    });
 
-    } catch (e) {
-        console.error("Analytics error", e);
+    // Waitstaff Performance Analytics
+    const waiterStats = {};
+    LIVE_ORDERS.forEach(o => {
+        if(o.userEmail && o.userEmail.includes("DINE_IN") && o.address && o.address.includes("Waiter: ")) {
+            const wName = o.address.replace("Waiter: ", "").replace(" [URGENT]", "").trim();
+            if(!waiterStats[wName]) waiterStats[wName] = { tables: new Set(), orders: 0, revenue: 0 };
+            
+            waiterStats[wName].tables.add(o.userEmail);
+            waiterStats[wName].orders++;
+            waiterStats[wName].revenue += o.total;
+        }
+    });
+    
+    // Render Waitstaff Leaderboard
+    const wBox = document.getElementById("waiterPerfList");
+    if(wBox) {
+        if(Object.keys(waiterStats).length === 0) {
+            wBox.innerHTML = `<p class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mt-6 text-center">No frontline data found.</p>`;
+        } else {
+            const sorted = Object.entries(waiterStats).sort((a,b) => b[1].revenue - a[1].revenue);
+            wBox.innerHTML = sorted.map(([name, stat], idx) => `
+                <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-4 flex items-center justify-between shadow-sm">
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 rounded-[0.8rem] font-black text-white flex items-center justify-center ${idx===0 ? 'bg-gradient-to-br from-primary to-secondary shadow-[0_0_15px_rgba(79,70,229,0.3)]' : 'bg-slate-800'}">
+                            ${name.charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-slate-800 leading-tight">${name}</h4>
+                            <p class="text-[10px] uppercase font-bold text-slate-500 tracking-widest mt-0.5"><span class="text-indigo-500">${stat.tables.size} Tables</span> • ${stat.orders} Orders</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-black text-primary text-xl">₹${stat.revenue.toFixed(0)}</p>
+                    </div>
+                </div>
+            `).join("");
+        }
     }
 }
 
-/* ===============================
-   ORDERS
-================================ */
+// ====== PUTER.JS INTEGRATION AI ======
+async function generateAiInsight(orders, inventory) {
+    if (!window.puter) return;
+    try {
+        const prompt = `You are an AI restaurant manager named AURA. Data: ${orders.length} orders total. Inventory levels nominal.
+Give me a 1 sentence operational insight. No formatting.`;
+        const response = await puter.ai.chat(prompt);
+        document.getElementById("aiInsightText").innerText = response?.message?.content || "Operations nominal. Ensure staff is ready for peak hours.";
+    } catch(e) {
+        document.getElementById("aiInsightText").innerText = "AURA Offline. Dashboard operating manually.";
+    }
+}
+
+async function sendCopilotMsg() {
+    const inputField = document.getElementById("copilotInput");
+    const msg = inputField.value.trim();
+    if(!msg) return;
+    
+    const chatBox = document.getElementById("copilotChat");
+    chatBox.innerHTML += `
+        <div class="flex gap-4 items-start w-3/4 self-end ml-auto flex-row-reverse">
+            <div class="bg-primary border border-zinc-800 text-white p-3 rounded-lg rounded-tr-none shadow-sm">
+                <p class="text-sm">${msg}</p>
+            </div>
+        </div>
+    `;
+    inputField.value = "";
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+    if (copilotHistory.length === 0) {
+        copilotHistory.push({
+            role: "system",
+            content: `You are AURA, an AI manager. Context: Orders: ${LIVE_ORDERS.length}. Inventory: ${JSON.stringify(LIVE_INVENTORY.map(i=>({name:i.itemName, qty:i.quantity})))}. 
+If asked to add an item to the menu/cart (eg "add pizza for $10"), MUST FIRST ask forIMAGE URL.
+Once you have Name, Price, and Image URL, output exactly this on a new line at the end:
+[ACTION:ADD_MENU]={"name":"Item", "price":123, "img":"url"}
+Do NOT output this until you have all 3.`
+        });
+    }
+
+    copilotHistory.push({ role: "user", content: msg });
+    
+    try {
+        const response = await puter.ai.chat(copilotHistory);
+        let reply = response?.message?.content || "Processing error.";
+
+        const actionMatch = reply.match(/\[ACTION:ADD_MENU\]=(.*)/);
+        if(actionMatch) {
+            try {
+                const actionData = JSON.parse(actionMatch[1].trim());
+                await fetch("/api/menu", { 
+                    method: "POST", 
+                    body: JSON.stringify({...actionData, category: "AI Added", eta: 15, available: true}), 
+                    headers: authHeader() 
+                });
+                reply = reply.replace(actionMatch[0], "").trim();
+                reply += `<div class="mt-3 p-2 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-md text-xs font-semibold">✅ SYSTEM: Added ${actionData.name} to Live Menu</div>`;
+                loadMenu();
+            } catch(actErr) {}
+        }
+        
+        copilotHistory.push({ role: "assistant", content: reply });
+        
+        chatBox.innerHTML += `
+            <div class="flex gap-3 items-start w-[85%]">
+                <div class="w-8 h-8 rounded bg-zinc-100 border border-zinc-300 flex flex-shrink-0 items-center justify-center font-bold text-zinc-600 text-xs shadow-sm">AI</div>
+                <div class="bg-white border border-zinc-200 p-3 rounded-lg rounded-tl-none shadow-sm">
+                    <div class="text-zinc-800 text-sm leading-relaxed">${reply}</div>
+                </div>
+            </div>
+        `;
+        chatBox.scrollTop = chatBox.scrollHeight;
+    } catch(e) {
+        chatBox.innerHTML += `<div class="text-red-500 text-sm mt-2 text-center">Connection failed.</div>`;
+    }
+}
+
+/* ============================
+   LIVE ORDERS
+============================ */
 async function loadOrders() {
     const box = document.getElementById("ordersList");
     box.innerHTML = "";
-
-    try {
-        const res = await fetch("/api/orders", { headers: authHeader() });
-        const orders = await res.json();
-
-        if (orders.length === 0) {
-            box.innerHTML = "<p class='text-zinc-500'>No orders yet.</p>";
-            return;
-        }
-
-        orders.forEach(o => {
-            box.innerHTML += `
-            <div class="bg-white rounded-2xl shadow-sm border border-zinc-200 overflow-hidden hover:shadow-md transition-shadow">
-                <div class="p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-zinc-50/50 border-b border-zinc-100">
-                    <div>
-                        <div class="flex items-center gap-2 mb-1">
-                            <span class="bg-primary/10 text-primary text-xs font-bold px-2 py-0.5 rounded-md uppercase tracking-wider">Order #${o.id ? o.id.substring(o.id.length - 6).toUpperCase() : 'N/A'}</span>
-                            <p class="text-sm font-medium text-zinc-500">${new Date(o.when).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'})}</p>
-                        </div>
-                        <p class="font-bold text-zinc-800 text-lg">${o.userEmail}</p>
+    if (LIVE_ORDERS.length === 0) {
+        box.innerHTML = "<p class='text-zinc-500 p-8 border border-dashed rounded-lg text-center'>No active orders.</p>"; return;
+    }
+    LIVE_ORDERS.forEach(o => {
+        box.innerHTML += `
+        <div class="bg-white border border-zinc-200 rounded-xl overflow-hidden shadow-sm hover:border-zinc-300 transition-colors">
+            <div class="p-5 flex flex-col md:flex-row justify-between md:items-center gap-4">
+                <div>
+                    <div class="flex items-center gap-3 mb-2">
+                        <span class="bg-zinc-100 text-zinc-800 border border-zinc-200 text-xs font-bold px-2 py-1 rounded">#${o.id.substring(o.id.length-6)}</span>
+                        <span class="text-xs font-medium text-zinc-500">${o.items?.length || 0} ITEMS</span>
                     </div>
-                    <div class="text-right">
-                        <p class="text-xs text-zinc-500 font-medium uppercase tracking-wider mb-1">Total Amount</p>
-                        <span class="text-2xl font-black text-primary">₹${o.total.toFixed(2)}</span>
-                    </div>
+                    <p class="font-bold text-zinc-900 text-lg">${o.userEmail}</p>
+                    <p class="text-sm text-zinc-500 mt-1">Delivery: ${o.address || 'Standard Routing'}</p>
                 </div>
-
-                <div class="p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                    <div class="flex-1">
-                        <!-- Future: Put order items list here if the backend sends it -->
-                        <p class="text-sm text-zinc-600 font-medium">Customer Order Details</p>
+                <div class="flex items-center justify-end gap-6 w-full md:w-auto">
+                    <div class="text-right">
+                        <p class="text-xs text-zinc-500 font-semibold mb-1 uppercase">Amount Due</p>
+                        <span class="text-2xl font-bold text-zinc-900">₹${o.total.toFixed(2)}</span>
                     </div>
-                    <div class="flex items-center gap-3 bg-zinc-50 px-4 py-2 rounded-xl border border-zinc-200">
-                        <span class="text-sm font-bold text-zinc-600 uppercase tracking-wider">Status:</span>
-                        <select
-                            onchange="updateOrderStatus('${o.id}', this.value)"
-                            class="bg-white border border-zinc-300 rounded-lg px-3 py-1.5 text-sm font-medium text-zinc-800 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer shadow-sm">
-                            ${orderStatusOptions(o.status)}
+                    <div>
+                        <select onchange="updateOrderStatus('${o.id}', this.value)" class="bg-zinc-50 border border-zinc-200 rounded-lg px-4 py-2 font-semibold text-zinc-700 text-sm focus:border-black outline-none cursor-pointer hover:bg-zinc-100">
+                            <option ${o.status==='PLACED'?'selected':''}>PLACED</option>
+                            <option ${o.status==='PREPARING'?'selected':''}>PREPARING</option>
+                            <option ${o.status==='OUT_FOR_DELIVERY'?'selected':''}>OUT_FOR_DELIVERY</option>
+                            <option ${o.status==='DELIVERED'?'selected':''}>DELIVERED</option>
                         </select>
                     </div>
                 </div>
-            </div>`;
-        });
-
-    } catch (e) {
-        console.error("Orders error", e);
-    }
+            </div>
+        </div>`;
+    });
 }
-
-function orderStatusOptions(current) {
-    const statuses = ["PLACED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"];
-    return statuses.map(s =>
-        `<option ${s === current ? "selected" : ""}>${s}</option>`
-    ).join("");
-}
-
 async function updateOrderStatus(id, status) {
-    try {
-        const res = await fetch(`/api/orders/${id}`, {
-            method: "PUT",
-            headers: {
-                ...authHeader(),
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({ status })
-        });
-        if (!res.ok) {
-            window.showAlert("Error", "Failed to update order status.");
-            loadOrders(); // revert on failure
-        }
-        // On success, the dropdown already shows the new value, so we don't re-render the whole list to prevent scroll jumping.
-    } catch (e) {
-        console.error(e);
-        window.showAlert("Error", "Network error while updating status.");
-        loadOrders();
-    }
-}
-
-/* ===============================
-   RESERVATIONS
-================================ */
-async function loadReservations() {
-    const box = document.getElementById("bookingList");
-    box.innerHTML = "";
-
-    try {
-        const res = await fetch("/api/seat-bookings/all", { headers: authHeader() });
-        const bookings = await res.json();
-
-        if (bookings.length === 0) {
-            box.innerHTML = "<p class='text-zinc-500'>No reservations yet.</p>";
-            return;
-        }
-
-        bookings.forEach(b => {
-            box.innerHTML += `
-            <div id="booking-card-${b.id}" class="bg-white rounded-2xl shadow-sm border border-zinc-200 overflow-hidden hover:shadow-md transition-shadow">
-                <div class="p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-zinc-50/50 border-b border-zinc-100">
-                    <div>
-                        <div class="flex items-center gap-2 mb-1">
-                            <span class="bg-primary/10 text-primary text-xs font-bold px-2 py-0.5 rounded-md uppercase tracking-wider">Booking #${b.id ? b.id.substring(b.id.length - 6).toUpperCase() : 'N/A'}</span>
-                            <span class="status-badge px-2 py-0.5 rounded-md text-xs font-bold tracking-wider uppercase
-                                ${b.status === "ACTIVE"
-                                    ? "bg-yellow-100 text-yellow-700"
-                                    : b.status === "CONFIRMED"
-                                        ? "bg-green-100 text-green-700"
-                                        : "bg-red-100 text-red-700"}">
-                                ${b.status}
-                            </span>
-                        </div>
-                        <p class="font-bold text-zinc-800 text-lg">${b.userEmail}</p>
-                    </div>
-                    <div class="action-buttons flex items-center gap-2">
-                        ${b.status === "ACTIVE" ? `
-                            <button onclick="updateBookingStatus('${b.id}','CONFIRMED')"
-                                class="bg-green-500 hover:bg-green-600 transition-colors text-white font-medium px-4 py-2 rounded-xl text-sm shadow-sm">
-                                Confirm
-                            </button>
-                            <button onclick="updateBookingStatus('${b.id}','REJECTED')"
-                                class="bg-red-50 hover:bg-red-100 transition-colors text-red-600 font-medium px-4 py-2 rounded-xl text-sm border border-red-200">
-                                Reject
-                            </button>
-                        ` : ""}
-                    </div>
-                </div>
-
-                <div class="p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                    <div class="flex items-center gap-6">
-                        <div>
-                            <p class="text-xs text-zinc-500 font-medium uppercase tracking-wider mb-1">Date & Time</p>
-                            <p class="text-sm font-bold text-zinc-700">${b.date} &bull; ${b.time}</p>
-                        </div>
-                        <div>
-                            <p class="text-xs text-zinc-500 font-medium uppercase tracking-wider mb-1">Seats reserved</p>
-                            <p class="text-sm font-bold text-zinc-700">${b.seats?.join(", ") || "N/A"}</p>
-                        </div>
-                    </div>
-                </div>
-            </div>`;
-        });
-
-    } catch (e) {
-        console.error("Reservations error", e);
-    }
-}
-
-async function updateBookingStatus(id, status) {
-    const res = await fetch(`/api/seat-bookings/status/${id}`, {
-        method: "PUT",
-        headers: {
-            ...authHeader(),
-            "Content-Type": "application/json"
-        },
+    await fetch(`/api/orders/${id}`, {
+        method: "PUT", headers: { ...authHeader(), "Content-Type":"application/json" },
         body: JSON.stringify({ status })
     });
+}
+
+/* ============================
+   TABLES & FLOOR PLAN
+============================ */
+async function loadTables() {
+    const box = document.getElementById("liveFloorPlan");
+    let html = "";
     
-    if (res.ok) {
-        const card = document.getElementById(`booking-card-${id}`);
-        if (card) {
-            const badge = card.querySelector(".status-badge");
-            if (badge) {
-                badge.textContent = status;
-                badge.className = `status-badge px-2 py-0.5 rounded-md text-xs font-bold tracking-wider uppercase ${
-                    status === "ACTIVE" ? "bg-yellow-100 text-yellow-700" :
-                    status === "CONFIRMED" ? "bg-green-100 text-green-700" :
-                    "bg-red-100 text-red-700"
-                }`;
-            }
-            const actions = card.querySelector(".action-buttons");
-            if (actions) actions.innerHTML = "";
-        } else {
-            loadReservations();
+    let tableReservations = [];
+    try {
+        const res = await fetch("/api/seat-bookings/all", { headers: authHeader() });
+        const data = await res.json();
+        tableReservations = data.filter(b => b.status === "CONFIRMED" || b.status === "ACTIVE");
+    } catch(e){}
+
+    const activeSeats = tableReservations.flatMap(b => b.seats || []);
+
+    for(let i=1; i<=12; i++) {
+        let state = "AVAILABLE"; 
+        let bg = "bg-emerald-50 text-emerald-700 border-emerald-200"; 
+        let dot = "bg-emerald-500";
+        
+        const handlesSeats = [String((i*2)-1), String(i*2)];
+        const isOccupied = handlesSeats.some(s => activeSeats.includes(s));
+        
+        // RED FOR OCCUPIED
+        if (isOccupied) { 
+            state = "OCCUPIED"; 
+            bg = "bg-rose-50 text-rose-700 border-rose-200"; 
+            dot = "bg-rose-500"; 
         }
-    } else {
-        window.showAlert("Error", "Failed to update booking status.");
+
+        html += `
+        <div class="relative border-2 ${bg} rounded-xl p-6 flex flex-col items-center justify-center min-h-[140px] shadow-sm cursor-pointer transition-transform hover:-translate-y-1">
+            <div class="absolute top-3 right-3 flex h-2 w-2">
+              <span class="relative inline-flex rounded-full h-2 w-2 ${dot}"></span>
+            </div>
+            <div class="text-3xl font-black mb-2 opacity-90">T${i}</div>
+            <div class="mt-1 text-xs font-bold uppercase tracking-wide opacity-80">${state}</div>
+        </div>
+        `;
+    }
+    box.innerHTML = html;
+}
+
+/* ============================
+   INVENTORY
+============================ */
+let iChart;
+async function loadInventory() {
+    try {
+        const res = await fetch("/api/inventory", { headers: authHeader() });
+        LIVE_INVENTORY = await res.json();
+        if(!Array.isArray(LIVE_INVENTORY)) LIVE_INVENTORY = [];
+    } catch(e) {}
+
+    const labels = LIVE_INVENTORY.map(i => i.itemName);
+    const dataVals = LIVE_INVENTORY.map(i => i.quantity / 1000); 
+
+    const ctx = document.getElementById('inventoryChart');
+    if (iChart) iChart.destroy();
+    iChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Qty Remaining (KG)',
+                data: dataVals,
+                backgroundColor: '#2563eb',
+                borderRadius: 4
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: {
+                x: { grid: { display: false }, ticks: { color: '#71717a' } },
+                y: { grid: { color: '#e4e4e7' }, ticks: { color: '#71717a' } }
+            }
+        }
+    });
+
+    const alertBox = document.getElementById("inventoryAlertBox");
+    alertBox.innerHTML = "";
+    LIVE_INVENTORY.forEach(i => {
+        if(i.quantity <= i.threshold) {
+             alertBox.innerHTML += `
+             <div class="flex items-center justify-between p-3 bg-red-50 border border-red-100 rounded-lg">
+                 <div>
+                     <p class="text-sm font-bold text-red-700">${i.itemName} LOW</p>
+                     <p class="text-xs text-red-600 font-medium">Left: ${(i.quantity/1000).toFixed(2)} KG</p>
+                 </div>
+                 <span class="text-xl">⚠️</span>
+             </div>`;
+        }
+    });
+    if(alertBox.innerHTML === "") {
+        alertBox.innerHTML = "<p class='text-zinc-500 font-medium text-sm'>No active alerts. All stock is healthy.</p>";
     }
 }
 
-/* ===============================
-   MENU
-================================ */
-async function loadMenu() {
-    const box = document.getElementById("menuList");
+/* ============================
+   OFFERS MANAGER
+============================ */
+async function loadOffers() {
+    const box = document.getElementById("campaignsBox");
     box.innerHTML = "";
-
     try {
-        const res = await fetch("/api/menu", { headers: authHeader() });
-        if (!res.ok) {
-            box.innerHTML = "<p class='text-red-500'>Failed to load menu</p>";
-            return;
-        }
-
-        const items = await res.json();
-        MENU_ITEMS = items;
-
-        if (items.length === 0) {
-            box.innerHTML = "<p class='text-zinc-500'>No menu items</p>";
-            return;
-        }
-        items.forEach(item => {
+        const res = await fetch("/api/coupons", { headers: authHeader() });
+        const coupons = await res.json();
+        
+        coupons.forEach(c => {
+            const badge = c.onlyNewUsers ? '<span class="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-1 rounded">NEW USERS</span>' : '<span class="bg-zinc-100 text-zinc-700 text-xs font-bold px-2 py-1 rounded">ALL USERS</span>';
+            
             box.innerHTML += `
-            <div id="menu-card-${item.id}" class="bg-white p-4 rounded-xl shadow-sm border border-zinc-100 flex items-center gap-4">
-                <img src="${item.img || '/placeholder-food.jpg'}" class="w-16 h-16 rounded-lg object-cover">
-                <div class="flex-1">
-                    <h4 class="font-bold">${item.name}</h4>
-                    <p class="text-sm text-zinc-500">₹${item.price} • ${item.category}</p>
+            <div class="bg-white border border-zinc-200 p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow flex flex-col">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="border border-zinc-300 px-3 py-1 bg-zinc-50 rounded text-sm font-bold uppercase tracking-widest text-zinc-800">${c.code}</div>
+                    ${badge}
                 </div>
-                <div class="flex gap-2">
-                    <button onclick="editMenuItem('${item.id}')" class="p-2 text-zinc-400 hover:text-primary transition-colors">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
-                    </button>
-                    <button onclick="deleteMenuItem('${item.id}')" class="p-2 text-zinc-400 hover:text-red-500 transition-colors">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                    </button>
+                <h4 class="text-4xl font-black text-zinc-900 mb-2">₹${c.discountAmount}</h4>
+                <p class="text-sm text-zinc-600 mb-6 font-medium">${c.description}</p>
+                
+                <div class="mt-auto pt-4 border-t border-zinc-100 flex items-center justify-between">
+                    <span class="text-xs text-secondary font-medium">Min Order: <strong>₹${c.minCartValue}</strong></span>
+                    <button onclick="deleteCoupon('${c.id}')" class="text-xs font-bold text-red-600 hover:text-red-700 hover:underline">Revoke</button>
                 </div>
             </div>`;
         });
+    } catch(e) {}
+}
 
-    } catch (e) {
-        console.error("Menu error", e);
+function openCouponModal() {
+    document.getElementById("couponCode").value = "";
+    document.getElementById("couponDiscount").value = "";
+    document.getElementById("couponMin").value = "";
+    document.getElementById("couponDesc").value = "";
+    document.getElementById("couponNewOnly").checked = false;
+    document.getElementById("couponModal").classList.remove("hidden");
+}
+
+function closeCouponModal() { document.getElementById("couponModal").classList.add("hidden"); }
+
+async function saveCoupon() {
+    const payload = {
+        code: document.getElementById("couponCode").value,
+        discountAmount: Number(document.getElementById("couponDiscount").value),
+        minCartValue: Number(document.getElementById("couponMin").value),
+        description: document.getElementById("couponDesc").value,
+        onlyNewUsers: document.getElementById("couponNewOnly").checked
+    };
+    await fetch("/api/coupons", {
+        method: "POST", headers: { ...authHeader(),"Content-Type":"application/json" },
+        body: JSON.stringify(payload)
+    });
+    closeCouponModal();
+    loadOffers();
+}
+
+async function deleteCoupon(id) {
+    if(confirm("Confirm campaign deletion?")) {
+        await fetch(`/api/coupons/${id}`, { method: "DELETE", headers: authHeader() });
+        loadOffers();
     }
 }
 
-/* ---------- MENU ACTIONS ---------- */
+/* ============================
+   MENU & DRAG-AND-DROP
+============================ */
+async function loadMenu() {
+    const box = document.getElementById("menuList");
+    const res = await fetch("/api/menu", { headers: authHeader() });
+    const items = await res.json();
+    MENU_ITEMS = items;
+    box.innerHTML = items.map(item => `
+        <div class="bg-white border border-zinc-200 rounded-xl overflow-hidden shadow-sm hover:shadow flex flex-col group">
+            <img src="${item.img}" class="w-full h-40 object-cover border-b border-zinc-100 bg-zinc-50">
+            <div class="p-4 flex-1 flex flex-col">
+                <h4 class="font-bold text-zinc-900 text-lg leading-tight mb-1">${item.name}</h4>
+                <p class="text-sm font-semibold text-accent mb-4">₹${item.price} <span class="text-zinc-400 font-medium ml-2 text-xs uppercase">${item.category}</span></p>
+                <div class="mt-auto flex justify-end">
+                    <button onclick="editMenuItem('${item.id}')" class="px-4 py-1.5 rounded bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-sm font-medium transition cursor-pointer">Edit</button>
+                </div>
+            </div>
+        </div>
+    `).join("");
+}
+
+// Drag & Drop Init
+function setupDragAndDrop() {
+    const dropZone = document.getElementById("dropZone");
+    const fileInput = document.getElementById("fileInput");
+    const preview = document.getElementById("imagePreview");
+    const b64Data = document.getElementById("menuImage");
+
+    if(!dropZone) return;
+
+    function handleFile(file) {
+        if (!file.type.startsWith('image/')) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            preview.src = e.target.result;
+            preview.classList.remove("hidden");
+            b64Data.value = e.target.result;
+            dropZone.classList.add("border-solid", "border-black");
+        }
+        reader.readAsDataURL(file);
+    }
+
+    dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("dragover");
+        if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener("change", (e) => {
+        if (e.target.files.length) handleFile(e.target.files[0]);
+    });
+}
+
 function openAddItemModal() {
-    document.getElementById("menuModalTitle").textContent = "Add Menu Item";
+    document.getElementById("menuModalTitle").textContent = "Add New Dish";
     document.getElementById("menuItemId").value = "";
     document.getElementById("menuName").value = "";
     document.getElementById("menuCategory").value = "";
     document.getElementById("menuPrice").value = "";
     document.getElementById("menuImage").value = "";
-    document.getElementById("menuEta").value = "";
-    document.getElementById("menuAvailable").checked = true;
+    document.getElementById("menuEta").value = "15";
+    document.getElementById("imagePreview").classList.add("hidden");
+    document.getElementById("imagePreview").src = "";
     document.getElementById("menuModal").classList.remove("hidden");
 }
-
 function editMenuItem(id) {
     const item = MENU_ITEMS.find(i => String(i.id) === String(id));
-    if (!item) return window.showAlert("Error", "Item not found");
-
-    document.getElementById("menuModalTitle").textContent = "Edit Menu Item";
+    if(!item) return;
+    document.getElementById("menuModalTitle").textContent = "Edit Dish";
     document.getElementById("menuItemId").value = item.id;
     document.getElementById("menuName").value = item.name;
-    document.getElementById("menuCategory").value = item.category || "";
+    document.getElementById("menuCategory").value = item.category;
     document.getElementById("menuPrice").value = item.price;
-    document.getElementById("menuImage").value = item.img || "";
-    document.getElementById("menuEta").value = item.eta || "";
-    document.getElementById("menuAvailable").checked = item.available !== false;
+    document.getElementById("menuImage").value = item.img;
+    document.getElementById("menuEta").value = item.eta || 15;
+    
+    if(item.img) {
+        document.getElementById("imagePreview").src = item.img;
+        document.getElementById("imagePreview").classList.remove("hidden");
+    }
+    
     document.getElementById("menuModal").classList.remove("hidden");
+}
+function closeMenuModal() { document.getElementById("menuModal").classList.add("hidden"); }
+
+/* ============================
+   STAFF MANAGEMENT
+============================ */
+function loadStaff() {
+    const staffDb = JSON.parse(localStorage.getItem("urban_staff") || "[]");
+    
+    const waiters = staffDb.filter(s => s.role === 'WAITER');
+    const kitchen = staffDb.filter(s => s.role === 'KITCHEN');
+    
+    document.getElementById("waiterList").innerHTML = waiters.map(w => 
+        `<div class="flex items-center justify-between p-3 bg-white border border-slate-200 rounded-xl">
+            <div>
+                <p class="font-bold text-slate-800">${w.name}</p>
+                <p class="text-xs text-slate-500 font-medium">${w.email}</p>
+            </div>
+            <button onclick="removeStaff('${w.email}')" class="text-xs font-bold text-red-500 hover:text-red-700">Revoke</button>
+        </div>`
+    ).join("") || `<p class="text-xs text-slate-400 italic">No waiters registered.</p>`;
+
+    document.getElementById("kitchenList").innerHTML = kitchen.map(k => 
+        `<div class="flex items-center justify-between p-3 bg-white border border-slate-200 rounded-xl">
+            <div>
+                <p class="font-bold text-slate-800">${k.name}</p>
+                <p class="text-xs text-slate-500 font-medium">${k.email}</p>
+            </div>
+            <button onclick="removeStaff('${k.email}')" class="text-xs font-bold text-red-500 hover:text-red-700">Revoke</button>
+        </div>`
+    ).join("") || `<p class="text-xs text-slate-400 italic">No kitchen staff registered.</p>`;
+}
+
+function openStaffModal() {
+    document.getElementById("staffName").value = "";
+    document.getElementById("staffEmail").value = "";
+    document.getElementById("staffPass").value = "";
+    document.getElementById("staffModal").classList.remove("hidden");
+}
+
+function closeStaffModal() {
+    document.getElementById("staffModal").classList.add("hidden");
+}
+
+function saveStaff() {
+    const name = document.getElementById("staffName").value.trim();
+    const email = document.getElementById("staffEmail").value.trim();
+    const role = document.getElementById("staffRole").value;
+    const pass = document.getElementById("staffPass").value;
+    
+    if(!name || !email || !pass) return alert("All fields required");
+    
+    const staffDb = JSON.parse(localStorage.getItem("urban_staff") || "[]");
+    if(staffDb.find(s => s.email === email)) return alert("Email already exists");
+    
+    staffDb.push({ name, email, role, pass });
+    localStorage.setItem("urban_staff", JSON.stringify(staffDb));
+    
+    closeStaffModal();
+    loadStaff();
+}
+
+function removeStaff(email) {
+    if(!confirm("Remove staff access?")) return;
+    let staffDb = JSON.parse(localStorage.getItem("urban_staff") || "[]");
+    staffDb = staffDb.filter(s => s.email !== email);
+    localStorage.setItem("urban_staff", JSON.stringify(staffDb));
+    loadStaff();
 }
 
 async function saveMenuItem() {
     const id = document.getElementById("menuItemId").value;
-
-    const payload = {
-        name: document.getElementById("menuName").value.trim(),
-        category: document.getElementById("menuCategory").value.trim(),
+    const body = {
+        name: document.getElementById("menuName").value,
+        category: document.getElementById("menuCategory").value,
         price: Number(document.getElementById("menuPrice").value),
-        img: document.getElementById("menuImage").value.trim(),
-        eta: Number(document.getElementById("menuEta").value) || 15,
+        img: document.getElementById("menuImage").value, 
+        eta: Number(document.getElementById("menuEta").value),
         available: document.getElementById("menuAvailable").checked
     };
-
-    const url = id ? `/api/menu/${id}` : `/api/menu`;
-    const method = id ? "PUT" : "POST";
-
-    const res = await fetch(url, {
-        method,
-        headers: {
-            "Content-Type": "application/json",
-            ...authHeader()
-        },
-        body: JSON.stringify(payload)
+    await fetch(id ? `/api/menu/${id}` : "/api/menu", {
+        method: id ? "PUT":"POST", headers: { ...authHeader(),"Content-Type":"application/json" },
+        body: JSON.stringify(body)
     });
-
-    if (!res.ok) return window.showAlert("Error", "Save failed");
-
     closeMenuModal();
     loadMenu();
 }
 
-function closeMenuModal() {
-    document.getElementById("menuModal").classList.add("hidden");
+function logout() {
+    localStorage.clear();
+    window.location.href = "/auth.html";
 }
-
-async function deleteMenuItem(id) {
-    if (!(await window.showConfirm("Delete Item", "Are you sure you want to delete this menu item?"))) return;
-
-    const res = await fetch(`/api/menu/${id}`, {
-        method: "DELETE",
-        headers: authHeader()
-    });
-
-    if (!res.ok) return window.showAlert("Error", "Delete failed");
-    
-    const card = document.getElementById(`menu-card-${id}`);
-    if (card) {
-        card.style.opacity = "0";
-        card.style.transform = "translateX(20px)";
-        setTimeout(() => {
-            card.remove();
-            if (document.getElementById("menuList") && document.getElementById("menuList").children.length === 0) loadMenu();
-        }, 300);
-    } else {
-        loadMenu();
-    }
-}
-
-/* ===============================
-   FEEDBACK
-================================ */
-async function loadFeedback() {
-    const box = document.getElementById("feedbackList");
-    if (!box) return;
-    box.innerHTML = "<p class='text-zinc-500'>Loading feedback...</p>";
-
-    try {
-        const res = await fetch("/api/feedback/all", { headers: authHeader() });
-        if (!res.ok) throw new Error("Failed to load feedback");
-
-        const feedbacks = await res.json();
-        if (feedbacks.length === 0) {
-            box.innerHTML = "<p class='text-zinc-500'>No feedback yet.</p>";
-            return;
-        }
-
-        box.innerHTML = feedbacks.map(fb => `
-            <div id="fb-card-${fb.id}" class="bg-white rounded-2xl shadow-sm border border-zinc-200 overflow-hidden hover:shadow-md transition-shadow">
-                <div class="p-5">
-                    <div class="flex flex-col sm:flex-row justify-between items-start gap-3 mb-4">
-                        <div>
-                            <div class="flex items-center gap-2 mb-1">
-                                <span class="bg-primary/10 text-primary text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md">Feedback</span>
-                                <span class="text-xs font-medium text-zinc-400 font-mono">${new Date(fb.when).toLocaleString()}</span>
-                            </div>
-                            <h4 class="font-black text-zinc-900 text-lg">${fb.name || fb.userEmail}</h4>
-                            <p class="text-xs text-zinc-500 font-medium">${fb.userEmail}</p>
-                        </div>
-                        <div class="flex items-center gap-1 bg-zinc-50 px-3 py-1.5 rounded-xl border border-zinc-100">
-                            <div class="flex text-amber-400 text-sm">
-                                ${Array(5).fill(0).map((_, i) => i < fb.rating ? '★' : '☆').join('')}
-                            </div>
-                            <span class="text-xs font-black text-zinc-900 ml-1">${fb.rating}/5</span>
-                        </div>
-                    </div>
-
-                    <div class="bg-zinc-50 rounded-xl p-4 border border-zinc-100 mb-4">
-                        <p class="text-zinc-700 leading-relaxed font-medium">"${fb.message}"</p>
-                        ${fb.orderId ? `<div class="mt-2 text-[10px] font-bold text-primary uppercase tracking-wider">Order ID: ${fb.orderId}</div>` : ''}
-                    </div>
-
-                    <div id="reply-container-${fb.id}">
-                        ${fb.reply ? `
-                            <div class="bg-primary/5 rounded-xl p-4 border-l-4 border-primary">
-                                <div class="flex justify-between items-center mb-1">
-                                    <span class="text-[10px] font-black uppercase tracking-widest text-primary">Owner's Reply</span>
-                                    <span class="text-[10px] text-zinc-400 font-mono">${fb.replyWhen ? new Date(fb.replyWhen).toLocaleString() : ''}</span>
-                                </div>
-                                <p class="text-sm font-bold text-zinc-900">${fb.reply}</p>
-                            </div>
-                        ` : `
-                            <div class="flex gap-2">
-                                <input id="reply-input-${fb.id}" type="text" placeholder="Write a reply..." 
-                                    class="flex-1 bg-zinc-100 border-none rounded-xl px-4 py-2 text-sm focus:ring-2 focus:ring-primary outline-none transition-all">
-                                <button onclick="sendFeedbackReply('${fb.id}')" 
-                                    class="bg-zinc-900 text-white px-4 py-2 rounded-xl text-sm font-black hover:bg-primary transition-all shadow-sm">
-                                    Reply
-                                </button>
-                            </div>
-                        `}
-                    </div>
-                </div>
-            </div>
-        `).join("");
-
-    } catch (e) {
-        console.error("Feedback load error", e);
-        box.innerHTML = "<p class='text-red-500'>Failed to load feedback.</p>";
-    }
-}
-
-async function sendFeedbackReply(id) {
-    const input = document.getElementById(`reply-input-${id}`);
-    const reply = input.value.trim();
-    if (!reply) return;
-
-    try {
-        const res = await fetch(`/api/feedback/${id}/reply`, {
-            method: "PUT",
-            headers: {
-                ...authHeader(),
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({ reply, replyBy: "Owner" })
-        });
-
-        if (!res.ok) throw new Error("Failed to send reply");
-
-        // Success: re-load to show the reply
-        loadFeedback();
-    } catch (e) {
-        console.error(e);
-        window.showAlert("Error", "Failed to send reply.");
-    }
-}
-
-window.sendFeedbackReply = sendFeedbackReply;
-
-/* ===============================
-   CAREERS
-================================ */
-async function loadAdminJobs() {
-    const box = document.getElementById("adminJobListings");
-    box.innerHTML = "";
-
-    try {
-        const res = await fetch("/api/jobs");
-        const jobs = await res.json();
-
-        if (jobs.length === 0) {
-            box.innerHTML = "<p class='text-zinc-500'>No jobs listed.</p>";
-            return;
-        }
-
-        jobs.forEach(job => {
-            box.innerHTML += `
-            <div id="job-card-${job.id}" class="bg-white p-4 rounded-xl shadow flex flex-col md:flex-row justify-between md:items-center gap-4 transition-all duration-300">
-                <div>
-                    <h4 class="font-bold text-lg">${job.title}</h4>
-                    <p class="text-sm text-zinc-600 line-clamp-2">${job.description}</p>
-                    <p class="text-xs text-zinc-500 mt-1">Skills: ${job.requiredSkills}</p>
-                </div>
-                <button onclick="deleteJob('${job.id}')" class="px-4 py-2 bg-red-50 text-red-600 rounded-lg shrink-0 hover:bg-red-100 transition-colors">
-                    Delete
-                </button>
-            </div>
-            `;
-        });
-    } catch(e) { console.error(e); }
-}
-
-async function loadAdminApplications() {
-    const box = document.getElementById("adminJobApplications");
-    box.innerHTML = "";
-
-    try {
-        const res = await fetch("/api/admin/jobs/applications", { headers: authHeader() });
-        const apps = await res.json();
-
-        if (apps.length === 0) {
-            box.innerHTML = "<p class='text-zinc-500'>No applications received.</p>";
-            return;
-        }
-
-        // Sort latest applications first
-        apps.sort((a, b) => new Date(b.appliedAt) - new Date(a.appliedAt));
-
-        apps.forEach(app => {
-            let statusColor = "bg-yellow-100 text-yellow-700";
-            if(app.status === 'Accepted') statusColor = "bg-green-100 text-green-700";
-            if(app.status === 'Rejected') statusColor = "bg-red-100 text-red-700";
-
-            box.innerHTML += `
-            <div id="app-card-${app.id}" class="bg-white p-4 rounded-xl shadow space-y-3 transition-all duration-300">
-                <div class="flex justify-between items-start">
-                    <div>
-                        <h4 class="font-bold">${app.applicantName} <span class="text-sm font-normal text-zinc-500">applied for</span> ${app.positionAppliedFor}</h4>
-                        <p class="text-sm text-zinc-600">📧 ${app.email} | 📞 ${app.phoneNumber}</p>
-                        <p class="text-xs text-zinc-400">Applied: ${new Date(app.appliedAt).toLocaleString()}</p>
-                    </div>
-                    <span class="status-badge px-2 py-1 text-xs rounded-full ${statusColor}">${app.status}</span>
-                </div>
-                
-                <div class="flex flex-wrap gap-2 items-center bg-zinc-50 p-2 rounded-lg border border-zinc-100 text-sm">
-                    <span class="text-zinc-500 font-medium">Resume:</span>
-                    <a href="data:${app.cvContentType};base64,${app.cvBase64}" download="${app.cvFileName}" class="text-primary hover:underline flex items-center gap-1">
-                        Download ${app.cvFileName}
-                    </a>
-                </div>
-
-                ${app.status === 'Pending' ? `
-                <div class="action-buttons flex gap-2 pt-2 border-t border-zinc-100">
-                    <button onclick="updateAppStatus('${app.id}', 'Accepted')" class="px-3 py-1.5 bg-green-500 text-white rounded text-sm hover:bg-green-600">Accept</button>
-                    <button onclick="updateAppStatus('${app.id}', 'Rejected')" class="px-3 py-1.5 bg-red-500 text-white rounded text-sm hover:bg-red-600">Reject</button>
-                </div>
-                ` : ""}
-            </div>
-            `;
-        });
-    } catch(e) { console.error(e); }
-}
-
-function openAddJobModal() {
-    document.getElementById("jobTitle").value = "";
-    document.getElementById("jobDescription").value = "";
-    document.getElementById("jobSkills").value = "";
-    document.getElementById("jobModal").classList.remove("hidden");
-    document.getElementById("jobModal").classList.add("flex");
-}
-
-function closeJobModal() {
-    document.getElementById("jobModal").classList.add("hidden");
-    document.getElementById("jobModal").classList.remove("flex");
-}
-
-async function saveJobListing() {
-    const title = document.getElementById("jobTitle").value;
-    const description = document.getElementById("jobDescription").value;
-    const requiredSkills = document.getElementById("jobSkills").value;
-
-    if (!title || !description) return window.showAlert("Required Fields", "Title and Description are required");
-
-    const payload = { title, description, requiredSkills };
-
-    const res = await fetch("/api/admin/jobs", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            ...authHeader()
-        },
-        body: JSON.stringify(payload)
-    });
-
-    if (res.ok) {
-        closeJobModal();
-        loadAdminJobs();
-    } else {
-        window.showAlert("Error", "Failed to save job");
-    }
-}
-
-async function deleteJob(id) {
-    if(!(await window.showConfirm("Delete Job", "Delete this job listing?"))) return;
-    
-    const res = await fetch(`/api/admin/jobs/${id}`, {
-        method: "DELETE",
-        headers: authHeader()
-    });
-    
-    if (res.ok) {
-        const card = document.getElementById(`job-card-${id}`);
-        if (card) {
-            card.style.opacity = "0";
-            card.style.transform = "scale(0.95)";
-            setTimeout(() => {
-                card.remove();
-                if (document.getElementById("adminJobList").children.length === 0) loadAdminJobs();
-            }, 300);
-        } else {
-            loadAdminJobs();
-        }
-    } else {
-        window.showAlert("Error", "Failed to delete job");
-    }
-}
-
-async function updateAppStatus(id, status) {
-    if(!(await window.showConfirm("Update Status", `Mark this application as ${status}?`))) return;
-
-    const res = await fetch(`/api/admin/jobs/applications/${id}/status`, {
-        method: "PUT",
-        headers: {
-            "Content-Type": "application/json",
-            ...authHeader()
-        },
-        body: JSON.stringify({ status })
-    });
-
-    if (res.ok) {
-        const card = document.getElementById(`app-card-${id}`);
-        if (card) {
-            const badge = card.querySelector(".status-badge");
-            if (badge) {
-                let statusColor = "bg-yellow-100 text-yellow-700";
-                if(status === 'Accepted') statusColor = "bg-green-100 text-green-700";
-                if(status === 'Rejected') statusColor = "bg-red-100 text-red-700";
-                badge.textContent = status;
-                badge.className = `status-badge px-2 py-1 text-xs rounded-full ${statusColor}`;
-            }
-            const actions = card.querySelector(".action-buttons");
-            if (actions) actions.remove();
-        } else {
-            loadAdminApplications();
-        }
-    } else {
-        window.showAlert("Error", "Failed to update status");
-    }
-}
-
-/* ===============================
-   EXPOSE
-================================ */
-window.openAddItemModal = openAddItemModal;
-window.editMenuItem = editMenuItem;
-window.saveMenuItem = saveMenuItem;
-window.closeMenuModal = closeMenuModal;
-window.deleteMenuItem = deleteMenuItem;
-window.openAddJobModal = openAddJobModal;
-window.closeJobModal = closeJobModal;
-window.saveJobListing = saveJobListing;
-window.deleteJob = deleteJob;
-window.updateAppStatus = updateAppStatus;

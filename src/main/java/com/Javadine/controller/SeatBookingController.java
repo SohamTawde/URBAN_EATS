@@ -1,14 +1,22 @@
 package com.Javadine.controller;
 
-import com.Javadine.model.SeatBooking;
-import com.Javadine.repository.SeatBookingRepository;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
-
 import java.security.Principal;
 import java.util.List;
 import java.util.Map;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.Javadine.model.SeatBooking;
+import com.Javadine.repository.SeatBookingRepository;
 
 @RestController
 @RequestMapping("/api/seat-bookings")
@@ -20,6 +28,18 @@ public class SeatBookingController {
         this.repo = repo;
     }
 
+    private boolean isTimeConflict(String time1, String time2) {
+        if (time1 == null || time2 == null) return false;
+        try {
+            java.time.LocalTime t1 = java.time.LocalTime.parse(time1);
+            java.time.LocalTime t2 = java.time.LocalTime.parse(time2);
+            long diff = java.time.Duration.between(t1, t2).toMinutes();
+            return Math.abs(diff) < 120; // 2 hour buffer
+        } catch(Exception e) {
+            return time1.equals(time2);
+        }
+    }
+
     // =========================
     // USER: CREATE BOOKING (WITH CONFLICT CHECK)
     // =========================
@@ -29,22 +49,11 @@ public class SeatBookingController {
         // Set userEmail from JWT to prevent spoofing
         booking.setUserEmail(principal.getName());
 
-        // 1. Precise time cutoff for demo (1 minute expiration)
-        java.util.Date oneMinuteAgo = new java.util.Date(System.currentTimeMillis() - 60 * 1000);
+        List<SeatBooking> existingBookings = repo.findByDateAndStatus(booking.getDate(), "ACTIVE");
 
-        List<SeatBooking> existingBookings = repo.findByDateAndTimeAndStatus(booking.getDate(), booking.getTime(), "ACTIVE");
-
-        // Expire older bookings actively to enforce strict 1-minute cap
-        existingBookings.forEach(b -> {
-            if (b.getCreatedAt() != null && b.getCreatedAt().before(oneMinuteAgo)) {
-                b.setStatus("EXPIRED");
-                repo.save(b);
-            }
-        });
-
-        // Collect occupied seats from surviving active bookings
+        // Collect occupied seats from active bookings that clash by time
         List<String> occupiedSeats = existingBookings.stream()
-                .filter(b -> "ACTIVE".equals(b.getStatus()) && (b.getCreatedAt() == null || b.getCreatedAt().after(oneMinuteAgo)))
+                .filter(b -> "Table".equalsIgnoreCase(b.getBookingType()) && isTimeConflict(b.getTime(), booking.getTime()))
                 .flatMap(b -> b.getSeats().stream())
                 .toList();
 
@@ -52,12 +61,18 @@ public class SeatBookingController {
         for (String seat : booking.getSeats()) {
             if (occupiedSeats.contains(seat)) {
                 return ResponseEntity.badRequest()
-                        .body(Map.of("error", "Seat " + seat + " is already occupied. Please try after 1 min"));
+                        .body(Map.of("error", "Seat " + seat + " is already booked for this time."));
             }
         }
 
         // 3. Save booking
         booking.setStatus("ACTIVE");
+        if (booking.getBookingFee() <= 0) {
+            booking.setBookingFee(booking.getGuestCount() > 0 ? booking.getGuestCount() * 50 : 50);
+        }
+        if (booking.getPaymentStatus() == null || booking.getPaymentStatus().isBlank()) {
+            booking.setPaymentStatus("PAID");
+        }
         if (booking.getCreatedAt() == null) {
             booking.setCreatedAt(new java.util.Date());
         }
@@ -124,20 +139,14 @@ public class SeatBookingController {
             @RequestParam String date,
             @RequestParam String time
     ) {
-        java.util.Date oneMinuteAgo = new java.util.Date(System.currentTimeMillis() - 60 * 1000);
-        List<SeatBooking> existingBookings = repo.findByDateAndTimeAndStatus(date, time, "ACTIVE");
-
-        // Expire old ones manually for precise demo constraints
-        existingBookings.forEach(b -> {
-            if (b.getCreatedAt() != null && b.getCreatedAt().before(oneMinuteAgo)) {
-                b.setStatus("EXPIRED");
-                repo.save(b);
-            }
-        });
+        List<SeatBooking> existingBookings = repo.findByDateAndStatus(date, "ACTIVE");
 
         List<String> seats = existingBookings.stream()
-                .filter(b -> "ACTIVE".equals(b.getStatus()) && (b.getCreatedAt() == null || b.getCreatedAt().after(oneMinuteAgo)))
-                .flatMap(b -> b.getSeats().stream())
+                .filter(b -> "Table".equalsIgnoreCase(b.getBookingType()) && isTimeConflict(b.getTime(), time))
+                .flatMap(b -> {
+                   if (b.getSeats() != null) return b.getSeats().stream();
+                   return java.util.stream.Stream.empty();
+                })
                 .toList();
 
         return ResponseEntity.ok(seats);

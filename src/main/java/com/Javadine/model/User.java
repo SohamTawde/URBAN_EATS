@@ -21,7 +21,7 @@ public class User {
     private String email;
     private String password;
 
-    // USER / OWNER / ADMIN
+    // USER / OWNER / WAITER / MANAGER / KITCHEN / ADMIN
     private String role = "USER";
 
     /* ---------- EMAIL VERIFICATION ---------- */
