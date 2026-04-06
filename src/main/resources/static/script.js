@@ -1150,16 +1150,7 @@ function renderMenu(filterText, filterVeg, sort) {
         })
     );
 
-    if (simulateUpi)
-        simulateUpi.addEventListener("click", () => {
-            simulateUpi.disabled = true;
-            simulateUpi.textContent = "Processing...";
-            setTimeout(() => {
-                simulateUpi.disabled = false;
-                simulateUpi.textContent = "Simulate Payment";
-                if (typeof window.placeOrder === "function") window.placeOrder("UPI");
-            }, 1400);
-        });
+    // UPI specific logic removed
 
     // Server-backed placeOrder
     window.placeOrder = async function placeOrder(method) {
@@ -1209,37 +1200,67 @@ function renderMenu(filterText, filterVeg, sort) {
                 specialInstructions: document.getElementById('specialInstructions') ? document.getElementById('specialInstructions').value : ""
             };
 
-            const res = await fetch('/api/orders', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-                body: JSON.stringify(payload)
-            });
+            const submitToServer = async (payloadToSend) => {
+                const res = await fetch('/api/orders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                    body: JSON.stringify(payloadToSend)
+                });
 
-            if (res.status === 401) {
-                window.showAlert("Session Expired", 'Session expired. Please login again.');
-                ['jwt','userEmail','userName','userRole'].forEach(k => localStorage.removeItem(k));
-                window.location.href = '/auth.html#login';
-                return;
+                if (res.status === 401) {
+                    window.showAlert("Session Expired", 'Session expired. Please login again.');
+                    ['jwt','userEmail','userName','userRole'].forEach(k => localStorage.removeItem(k));
+                    window.location.href = '/auth.html#login';
+                    return;
+                }
+
+                if (!res.ok) {
+                    const txt = await res.text().catch(() => null);
+                    window.showAlert("Order Failed", 'Failed to place order: ' + (txt || ('HTTP ' + res.status)));
+                    return;
+                }
+
+                const saved = await res.json().catch(() => null);
+                const coinsMsg = saved && saved.coinsEarned ? ` You earned 🪙 ${saved.coinsEarned} loyalty coins!` : '';
+                window.showAlert("Order Placed! 🎉", 'Your order has been placed successfully!' + coinsMsg);
+
+                localStorage.removeItem('cart');
+                if (typeof updateCartBadge === 'function') updateCartBadge();
+                if (typeof window.refreshNavCoins === 'function') window.refreshNavCoins();
+                redeemCoins = 0;
+
+                setTimeout(() => {
+                    window.location.href = '/orders.html';
+                }, 1200);
+            };
+
+            if (method === "RAZORPAY") {
+                if (typeof Razorpay === "undefined") {
+                    window.showAlert("Payment Error", "Razorpay SDK not loaded. Check internet connection.");
+                    return;
+                }
+                const totals = computeTotals();
+                const totalInPaise = Math.round(totals.total * 100);
+                
+                var options = {
+                    key: "rzp_test_SaEov5QYCgmrOa",
+                    amount: totalInPaise,
+                    currency: "INR",
+                    name: "URBAN EATS",
+                    description: "Order Payment",
+                    theme: { color: "#e11d48" },
+                    handler: function (response) {
+                        submitToServer(payload);
+                    }
+                };
+                var rzp = new Razorpay(options);
+                rzp.on('payment.failed', function (response){
+                    window.showAlert("Payment Failed", "Payment was unsuccessful or cancelled.");
+                });
+                rzp.open();
+            } else {
+                await submitToServer(payload);
             }
-
-            if (!res.ok) {
-                const txt = await res.text().catch(() => null);
-                window.showAlert("Order Failed", 'Failed to place order: ' + (txt || ('HTTP ' + res.status)));
-                return;
-            }
-
-            const saved = await res.json().catch(() => null);
-            const coinsMsg = saved && saved.coinsEarned ? ` You earned 🪙 ${saved.coinsEarned} loyalty coins!` : '';
-            window.showAlert("Order Placed! 🎉", 'Your order has been placed successfully!' + coinsMsg);
-
-            localStorage.removeItem('cart');
-            if (typeof updateCartBadge === 'function') updateCartBadge();
-            if (typeof window.refreshNavCoins === 'function') window.refreshNavCoins();
-            redeemCoins = 0;
-
-            setTimeout(() => {
-                window.location.href = '/orders.html';
-            }, 1200);
 
         } catch (err) {
             console.error('placeOrder exception:', err);
