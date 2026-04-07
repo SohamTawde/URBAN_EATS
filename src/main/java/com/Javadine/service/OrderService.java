@@ -34,12 +34,4 @@ public class OrderService {
     public Order update(Order order) {
         return repo.save(order);
     }
-
-    public List<Order> listByOrderType(String orderType) {
-        return repo.findByOrderTypeOrderByWhenDesc(orderType);
-    }
-
-    public List<Order> listActiveDineInOrders() {
-        return repo.findByOrderTypeAndStatusInOrderByWhenDesc("DINE_IN", List.of("PLACED", "PREPARING", "READY"));
-    }
 }

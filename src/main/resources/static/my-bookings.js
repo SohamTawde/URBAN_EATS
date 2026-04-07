@@ -1,39 +1,23 @@
 /* =========================
-   USER BOOKINGS (Premium UI)
+   USER BOOKINGS (MongoDB)
 ========================= */
 
 const bookingList = document.getElementById("bookingList");
 
 async function loadMyBookings() {
     const email = localStorage.getItem("userEmail");
-    const jwt = localStorage.getItem("jwt");
 
-    if (!email || !jwt) {
-        bookingList.innerHTML = `
-            <div class="col-span-full py-20 text-center">
-                <div class="text-5xl mb-4">🔐</div>
-                <h3 class="text-2xl font-bold mb-2">Login Required</h3>
-                <p class="text-zinc-500 mb-6">Please sign in to view your majestic reservation history.</p>
-                <a href="auth.html" class="px-8 py-3 bg-primary text-white font-bold rounded-full hover:bg-rose-700 transition">Sign In Now</a>
-            </div>
-        `;
+    if (!email) {
+        bookingList.innerHTML = "<p>Please login to see your bookings.</p>";
         return;
     }
-
-    bookingList.innerHTML = `
-        <div class="col-span-full py-20 text-center animate-pulse">
-            <h3 class="text-xl font-bold text-zinc-500">Retrieving your bookings...</h3>
-        </div>
-    `;
 
     try {
         const res = await fetch(`/api/seat-bookings/my?email=${encodeURIComponent(email)}`, {
             headers: {
-                "Authorization": "Bearer " + jwt
+                "Authorization": "Bearer " + localStorage.getItem("jwt")
             }
         });
-
-        if (!res.ok) throw new Error("Failed to fetch bookings.");
 
         const bookings = await res.json();
         bookingList.innerHTML = "";
@@ -96,17 +80,18 @@ async function loadMyBookings() {
 
     } catch (err) {
         console.error(err);
-        bookingList.innerHTML = `<div class="col-span-full text-center text-rose-500 font-bold p-10">⚠️ Error loading bookings. Please refresh.</div>`;
+        bookingList.innerHTML = "<p>Error loading bookings</p>";
     }
 }
 
 async function cancelBooking(id) {
-    if (!confirm("Are you sure you want to cancel this booking? This action cannot be reversed.")) return;
+    if (!(await window.showConfirm("Cancel Booking", "Are you sure you want to cancel this booking?"))) return;
 
     try {
         const res = await fetch(`/api/seat-bookings/cancel/${id}`, {
             method: "PUT",
             headers: {
+                "Content-Type": "application/json",
                 "Authorization": "Bearer " + localStorage.getItem("jwt")
             }
         });
@@ -128,8 +113,7 @@ async function cancelBooking(id) {
         if (typeof showToast === 'function') showToast("⚠️ Something went wrong. Try again.");
         else alert("Something went wrong.");
     }
+
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-    loadMyBookings();
-});
+loadMyBookings();

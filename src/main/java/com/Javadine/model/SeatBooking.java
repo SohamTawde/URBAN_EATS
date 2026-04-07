@@ -1,11 +1,10 @@
 package com.Javadine.model;
 
-import java.util.List;
-
+import lombok.Getter;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-import lombok.Getter;
+import java.util.List;
 @Getter
 @Document(collection = "seat_bookings")
 public class SeatBooking {
@@ -21,10 +20,6 @@ public class SeatBooking {
     private String time;
     // 🔥 MOST IMPORTANT PART
     private String status;   // 👈 THIS FIELD IS REQUIRED
-    private int bookingFee;  // INR
-    private int guestCount;
-    private String occasion;
-    private String paymentStatus; // PAID / PENDING
     
     private java.util.Date createdAt;
 
@@ -69,30 +64,5 @@ public class SeatBooking {
     public java.util.Date getCreatedAt() {
         return this.createdAt;
     }
-
-    public int getBookingFee() {
-        return bookingFee;
-    }
-
-    public void setBookingFee(int bookingFee) {
-        this.bookingFee = bookingFee;
-    }
-
-    public void setGuestCount(int guestCount) {
-        this.guestCount = guestCount;
-    }
-
-    public void setOccasion(String occasion) {
-        this.occasion = occasion;
-    }
-
-    public String getPaymentStatus() {
-        return paymentStatus;
-    }
-
-    public void setPaymentStatus(String paymentStatus) {
-        this.paymentStatus = paymentStatus;
-    }
 }
-
 

@@ -1,37 +1,6 @@
-(function checkLocationVerified() {
-    const jwt = localStorage.getItem("jwt");
-    const role = localStorage.getItem("userRole");
-    const verified = localStorage.getItem("locationVerified");
-    
-    // Path exclusions inside the site
-    const path = window.location.pathname.toLowerCase();
-    const isExcluded = path.includes("auth.html") || path.includes("location.html") || path.includes("owner.html") || path === "" || path === "/";
-    // Wait, the prompt says "they should not be able to see any pages of website".
-    // I will exclude auth.html, location.html, owner.html (and maybe their assets).
-    if (jwt && (!role || role === "USER") && verified !== "true" && !isExcluded) {
-        window.location.href = "location.html";
-    }
-    // Strict block if on index page
-    if (jwt && (!role || role === "USER") && verified !== "true" && (path === "/" || path.includes("index.html"))) {
-        window.location.href = "location.html";
-    }
-})();
 
 const DELIVERY_DELAY_MS = 5000;
 let pendingEmail = null;
-
-const TABLES = [
-    ...Array.from({ length: 8 }, (_, i) => ({ id: `T${i+1}`, capacity: 4 })),
-    ...Array.from({ length: 4 }, (_, i) => ({ id: `T${i+9}`, capacity: 2 })),
-    ...Array.from({ length: 3 }, (_, i) => ({ id: `T${i+13}`, capacity: 8 })),
-];
-const BOOKING_FEE_PER_PERSON = 50;
-const PEAK_WINDOWS = [
-    { start: "18:00", end: "20:00", name: "Dinner Peak", wait: "20-40 mins" },
-    { start: "13:00", end: "14:30", name: "Lunch Peak", wait: "15-30 mins" },
-];
-
-let bookingPaid = false;
 
 const otpForm = document.getElementById("otpForm");
 const resendOtpBtn = document.getElementById("resendOtpBtn");
@@ -83,141 +52,18 @@ document.addEventListener("DOMContentLoaded", () => {
     const bookingDate = document.getElementById("bookingDate");
     const bookingTime = document.getElementById("bookingTime");
 
-    const guestCount = document.getElementById("guestCount");
-    const specialOccasion = document.getElementById("specialOccasion");
-    const peakInfo = document.getElementById("peakInfo");
-    const availabilityInfo = document.getElementById("availabilityInfo");
-    const tableGrid = document.getElementById("tableGrid");
-    const bookingSummary = document.getElementById("bookingSummary");
-    const confirmPaymentBtn = document.getElementById("confirmPaymentBtn");
-    const paymentStatus = document.getElementById("paymentStatus");
+    let selectedSeats = [];
 
-    let selectedTables = [];
-    let bookedTables = [];
-
-    function updatePeakInfo() {
-        const time = bookingTime?.value;
-        if (!time || !peakInfo) return;
-        const match = PEAK_WINDOWS.find(w => time >= w.start && time <= w.end);
-        if (match) {
-            peakInfo.innerHTML = `<span class="font-semibold text-rose-600">${match.name}.</span> High demand between ${match.start} and ${match.end}, expected wait ${match.wait}.`;
-        } else {
-            peakInfo.innerHTML = `Off-peak slot. Quick seating expected.`;
-        }
-    }
-
-    function selectedGuestCount() {
-        const val = Number(guestCount?.value || 0);
-        return Number.isFinite(val) && val > 0 ? val : 0;
-    }
-
-    function updateAvailabilityText() {
-        if (!availabilityInfo) return;
-
-        const guests = selectedGuestCount();
-        if (!guests) {
-            availabilityInfo.textContent = "Enter guest count to get table suggestions.";
-            return;
-        }
-
-        const candidates = TABLES
-            .filter(t => t.capacity >= guests && !bookedTables.includes(t.id));
-
-        if (candidates.length === 0) {
-            availabilityInfo.innerHTML = `<span class="text-rose-600 font-semibold">All suitable tables are booked.</span> Estimated wait: 30-45 minutes.`;
-            return;
-        }
-
-        const names = candidates.slice(0, 5).map(t => `${t.id} (${t.capacity})`).join(", ");
-        availabilityInfo.innerHTML = `Best matches: ${names}.`; 
-    }
-
-    function renderTables() {
-        if (!tableGrid) return;
-        tableGrid.innerHTML = TABLES.map(t => `
-            <div class="table-block cursor-pointer transition-all transform hover:scale-[1.03]" data-table="${t.id}" data-capacity="${t.capacity}">
-                <div class="table-shape ${t.capacity === 2 ? 'rect' : t.capacity === 4 ? 'round' : 'oval'} bg-zinc-100 dark:bg-zinc-800 text-sm font-bold text-zinc-800 dark:text-zinc-100">${t.id}</div>
-                <div class="mt-2 text-xs text-zinc-600 dark:text-zinc-300">${t.capacity} seater</div>
-            </div>
-        `).join("");
-
-        document.querySelectorAll("#tableGrid .table-block").forEach(el => {
-            const tableId = el.dataset.table;
-            el.onclick = () => {
-                if (!tableId || bookedTables.includes(tableId)) return;
-                const guest = selectedGuestCount();
-                const capacity = Number(el.dataset.capacity || 0);
-
-                if (guest > 0 && capacity < guest) {
-                    showToast(`Table ${tableId} supports ${capacity} guests only.`);
-                    return;
-                }
-
-                if (selectedTables.includes(tableId)) {
-                    selectedTables = selectedTables.filter(id => id !== tableId);
-                } else {
-                    selectedTables.push(tableId);
-                }
-                updateTableSelection();
-            };
-        });
-
-        updateTableSelection();
-        updateAvailabilityText();
-    }
-
-    function updateTableSelection() {
-        document.querySelectorAll("#tableGrid .table-block").forEach(el => {
-            const tableId = el.dataset.table;
-            el.classList.toggle("selected", selectedTables.includes(tableId));
-            el.classList.toggle("booked", bookedTables.includes(tableId));
-            if (bookedTables.includes(tableId)) {
-                el.style.pointerEvents = "none";
-                el.style.opacity = "0.7";
-            } else {
-                el.style.pointerEvents = "auto";
-                el.style.opacity = "1";
-            }
-        });
-    }
-
-    async function markBookedSeats() {
-        selectedTables = [];
-        updateTableSelection();
-
-        const date = bookingDate?.value;
-        const time = bookingTime?.value;
-        if (!date || !time) {
-            bookedTables = [];
-            updateAvailabilityText();
-            return;
-        }
-
-        try {
-            const res = await fetch(`/api/seat-bookings/occupied?date=${encodeURIComponent(date)}&time=${encodeURIComponent(time)}`);
-            if (!res.ok) {
-                console.warn("Failed to fetch occupied table data", res.status);
-                return;
-            }
-            const occupied = await res.json();
-            bookedTables = Array.isArray(occupied) ? occupied.map(id => id.split("-")[0]).filter(Boolean) : [];
-            updateTableSelection();
-            updateAvailabilityText();
-        } catch (err) {
-            console.error("Could not load occupied tables", err);
-        }
-    }
-
-    function closeModalFn() {
-        bookingModal.classList.add("hidden");
-        resetSelection();
-    }
-
+    /* ---------- OPEN / CLOSE MODAL ---------- */
     openBooking?.addEventListener("click", () => {
         bookingModal.classList.remove("hidden");
-        renderTables();
-        markBookedSeats();
+        markBookedSeats();   // live red seats
     });
+
+    const closeModalFn = () => {
+        bookingModal.classList.add("hidden");
+        resetSelection();
+    };
 
     closeBooking?.addEventListener("click", closeModalFn);
     cancelBookingBtn?.addEventListener("click", closeModalFn);
@@ -226,6 +72,7 @@ document.addEventListener("DOMContentLoaded", () => {
         dateTimeModal.classList.add("hidden");
     });
 
+    /* ---------- BOOKING TYPE TOGGLE ---------- */
     bookingType?.addEventListener("change", () => {
         if (bookingType.value === "party") {
             seatSection.classList.add("hidden");
@@ -236,76 +83,41 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    bookingDate?.addEventListener("change", () => {
-        markBookedSeats();
-    });
-    bookingTime?.addEventListener("change", () => {
-        markBookedSeats();
-        updatePeakInfo();
+    /* ---------- SEAT SELECT / UNSELECT ---------- */
+    document.querySelectorAll(".seat").forEach(seat => {
+        seat.addEventListener("click", () => {
+            if (seat.classList.contains("booked")) return;
+
+            const seatId = seat.dataset.seat;
+            if (!seatId) return;
+
+            seat.classList.toggle("selected");
+
+            if (selectedSeats.includes(seatId)) {
+                selectedSeats = selectedSeats.filter(s => s !== seatId);
+            } else {
+                selectedSeats.push(seatId);
+            }
+        });
     });
 
-    guestCount?.addEventListener("input", () => {
-        renderTables();
-        updateAvailabilityText();
-    });
-
-    confirmPaymentBtn?.addEventListener("click", () => {
-        bookingPaid = true;
-        if (paymentStatus) paymentStatus.textContent = "Status: Payment confirmed";
-        showToast("UPI payment flagged as completed. Now complete your reservation.", "success");
-    });
-
+    /* ---------- CONFIRM BOOKING ---------- */
     confirmBooking?.addEventListener("click", () => {
-        const guests = selectedGuestCount();
-        if (!guests) {
-            showToast("Please enter number of guests.");
+        if (bookingType.value === "table" && selectedSeats.length === 0) {
+            window.showAlert("Reservation", "Please select at least one seat");
             return;
         }
-
-        if (selectedTables.length === 0) {
-            showToast("Please choose a table from the map.");
-            return;
-        }
-
-        const selectedCapacity = selectedTables.reduce((sum, id) => {
-            const table = TABLES.find(t => t.id === id);
-            return sum + (table?.capacity || 0);
-        }, 0);
-
-        if (selectedCapacity < guests) {
-            showToast("Selected table(s) capacity is less than guest count.");
-            return;
-        }
-
-        currentBookingFee = guests * BOOKING_FEE_PER_PERSON;
         dateTimeModal.classList.remove("hidden");
-        if (bookingSummary) {
-            bookingSummary.textContent = `Table(s) ${selectedTables.join(",")} for ${guests} guests. Booking fee ₹${currentBookingFee} (₹${BOOKING_FEE_PER_PERSON}/guest).`;
-        }
     });
 
+    /* ---------- SAVE DATE & TIME (MONGO DB) ---------- */
     saveDateTime?.addEventListener("click", async () => {
-        const date = bookingDate?.value;
-        const time = bookingTime?.value;
-        const guests = selectedGuestCount();
+
+        const date = bookingDate.value;
+        const time = bookingTime.value;
 
         if (!date || !time) {
-            showToast("Please select date and time.");
-            return;
-        }
-
-        if (!bookingPaid) {
-            showToast("Please confirm UPI payment first.");
-            return;
-        }
-
-        if (currentBookingFee <= 0) {
-            showToast("Please select your guest count and table first.");
-            return;
-        }
-
-        if (selectedTables.length === 0) {
-            showToast("No table chosen.");
+            showToast("Please select date & time");
             return;
         }
 
@@ -317,40 +129,40 @@ document.addEventListener("DOMContentLoaded", () => {
                     "Authorization": "Bearer " + localStorage.getItem("jwt")
                 },
                 body: JSON.stringify({
+                    userEmail: localStorage.getItem("userEmail"),
                     bookingType: bookingType.value,
-                    seats: selectedTables,
-                    hall: bookingType.value === "party" ? document.getElementById("hallSelect")?.value : null,
+                    seats: selectedSeats,
+                    hall: bookingType.value === "party"
+                        ? document.getElementById("hallSelect")?.value
+                        : null,
                     date,
-                    time,
-                    guestCount: guests,
-                    occasion: specialOccasion?.value || null,
-                    status: "ACTIVE",
-                    bookingFee: currentBookingFee,
-                    paymentStatus: "PAID"
+                    time
                 })
             });
 
+            // 🔴 IMPORTANT PART
             if (!res.ok) {
-                const errData = await res.json().catch(() => null);
-                showToast("❌ " + (errData?.error || "Booking failed. Please try again."));
+                try {
+                    const errData = await res.json();
+                    showToast("❌ " + (errData.error || "Seats already booked. Please choose different seats."));
+                } catch {
+                    showToast("❌ Seats already booked. Please choose different seats.");
+                }
                 return;
             }
 
-            showToast("✅ Table booked successfully!", "success");
+            showToast("✅ Booking confirmed!", "success");
+
             dateTimeModal.classList.add("hidden");
             bookingModal.classList.add("hidden");
-            selectedTables = [];
-            bookingPaid = false;
-            if (paymentStatus) paymentStatus.textContent = "Status: Awaiting payment";
-            markBookedSeats();
+
+            selectedSeats = [];
+
         } catch (err) {
             console.error(err);
-            showToast("⚠️ Server error. Please try again.");
+            showToast("⚠️ Server error. Try again.");
         }
     });
-
-    renderTables();
-    updateAvailabilityText();
 
 
     /* ---------- CUSTOM SELECT UI LOGIC ---------- */
@@ -407,10 +219,16 @@ document.addEventListener("DOMContentLoaded", () => {
     /* ---------- HELPERS ---------- */
 
     function resetSelection() {
-        selectedTables = [];
-        document.querySelectorAll("#tableGrid .table-block.selected")
+        selectedSeats = [];
+        document.querySelectorAll(".seat.selected")
             .forEach(s => s.classList.remove("selected"));
-        updateTableSelection();
+    }
+
+    // TEMP VERSION (next step: MongoDB GET)
+    function markBookedSeats() {
+        // For now empty — MongoDB GET will come next
+        document.querySelectorAll(".seat.booked")
+            .forEach(s => s.classList.remove("booked"));
     }
 
 });
@@ -507,44 +325,19 @@ function updateNavbarAuthState() {
     const welcomeUser = document.getElementById("welcomeUser");
     const logoutBtn = document.getElementById("logoutBtn");
 
-    (function ensureRoleNavLinks() {
+    (function ensureOwnerNavLink() {
+        if (document.getElementById("ownerNavLink")) return;
         const nav = document.querySelector("nav");
         if (!nav) return;
-
-        // Ensure owner nav link exists
-        if (!document.getElementById("ownerNavLink")) {
-            const ownerLink = document.createElement("a");
-            ownerLink.id = "ownerNavLink";
-            ownerLink.href = "/owner.html";
-            ownerLink.className = "hidden rounded-xl px-4 py-2 border";
-            ownerLink.textContent = "Manager";
-            nav.appendChild(ownerLink);
-        }
-
-        // Ensure waiter nav link exists
-        if (!document.getElementById("waiterNavLink")) {
-            const waiterLink = document.createElement("a");
-            waiterLink.id = "waiterNavLink";
-            waiterLink.href = "/waiter.html";
-            waiterLink.className = "hidden rounded-xl px-4 py-2 border";
-            waiterLink.textContent = "Waiter";
-            nav.appendChild(waiterLink);
-        }
-
-        // Ensure kitchen nav link exists
-        if (!document.getElementById("kitchenNavLink")) {
-            const kitchenLink = document.createElement("a");
-            kitchenLink.id = "kitchenNavLink";
-            kitchenLink.href = "/kitchen.html";
-            kitchenLink.className = "hidden rounded-xl px-4 py-2 border";
-            kitchenLink.textContent = "Kitchen";
-            nav.appendChild(kitchenLink);
-        }
+        const a = document.createElement("a");
+        a.id = "ownerNavLink";
+        a.href = "/owner.html";
+        a.className = "hidden rounded-xl px-4 py-2 border";
+        a.textContent = "Owner";
+        nav.appendChild(a);
     })();
 
     const ownerNavLink = document.getElementById("ownerNavLink");
-    const waiterNavLink = document.getElementById("waiterNavLink");
-    const kitchenNavLink = document.getElementById("kitchenNavLink");
 
     if (name && name.trim() !== "") {
         if (authLink) { authLink.classList.add("hidden"); authLink.style.display = "none"; }
@@ -561,34 +354,9 @@ function updateNavbarAuthState() {
                 window.location.href = "index.html";
             };
         }
-        // Show/hide role-based navigation links
-        const upperRole = role ? role.toUpperCase() : "";
         if (ownerNavLink) {
-            if (upperRole === "OWNER" || upperRole === "MANAGER") {
-                ownerNavLink.classList.remove("hidden");
-                ownerNavLink.style.display = "";
-            } else {
-                ownerNavLink.classList.add("hidden");
-                ownerNavLink.style.display = "none";
-            }
-        }
-        if (waiterNavLink) {
-            if (upperRole === "WAITER" || upperRole === "OWNER" || upperRole === "MANAGER") {
-                waiterNavLink.classList.remove("hidden");
-                waiterNavLink.style.display = "";
-            } else {
-                waiterNavLink.classList.add("hidden");
-                waiterNavLink.style.display = "none";
-            }
-        }
-        if (kitchenNavLink) {
-            if (upperRole === "KITCHEN" || upperRole === "OWNER" || upperRole === "MANAGER") {
-                kitchenNavLink.classList.remove("hidden");
-                kitchenNavLink.style.display = "";
-            } else {
-                kitchenNavLink.classList.add("hidden");
-                kitchenNavLink.style.display = "none";
-            }
+            if (role && role.toUpperCase() === "OWNER") { ownerNavLink.classList.remove("hidden"); ownerNavLink.style.display = ""; }
+            else { ownerNavLink.classList.add("hidden"); ownerNavLink.style.display = "none"; }
         }
 
         // ---------- COINS BADGE ----------
@@ -612,7 +380,7 @@ function updateNavbarAuthState() {
                     "hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-colors cursor-pointer",
                     "select-none"
                 ].join(" ");
-                pill.innerHTML = `<span><span class="text-sm leading-none">\uD83E\uDE99</span><span id="coinsBadgeNavCount">\u2026</span></span>`;
+                pill.innerHTML = `<span class="text-sm leading-none">\uD83E\uDE99</span><span id="coinsBadgeNavCount">\u2026</span>`;
                 // Insert right after welcomeUser
                 welcomeUser.insertAdjacentElement("afterend", pill);
             }
@@ -1228,18 +996,7 @@ function renderMenu(filterText, filterVeg, sort) {
             const totalEl = document.getElementById("cartTotal");
             if (totalEl) {
                 const cartSubtotal = items.reduce((s, i) => s + (Number(i.price) + Number(i.customizationTotal || 0)) * Number(i.qty), 0);
-                
-                let discount = 0;
-                try {
-                    const coupon = JSON.parse(localStorage.getItem("appliedCoupon"));
-                    if(coupon) discount = coupon.discount;
-                } catch(e){}
-                
-                if (discount > 0 && cartSubtotal >= discount) {
-                    totalEl.innerHTML = `<span class="line-through text-zinc-400 text-lg mr-2 font-normal">₹${cartSubtotal.toFixed(0)}</span>₹${Math.max(0, cartSubtotal - discount).toFixed(0)}`;
-                } else {
-                    totalEl.textContent = "\u20b9" + cartSubtotal.toFixed(0);
-                }
+                totalEl.textContent = "\u20b9" + cartSubtotal.toFixed(0);
             }
             updateCartBadge();
         } catch (e) { console.error("[draw cart] error", e); }
@@ -1295,25 +1052,7 @@ function renderMenu(filterText, filterVeg, sort) {
     const redeemRow     = document.getElementById("redeemRow");
     const upiBox        = document.getElementById("upiBox");
     const simulateUpi   = document.getElementById("simulateUpi");
-    const addrFlat = document.getElementById("addrFlat");
-    const addrWing = document.getElementById("addrWing");
-    const addrBuilding = document.getElementById("addrBuilding");
-    const addrLandmark = document.getElementById("addrLandmark");
-    const addrCity = document.getElementById("addrCity");
-    const addrDirection = document.getElementById("addrDirection");
-
-    if (addrFlat) {
-        try {
-            const lastData = JSON.parse(localStorage.getItem("lastAddressData"));
-            if (lastData) {
-                addrFlat.value = lastData.flat || "";
-                addrWing.value = lastData.wing || "";
-                addrBuilding.value = lastData.building || "";
-                addrLandmark.value = lastData.landmark || "";
-                addrDirection.value = lastData.direction || "";
-            }
-        } catch(e){}
-    }
+    const addressEl     = document.getElementById("deliveryAddress");
 
     const DELIVERY_FEE = 40;
     const DELIVERY_THRESHOLD = 500;
@@ -1322,7 +1061,10 @@ function renderMenu(filterText, filterVeg, sort) {
     let userCoins = 0;
     let redeemCoins = 0;
 
-    // deliveryAddress handler removed in favor of detailed form fields
+    if (addressEl) {
+        const last = localStorage.getItem("lastAddress") || "";
+        if (last) addressEl.value = last;
+    }
 
     // Fetch user's coin balance
     async function fetchCoins() {
@@ -1343,21 +1085,14 @@ function renderMenu(filterText, filterVeg, sort) {
         const c = getCart();
         const items = Object.values(c);
         const subtotal = items.reduce((s, i) => s + (Number(i.price) + Number(i.customizationTotal || 0)) * Number(i.qty), 0);
-        const delivery = subtotal >= 500 ? 0 : 40;
-        const gst      = Math.round(subtotal * 0.025  * 100) / 100;
-        const cgst     = Math.round(subtotal * 0.025 * 100) / 100;
+        const delivery = subtotal >= DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE;
+        const gst      = Math.round(subtotal * GST_RATE  * 100) / 100;
+        const cgst     = Math.round(subtotal * CGST_RATE * 100) / 100;
         const coinsDisc = redeemCoins > 0 ? Math.min(redeemCoins, subtotal * 0.20) : 0;
-        
-        let couponDiscount = 0;
-        try {
-            const coupon = JSON.parse(localStorage.getItem("appliedCoupon"));
-            if (coupon && subtotal > 0) couponDiscount = coupon.discount;
-        } catch(e){}
-        
-        const total    = Math.max(0, subtotal + delivery + gst + cgst - coinsDisc - couponDiscount);
+        const total    = subtotal + delivery + gst + cgst - coinsDisc;
         // potential earn
         const potentialEarn = subtotal < 100 ? 20 : Math.floor(subtotal * 0.5);
-        return { subtotal, delivery, gst, cgst, coinsDisc, couponDiscount, total, potentialEarn };
+        return { subtotal, delivery, gst, cgst, coinsDisc, total, potentialEarn };
     }
 
     function render() {
@@ -1380,7 +1115,7 @@ function renderMenu(filterText, filterVeg, sort) {
         updateCartBadge();
     }
 
-    function renderTotals({ subtotal, delivery, gst, cgst, coinsDisc, couponDiscount, total, potentialEarn }) {
+    function renderTotals({ subtotal, delivery, gst, cgst, coinsDisc, total, potentialEarn }) {
         if (subtotalEl) subtotalEl.textContent = "₹" + subtotal.toFixed(0);
         if (deliveryEl) {
             deliveryEl.textContent = delivery === 0 ? "FREE" : "₹" + delivery;
@@ -1389,9 +1124,8 @@ function renderMenu(filterText, filterVeg, sort) {
         if (gstEl)  gstEl.textContent  = "₹" + gst.toFixed(2);
         if (cgstEl) cgstEl.textContent = "₹" + cgst.toFixed(2);
         if (discountEl) {
-            let totalDisc = coinsDisc + (couponDiscount || 0);
-            discountEl.textContent = totalDisc > 0 ? "−₹" + totalDisc.toFixed(0) : "—";
-            discountEl.classList.toggle("text-green-600", totalDisc > 0);
+            discountEl.textContent = coinsDisc > 0 ? "−₹" + coinsDisc.toFixed(0) : "—";
+            discountEl.classList.toggle("text-green-600", coinsDisc > 0);
         }
         if (totalEl) totalEl.textContent = "₹" + total.toFixed(0);
         if (coinsEarnEl) coinsEarnEl.textContent = "🪙 +" + potentialEarn + " coins on this order";
@@ -1438,38 +1172,13 @@ function renderMenu(filterText, filterVeg, sort) {
                 return;
             }
 
-            let address = "";
-            const flat = document.getElementById("addrFlat")?.value.trim();
-            const wing = document.getElementById("addrWing")?.value.trim();
-            const building = document.getElementById("addrBuilding")?.value.trim();
-            const landmark = document.getElementById("addrLandmark")?.value.trim();
-            const city = document.getElementById("addrCity")?.value.trim();
-            const direction = document.getElementById("addrDirection")?.value.trim();
-
-            if (document.getElementById("addrFlat")) {
-                if (!flat || !wing || !building || !city) {
-                    window.showAlert("Address Incomplete", 'Please fill out all required fields (Flat, Wing, Building).');
-                    return;
-                }
-                address = `${flat}, ${wing}, ${building}${landmark ? ', ' + landmark : ''}, ${city}.${direction ? ' (Instructions: ' + direction + ')' : ''}`;
-                localStorage.setItem("lastAddressData", JSON.stringify({ flat, wing, building, landmark, city, direction }));
-            } else {
-                // Fallback for generic inputs
-                const genericAddr = document.getElementById("deliveryAddress");
-                address = (genericAddr && genericAddr.value && genericAddr.value.trim()) || localStorage.getItem('lastAddress') || '';
-                if (!address) {
-                    window.showAlert("Address Required", 'Please provide delivery address.');
-                    if (genericAddr) genericAddr.focus();
-                    return;
-                }
-                if (genericAddr && genericAddr.value) localStorage.setItem('lastAddress', genericAddr.value.trim());
+            const address = (addressEl && addressEl.value && addressEl.value.trim()) || localStorage.getItem('lastAddress') || '';
+            if (!address) {
+                window.showAlert("Address Required", 'Please provide delivery address.');
+                if (addressEl) addressEl.focus();
+                return;
             }
-
-            let couponCode = null;
-            try {
-                const coupon = JSON.parse(localStorage.getItem("appliedCoupon"));
-                if (coupon) couponCode = coupon.code;
-            } catch(e) {}
+            if (addressEl && addressEl.value) localStorage.setItem('lastAddress', addressEl.value.trim());
 
             const payload = {
                 userEmail: email,

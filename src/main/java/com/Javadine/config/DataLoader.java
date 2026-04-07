@@ -76,54 +76,16 @@ public class DataLoader implements CommandLineRunner {
         }
 
         // Seed Default Owner
-        var owner = userRepo.findByEmail("removed-owner@example.invalid").orElseGet(com.Javadine.model.User::new);
-        owner.setName("Urban Eats Owner");
-        owner.setEmail("removed-owner@example.invalid");
-        owner.setPassword(passwordEncoder.encode("REMOVED_DEMO_PASSWORD"));
-        owner.setRole("OWNER");
-        owner.setEmailVerified(true);
-        userRepo.save(owner);
-        System.out.println("Seeded/updated default owner: removed-owner@example.invalid");
-
-        // Seed Default Manager
-        var manager = userRepo.findByEmail("manager@urbaneats.com").orElseGet(com.Javadine.model.User::new);
-        manager.setName("Restaurant Manager");
-        manager.setEmail("manager@urbaneats.com");
-        manager.setPassword(passwordEncoder.encode("manager123"));
-        manager.setRole("MANAGER");
-        manager.setEmailVerified(true);
-        userRepo.save(manager);
-        System.out.println("Seeded/updated default manager: manager@urbaneats.com");
-
-        // Seed Default Waiter
-        var waiter = userRepo.findByEmail("removed@example.invalid").orElseGet(com.Javadine.model.User::new);
-        waiter.setName("Restaurant Waiter");
-        waiter.setEmail("removed@example.invalid");
-        waiter.setPassword(passwordEncoder.encode("waiter123"));
-        waiter.setRole("WAITER");
-        waiter.setEmailVerified(true);
-        userRepo.save(waiter);
-        System.out.println("Seeded/updated default waiter: removed@example.invalid");
-
-        // Seed Default Kitchen Staff
-        var kitchen = userRepo.findByEmail("kitchen@urbaneats.com").orElseGet(com.Javadine.model.User::new);
-        kitchen.setName("Kitchen Staff");
-        kitchen.setEmail("kitchen@urbaneats.com");
-        kitchen.setPassword(passwordEncoder.encode("kitchen123"));
-        kitchen.setRole("KITCHEN");
-        kitchen.setEmailVerified(true);
-        userRepo.save(kitchen);
-        System.out.println("Seeded/updated default kitchen staff: kitchen@urbaneats.com");
-
-        // Seed Default Customer User
-        var customer = userRepo.findByEmail("customer@urbaneats.com").orElseGet(com.Javadine.model.User::new);
-        customer.setName("Test Customer");
-        customer.setEmail("customer@urbaneats.com");
-        customer.setPassword(passwordEncoder.encode("customer123"));
-        customer.setRole("USER");
-        customer.setEmailVerified(true);
-        userRepo.save(customer);
-        System.out.println("Seeded/updated default customer: customer@urbaneats.com");
+        if (userRepo.findByEmail("removed-owner@example.invalid").isEmpty()) {
+            com.Javadine.model.User owner = new com.Javadine.model.User();
+            owner.setName("Urban Eats Owner");
+            owner.setEmail("removed-owner@example.invalid");
+            owner.setPassword(passwordEncoder.encode("REMOVED_DEMO_PASSWORD"));
+            owner.setRole("OWNER");
+            owner.setEmailVerified(true);
+            userRepo.save(owner);
+            System.out.println("Seeded default owner: removed-owner@example.invalid");
+        }
     }
 
     private Food createWithCustomizations(String name, String category, double price, double rating, int eta, boolean veg, String img, List<Customization> customizations) {

@@ -33,9 +33,5 @@ public class Order {
     private int coinsRedeemed;         // coins spent at checkout for discount
     private double discountFromCoins;  // ₹ discount applied from coins
     private int coinsEarned;           // coins awarded after order placed
-
-    /* ---------- COUPONS ---------- */
-    private String couponCode;
-    private double couponDiscount;
 }
 
