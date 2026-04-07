@@ -84,7 +84,7 @@ public class SecurityConfig {
                                 "/order-details.html", "/contact.html", "/orders.html", "/my-bookings.html",
                                 "/careers.html", "/landing.html", "/about.html",
                                 "/owner.html", "/owner-menu.html", "/owner-orders.html", "/owner-feedback.html",
-                                "/*.js")
+                                "/kitchen.html", "/waiter.html", "/*.js")
                         .permitAll()
 
                         .requestMatchers("/reset-password").permitAll()
@@ -94,6 +94,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/chat/**").permitAll()
                         .requestMatchers("/api/jobs").permitAll()
                         .requestMatchers("/api/jobs/apply").permitAll()
+                        .requestMatchers("/api/dine-in/**").permitAll()
 
                         // allow public GETs for menu API
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/menu/**").permitAll()

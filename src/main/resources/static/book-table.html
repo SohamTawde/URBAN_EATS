@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Book a Table | URBAN EATS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/style.css" />
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: { 
+                extend: { 
+                    colors: { primary: "#e11d48", accent: "#facc15" },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    }
+                } 
+            }
+        };
+    </script>
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script defer src="/chatbot.js"></script>
+</head>
+<body class="bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 font-sans min-h-screen flex flex-col">
+
+<!-- Header -->
+<header class="bg-white/80 dark:bg-zinc-900/80 backdrop-blur-xl border-b border-zinc-200/50 dark:border-zinc-800 sticky top-0 z-50">
+    <nav class="max-w-[1500px] mx-auto flex items-center justify-between gap-4 px-6 py-4">
+        <a href="index.html" class="flex-shrink-0 group flex items-center gap-2">
+            <span class="text-xl md:text-2xl font-black text-zinc-900 dark:text-zinc-50 tracking-tight">URBAN<span class="text-primary">EATS</span></span>
+        </a>
+        <div class="hidden lg:flex items-center gap-10 font-bold text-sm text-zinc-500 dark:text-zinc-400">
+            <a href="index.html" class="hover:text-primary transition-colors">Home</a>
+            <a href="menu.html" class="hover:text-primary transition-colors">Menu</a>
+            <a href="book-table.html" class="text-primary">Book a Table</a>
+            <a href="orders.html" class="hover:text-primary transition-colors">My Orders</a>
+            <a href="about.html" class="hover:text-primary transition-colors">About</a>
+            <a href="careers.html" class="hover:text-primary transition-colors">Careers</a>
+            <a href="contact.html" class="hover:text-primary transition-colors">Contact</a>
+        </div>
+        <div class="flex items-center gap-4">
+            <button id="themeToggle" class="p-2.5 rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">🌙</button>
+            <div class="hidden sm:flex items-center gap-4 border-l border-zinc-200 dark:border-zinc-700 pl-4">
+                <a href="my-bookings.html" class="text-sm font-semibold text-zinc-600 dark:text-zinc-300 hover:text-primary transition-colors">Reservations</a>
+                <a href="cart.html" class="relative p-2.5 rounded-full bg-zinc-100/50 dark:bg-zinc-800/50 hover:bg-zinc-100 transition-colors">
+                    <span class="text-xl">🛒</span>
+                    <span id="cartBadge" class="absolute top-0 right-0 bg-primary text-white text-[10px] font-black px-1.5 py-0.5 rounded-full shadow-lg border-2 border-white dark:border-zinc-900">0</span>
+                </a>
+                <a id="authLink" href="auth.html" class="rounded-full px-6 py-2.5 bg-zinc-900 text-white text-sm font-bold hover:bg-zinc-800 shadow-xl shadow-zinc-900/10 transition-all active:scale-95">Sign In</a>
+                <div id="welcomeUser" class="hidden text-sm font-black text-primary"></div>
+                <button id="logoutBtn" class="hidden rounded-full px-5 py-2 border-2 border-zinc-200 dark:border-zinc-700 text-sm font-bold hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-all">Log Out</button>
+            </div>
+        </div>
+    </nav>
+</header>
+
+<main class="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 py-12">
+    <!-- Banner -->
+    <div class="mb-12 rounded-3xl overflow-hidden bg-[url('/assets/restaurant-bg.jpg')] bg-cover bg-center relative shadow-2xl">
+        <div class="absolute inset-0 bg-primary/80 mix-blend-multiply backdrop-blur-sm"></div>
+        <div class="relative p-8 sm:p-12 text-white text-center flex flex-col items-center">
+            <div class="inline-flex items-center gap-2 mb-4 px-4 py-2 rounded-full bg-white/20 text-xs sm:text-sm uppercase tracking-[0.3em] font-bold shadow-lg border border-white/30 backdrop-blur-md">
+                🎉 Exclusive Offer 🎉
+            </div>
+            <h2 class="text-3xl sm:text-5xl font-serif font-bold max-w-4xl leading-tight mb-4 drop-shadow-xl">
+                FLAT 15% OFF ON FINAL BILL PAYMENT
+            </h2>
+            <p class="text-lg sm:text-xl font-medium text-white/90 max-w-2xl drop-shadow-md">
+                IF TABLES ARE BOOKED VIA THE URBAN EATS APPLICATION
+            </p>
+        </div>
+    </div>
+
+    <!-- Selection Options -->
+    <div class="text-center mb-10">
+        <h3 class="text-2xl font-bold mb-6">What would you like to book?</h3>
+        <div class="inline-flex bg-zinc-200 dark:bg-zinc-800 rounded-full p-1 shadow-inner relative">
+            <!-- Active Bubble Background -->
+            <div id="tabIndicator" class="absolute left-1 top-1 bottom-1 w-[calc(50%-4px)] bg-white dark:bg-zinc-900 rounded-full shadow-lg transition-transform duration-300 ease-out z-0"></div>
+            
+            <button id="tabDineIn" class="relative z-10 px-8 py-3 rounded-full text-sm font-bold transition-colors w-48 sm:w-64 text-zinc-900 dark:text-white">
+                Dine-in Tables
+            </button>
+            <button id="tabPartyHall" class="relative z-10 px-8 py-3 rounded-full text-sm font-bold transition-colors w-48 sm:w-64 text-zinc-500 dark:text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200">
+                Party Hall
+            </button>
+        </div>
+    </div>
+
+    <!-- Dine In Section -->
+    <div id="dineInSection" class="bg-white dark:bg-zinc-900 rounded-3xl p-6 sm:p-10 shadow-xl border border-zinc-100 dark:border-zinc-800 transition-all duration-500">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+            <div>
+                <label class="font-bold text-xs text-zinc-500 uppercase tracking-widest block mb-2">Number of Guests</label>
+                <input id="guestCount" type="number" min="1" max="20" value="2" class="w-full px-5 py-4 rounded-2xl border-2 border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:ring-2 focus:ring-primary outline-none transition-all text-lg font-semibold" />
+            </div>
+            <div>
+                <label class="font-bold text-xs text-zinc-500 uppercase tracking-widest block mb-2">Special Occasion</label>
+                <input id="dineInOccasion" type="text" placeholder="e.g. Birthday, Anniversary" class="w-full px-5 py-4 rounded-2xl border-2 border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:ring-2 focus:ring-primary outline-none transition-all text-lg" />
+            </div>
+            <div>
+                <label class="font-bold text-xs text-zinc-500 uppercase tracking-widest block mb-2">Date & Time</label>
+                <input id="dineInDateTime" type="datetime-local" class="w-full px-5 py-4 rounded-2xl border-2 border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:ring-2 focus:ring-primary outline-none transition-all text-lg" />
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <h4 class="font-bold text-xl mb-2">Select Your Table</h4>
+            <p class="text-sm text-zinc-500 mb-6">Showing tables suitable for your party size. Click a table to select it.</p>
+            
+            <div id="tableGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mb-8">
+                <!-- Populated via JS -->
+            </div>
+            
+            <div class="flex flex-wrap gap-4 text-sm font-semibold justify-center bg-zinc-50 dark:bg-zinc-800/50 py-3 rounded-xl">
+                <span class="flex items-center gap-2"><span class="w-4 h-4 rounded-full bg-emerald-100 border-2 border-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.3)]"></span> Available</span>
+                <span class="flex items-center gap-2"><span class="w-4 h-4 rounded-full bg-rose-500 shadow-[0_0_10px_rgba(225,29,72,0.5)]"></span> Occupied</span>
+                <span class="flex items-center gap-2"><span class="w-4 h-4 rounded-full bg-primary text-white flex items-center justify-center text-[10px]">✓</span> Selected</span>
+            </div>
+        </div>
+
+        <div id="dineInPaymentBox" class="hidden mt-10 p-6 sm:p-8 rounded-3xl bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700">
+            <h4 class="font-bold text-2xl mb-6">Payment Summary</h4>
+            <div class="space-y-3 mb-6 font-medium">
+                <div class="flex justify-between">
+                    <span class="text-zinc-500">Reservation Fee per Guest</span>
+                    <span>₹59.00</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-zinc-500" id="guestCountSummary">Guests (2)</span>
+                    <span id="subtotalSummary">₹118.00</span>
+                </div>
+                <div class="flex justify-between text-sm text-zinc-500">
+                    <span>GST (3%)</span>
+                    <span id="taxSummary">₹3.54</span>
+                </div>
+                <div class="pt-3 border-t border-zinc-200 dark:border-zinc-700 flex justify-between font-bold text-xl">
+                    <span>Total Amount</span>
+                    <span id="totalSummary" class="text-primary">₹121.54</span>
+                </div>
+            </div>
+            <div class="p-4 rounded-xl bg-orange-100 dark:bg-orange-950/30 text-orange-800 dark:text-orange-200 text-sm font-semibold mb-6 flex items-start gap-3">
+                <span class="text-xl">ℹ️</span>
+                <p>The booking charge of ₹59 per guest will be fully adjusted on your final bill payment at the restaurant.</p>
+            </div>
+            <button id="bookTableBtn" class="w-full py-4 rounded-full bg-primary text-white font-black text-lg hover:bg-rose-700 shadow-xl shadow-primary/30 transition-all active:scale-95 flex items-center justify-center gap-2">
+                Pay <span id="btnTotal">₹121.54</span> & Book Table
+            </button>
+        </div>
+    </div>
+
+    <!-- Party Hall Section -->
+    <div id="partyHallSection" class="hidden bg-white dark:bg-zinc-900 rounded-3xl p-6 sm:p-10 shadow-xl border border-zinc-100 dark:border-zinc-800 transition-all duration-500">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-10">
+            <div>
+                <label class="font-bold text-xs text-zinc-500 uppercase tracking-widest block mb-2">Number of Guests</label>
+                <select id="hallGuestCount" class="w-full px-5 py-4 rounded-2xl border-2 border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:ring-2 focus:ring-primary outline-none transition-all text-lg font-semibold appearance-none">
+                    <option value="" disabled selected>Select guest range</option>
+                    <option value="50-100">50 - 100 Guests</option>
+                    <option value="100-150">100 - 150 Guests</option>
+                </select>
+            </div>
+            <div>
+                <label class="font-bold text-xs text-zinc-500 uppercase tracking-widest block mb-2">Event Occasion</label>
+                <input id="hallOccasion" type="text" placeholder="e.g. Corporate Event, Wedding" class="w-full px-5 py-4 rounded-2xl border-2 border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:ring-2 focus:ring-primary outline-none transition-all text-lg" />
+            </div>
+            <div>
+                <label class="font-bold text-xs text-zinc-500 uppercase tracking-widest block mb-2">Date & Time</label>
+                <input id="hallDateTime" type="datetime-local" class="w-full px-5 py-4 rounded-2xl border-2 border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:ring-2 focus:ring-primary outline-none transition-all text-lg" />
+            </div>
+            <div>
+                <label class="font-bold text-xs text-zinc-500 uppercase tracking-widest block mb-2">Hours Required</label>
+                <div class="relative">
+                    <input id="hallHours" type="number" min="1" max="24" value="1" class="w-full px-5 py-4 rounded-2xl border-2 border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:ring-2 focus:ring-primary outline-none transition-all text-lg font-semibold" />
+                    <span class="absolute right-5 top-1/2 -translate-y-1/2 text-zinc-400 font-bold">hrs</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="hallPaymentBox" class="mt-10 p-6 sm:p-8 rounded-3xl bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700">
+            <h4 class="font-bold text-2xl mb-6">Party Hall Quotation</h4>
+            <div class="space-y-3 mb-6 font-medium">
+                <div class="flex justify-between text-lg">
+                    <span class="text-zinc-500">Hourly Rate</span>
+                    <span>₹12,000.00</span>
+                </div>
+                <div class="flex justify-between text-lg">
+                    <span class="text-zinc-500" id="hallHoursSummary">Duration (1 hour)</span>
+                    <span id="hallSubtotal">₹12,000.00</span>
+                </div>
+                <div class="pt-4 mt-2 border-t text-sm border-zinc-200 dark:border-zinc-700 flex justify-between">
+                    <span class="text-emerald-600 dark:text-emerald-400 font-bold">URBAN EATS Application Discount (15%)</span>
+                    <span id="hallDiscount" class="text-emerald-600 dark:text-emerald-400 font-bold">-₹1,800.00</span>
+                </div>
+                <!-- Adding 18% GST standard for hall bookings -->
+                <div class="flex justify-between text-sm text-zinc-500">
+                    <span>GST (18%)</span>
+                    <span id="hallTax">₹1,836.00</span>
+                </div>
+                <div class="pt-4 border-t border-zinc-200 dark:border-zinc-700 flex justify-between font-black text-2xl">
+                    <span>Final Amount</span>
+                    <span id="hallTotalSummary" class="text-primary">₹12,036.00</span>
+                </div>
+            </div>
+            <button id="bookHallBtn" class="w-full py-4 rounded-full bg-primary text-white font-black text-lg hover:bg-rose-700 shadow-xl shadow-primary/30 transition-all active:scale-95 flex items-center justify-center gap-2">
+                Pay <span id="hallBtnTotal">₹12,036.00</span> & Book Hall
+            </button>
+        </div>
+    </div>
+</main>
+
+<!-- Success Modal -->
+<div id="successModal" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-[110] backdrop-blur-sm opacity-0 transition-opacity duration-300">
+    <div class="bg-white dark:bg-zinc-900 rounded-[2rem] p-10 w-full max-w-sm text-center shadow-2xl transform scale-90 transition-transform duration-300">
+        <div class="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-6">
+            <span class="text-4xl">✅</span>
+        </div>
+        <h3 class="text-2xl font-black mb-2">Booking Confirmed!</h3>
+        <p class="text-zinc-500 mb-8" id="successMessage">Your table has been reserved successfully.</p>
+        <button id="closeSuccessBtn" class="w-full py-3 rounded-full border-2 border-zinc-200 font-bold hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors">Done</button>
+    </div>
+</div>
+
+<!-- Footer -->
+<footer class="bg-zinc-900 text-zinc-400 py-8 border-t border-zinc-800 text-center text-sm mt-auto">
+    © 2026 URBAN EATS. All rights reserved. Crafted with passion by Urban Eats Team.
+</footer>
+
+<script src="/script.js"></script>
+<script src="/book-table.js"></script>
+</body>
+</html>

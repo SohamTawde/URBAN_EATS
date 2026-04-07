@@ -291,7 +291,7 @@ LOYALTY COINS SYSTEM:
 
 INSTRUCTIONS:
 - CRITICAL: You are an automated system capable of editing databases. Output exact JSON tags at the very end of your response to perform actions. Do NOT tell the owner to do it manually.
-- CRITICAL: NEVER wrap output tags in markdown code blocks. They MUST be raw text.
+- CRITICAL: NEVER wrap output tags in markdown code blocks. They MUST be raw text. Do NOT output \`\`\`json or \`\`\` inside the brackets.
 - Speak professionally. Use line breaks, bullets, and emojis (\ud83d\udcb0, \ud83d\udce6, \ud83d\udcc5, \u2b50, \ud83e\ude99) for readable output. Use **bold** for key numbers.
 - Identify Indian regional dishes correctly.
 - IF THE OWNER ASKS TO ADD A MENU ITEM:
@@ -367,8 +367,22 @@ INSTRUCTIONS:
             let historyText = this.history.map(msg => `${msg.role === 'user' ? 'User' : 'Assistant'}: ${msg.content}`).join("\\n");
             const fullPrompt = `System context: ${systemPrompt}\\n\\nConversation History:\\n${historyText}\\n\\nUser request: ${text}`;
             
-            // Call Puter AI Chat
-            const response = await puter.ai.chat(fullPrompt, {model: 'gpt-4o-mini'});
+            // Call Puter AI Chat with Fallback Mechanism
+            let response;
+            try {
+                // Primary model
+                response = await puter.ai.chat(fullPrompt, {model: 'gpt-4o-mini'});
+            } catch (primaryErr) {
+                console.warn("Primary AI model (gpt-4o-mini) failed, switching to fallback model...", primaryErr);
+                try {
+                    // Secondary fallback model
+                    response = await puter.ai.chat(fullPrompt, {model: 'claude-3-5-sonnet'});
+                } catch (secondaryErr) {
+                    console.warn("Secondary AI model (claude-3-5-sonnet) failed, using default model...", secondaryErr);
+                    // Default fallback (Puter automatically picks the best default available)
+                    response = await puter.ai.chat(fullPrompt);
+                }
+            }
 
             // Add to history (keep recent messages)
             this.history.push({role: 'user', content: text});
@@ -380,13 +394,62 @@ INSTRUCTIONS:
                 .replace(/-{2,}/g, '') // remove double hyphens
                 .replace(/#/g, ''); // remove hashes
 
-            const addItemMatch   = cleanResponse.match(/\[ADD_ITEM:\s*(\{[\s\S]*?\})\s*\]/);
-            const editItemMatch  = cleanResponse.match(/\[EDIT_ITEM:\s*(\{[\s\S]*?\})\s*\]/);
-            const addCartMatch   = cleanResponse.match(/\[ADD_CART:\s*(\{[\s\S]*?\})\s*\]/);
-            const removeCartMatch = cleanResponse.match(/\[REMOVE_CART:\s*(\{[\s\S]*?\})\s*\]/);
-            const bookSeatMatch  = cleanResponse.match(/\[BOOK_SEAT:\s*(\{[\s\S]*?\})\s*\]/);
-            const updOrderMatch  = cleanResponse.match(/\[UPDATE_ORDER_STATUS:\s*(\{[\s\S]*?\})\s*\]/);
-            const updResvMatch   = cleanResponse.match(/\[UPDATE_RESERVATION_STATUS:\s*(\{[\s\S]*?\})\s*\]/);
+            // Helper for extracting JSON from custom tags without fragile regex
+            const extractPayload = (text, tag) => {
+                const prefix = `[${tag}:`;
+                const prefixIndex = text.indexOf(prefix);
+                if (prefixIndex === -1) return null;
+                
+                let startIdx = text.indexOf('{', prefixIndex);
+                if (startIdx === -1) return null;
+                
+                let openBraces = 0;
+                let endIdx = -1;
+                let inString = false;
+                let escapeNext = false;
+                
+                for (let i = startIdx; i < text.length; i++) {
+                    const char = text[i];
+                    
+                    if (escapeNext) {
+                        escapeNext = false;
+                        continue;
+                    }
+                    if (char === '\\') {
+                        escapeNext = true;
+                        continue;
+                    }
+                    if (char === '"') {
+                        inString = !inString;
+                        continue;
+                    }
+                    
+                    if (!inString) {
+                        if (char === '{') openBraces++;
+                        if (char === '}') openBraces--;
+                        
+                        if (openBraces === 0) {
+                            endIdx = i;
+                            break;
+                        }
+                    }
+                }
+                
+                if (endIdx !== -1) {
+                    let jsonStr = text.substring(startIdx, endIdx + 1);
+                    jsonStr = jsonStr.replace(/```json/gi, '').replace(/```/g, '').trim();
+                    try { return JSON.parse(jsonStr); } catch (e) { console.error("Parse err", tag, jsonStr, e); }
+                }
+                return null;
+            };
+
+            const ownerActionPayload = extractPayload(cleanResponse, 'ADD_ITEM');
+            const ownerEditPayload   = extractPayload(cleanResponse, 'EDIT_ITEM');
+            const customerBookPayload = extractPayload(cleanResponse, 'BOOK_SEAT');
+            const addCartPayload     = extractPayload(cleanResponse, 'ADD_CART');
+            const removeCartPayload  = extractPayload(cleanResponse, 'REMOVE_CART');
+            const updOrderPayload    = extractPayload(cleanResponse, 'UPDATE_ORDER_STATUS');
+            const updResvPayload     = extractPayload(cleanResponse, 'UPDATE_RESERVATION_STATUS');
 
             let displayResponse = cleanResponse
                 .replace(/\[ADD_ITEM:[\s\S]*?\]/g, '')
@@ -398,25 +461,12 @@ INSTRUCTIONS:
                 .replace(/\[UPDATE_RESERVATION_STATUS:[\s\S]*?\]/g, '')
                 .replace(/\[.*?_CART:[\s\S]*?\]/g, '')
                 .trim();
-
-            let ownerActionPayload = null;
-            if (addItemMatch) {
-                try { ownerActionPayload = JSON.parse(addItemMatch[1]); } catch (e) {}
-            }
-            let ownerEditPayload = null;
-            if (editItemMatch) {
-                try { ownerEditPayload = JSON.parse(editItemMatch[1]); } catch (e) {}
-            }
-            let customerBookPayload = null;
-            if (bookSeatMatch) {
-                try { customerBookPayload = JSON.parse(bookSeatMatch[1]); } catch (e) {}
-            }
             
             // Cart Actions (Customer)
             if (this.context === 'customer') {
-                if (addCartMatch) {
+                if (addCartPayload) {
                     try {
-                        const payload = JSON.parse(addCartMatch[1]);
+                        const payload = addCartPayload;
                         const product = (window.PRODUCTS || []).find(p => p.id === payload.id);
                         if (product && window.addOrUpdateCartItem) {
                             window.addOrUpdateCartItem(product.id, {
@@ -429,9 +479,9 @@ INSTRUCTIONS:
                         }
                     } catch (e) { console.error("Cart add error", e); }
                 }
-                if (removeCartMatch) {
+                if (removeCartPayload) {
                     try {
-                        const payload = JSON.parse(removeCartMatch[1]);
+                        const payload = removeCartPayload;
                         if (window.removeCartItem) {
                             window.removeCartItem(payload.id);
                             displayResponse += " I've removed that from your cart.";
