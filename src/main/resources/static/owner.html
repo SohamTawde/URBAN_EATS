@@ -71,6 +71,9 @@
         <button class="tab flex-1 px-4 py-2 rounded-full text-sm font-medium" data-tab="feedback">
             Feedback
         </button>
+        <button class="tab flex-1 px-4 py-2 rounded-full text-sm font-medium" data-tab="coupons">
+            Coupons
+        </button>
     </div>
 
     <!-- ================= ANALYTICS ================= -->
@@ -147,6 +150,19 @@
         <h3 class="text-xl font-bold mb-4">Customer Feedback</h3>
         <div id="feedbackList" class="space-y-4">
             <p class="text-zinc-500">Loading feedback...</p>
+        </div>
+    </section>
+
+    <!-- ================= COUPONS ================= -->
+    <section id="coupons" class="tab-content hidden">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="text-2xl font-bold">Coupons</h3>
+            <button onclick="openAddCouponModal()" class="px-4 py-2 rounded-xl bg-primary text-white">
+                Create Coupon
+            </button>
+        </div>
+        <div id="couponsList" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+            <!-- Coupons will be loaded here -->
         </div>
     </section>
 
@@ -253,6 +269,34 @@
         <div class="flex justify-end gap-3 mt-6">
             <button onclick="closeJobModal()" class="px-5 py-2.5 border rounded-xl text-zinc-600 hover:bg-zinc-100 font-medium transition-colors">Cancel</button>
             <button onclick="saveJobListing()" class="px-6 py-2.5 bg-primary text-white rounded-xl shadow-md hover:shadow-lg font-medium transition-all">Save</button>
+        </div>
+    </div>
+</div>
+
+<!-- ADD COUPON MODAL -->
+<div id="couponModal" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-50 p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl">
+        <h3 class="text-xl font-bold mb-4">Create Coupon</h3>
+        
+        <input type="hidden" id="couponId" />
+        <div class="space-y-4">
+            <input id="couponCode" placeholder="Code (e.g. WELCOME100) (Uppercase recommended)" class="w-full border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary uppercase"/>
+            <input id="couponDiscount" type="number" placeholder="Discount Amount (e.g. 100)" class="w-full border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary"/>
+            <input id="couponMinCart" type="number" placeholder="Minimum Cart Value (e.g. 100)" class="w-full border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary"/>
+            <select id="couponTargetUsers" class="w-full border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary">
+                <option value="ALL_USERS">All Users</option>
+                <option value="NEW_USERS">New Users Only</option>
+            </select>
+            <textarea id="couponTerms" placeholder="Terms & Conditions (e.g. Valid once per user)" rows="2" class="w-full border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary"></textarea>
+            <label class="flex items-center gap-2 text-sm pt-2">
+                <input type="checkbox" id="couponActive" checked/>
+                Active Status
+            </label>
+        </div>
+
+        <div class="flex justify-end gap-3 mt-6">
+            <button onclick="closeCouponModal()" class="px-5 py-2.5 border rounded-xl text-zinc-600 hover:bg-zinc-100 font-medium transition-colors">Cancel</button>
+            <button onclick="saveCoupon()" class="px-6 py-2.5 bg-primary text-white rounded-xl shadow-md hover:shadow-lg font-medium transition-all">Save</button>
         </div>
     </div>
 </div>

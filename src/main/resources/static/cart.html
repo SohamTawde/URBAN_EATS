@@ -72,9 +72,19 @@
 <main class="max-w-4xl mx-auto px-4 py-10">
     <h2 class="text-3xl font-bold mb-6">Your Cart</h2>
     <div id="cartList" class="space-y-4"></div>
+    <div class="glass mt-6 p-5 rounded-2xl flex items-center justify-between">
+        <div>
+            <h3 class="text-sm font-bold uppercase tracking-wider text-zinc-800 dark:text-zinc-100 mb-1">🎁 Apply Coupon</h3>
+            <p id="appliedCouponText" class="text-xs text-zinc-500">No coupon applied</p>
+        </div>
+        <button id="couponActionBtn" onclick="openApplyCouponModal()" class="px-5 py-2.5 rounded-xl border-2 border-primary text-primary hover:bg-primary hover:text-white transition-all text-sm font-bold shadow-sm bg-white dark:bg-zinc-900">
+            View Coupons
+        </button>
+    </div>
+
     <div class="glass mt-8 p-6 rounded-2xl flex items-center justify-between">
         <div class="text-xl">Total: <span id="cartTotal" class="font-bold text-primary">₹0</span></div>
-        <button id="checkoutBtn" class="rounded-2xl px-6 py-3 bg-gradient-to-r from-primary to-rose-700 text-white hover:opacity-95">
+        <button id="checkoutBtn" class="rounded-2xl px-6 py-3 bg-gradient-to-r from-primary to-rose-700 text-white hover:opacity-95 text-sm font-bold shadow-xl">
             Proceed to Checkout
         </button>
     </div>
@@ -120,5 +130,22 @@
         window.location.href = "checkout.html";
     });
 </script>
+</script>
+
+<!-- APPLY COUPON MODAL -->
+<div id="applyCouponModal" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+    <div class="bg-white dark:bg-zinc-900 w-full max-w-md rounded-3xl p-6 shadow-2xl border border-zinc-200 dark:border-zinc-800">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="text-xl font-black text-zinc-900 dark:text-white tracking-tight">Available Coupons</h3>
+            <button onclick="closeApplyCouponModal()" class="p-2 bg-zinc-100 dark:bg-zinc-800 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+        </div>
+        <div id="activeCouponsList" class="space-y-4 max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">
+            <!-- Coupons dynamically injected here -->
+        </div>
+    </div>
+</div>
+
 </body>
 </html>

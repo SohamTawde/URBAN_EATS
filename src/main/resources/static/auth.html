@@ -191,6 +191,37 @@
     </div>
 </section>
 
+<!-- LOCATION VERIFICATION MODAL -->
+<div id="locationModal" class="fixed inset-0 bg-zinc-950/90 backdrop-blur-md hidden flex items-center justify-center z-[100] p-4 text-center">
+    <div class="bg-white dark:bg-zinc-900 w-full max-w-sm rounded-3xl shadow-2xl p-8 relative">
+        <div class="w-16 h-16 bg-rose-100 text-primary rounded-full flex items-center justify-center mx-auto mb-6">
+            <span class="text-3xl">📍</span>
+        </div>
+        <h3 class="text-2xl font-black text-zinc-900 dark:text-white mb-2">Location Check</h3>
+        <p class="text-sm text-zinc-500 dark:text-zinc-400 mb-6">We currently only serve within 20km of our Thane kitchen.</p>
+
+        <p id="locationErrorMsg" class="hidden text-red-500 text-sm font-bold bg-red-50 dark:bg-red-500/10 p-3 rounded-xl mb-4"></p>
+
+        <button onclick="window.requestGPSLocation()" class="w-full bg-primary hover:bg-rose-600 text-white font-black py-4 rounded-xl shadow-lg shadow-primary/20 transition-all active:scale-95 mb-4 flex justify-center items-center gap-2">
+            Allow GPS Access
+        </button>
+
+        <div class="flex items-center my-4">
+            <div class="flex-grow h-px bg-zinc-200 dark:bg-zinc-700"></div>
+            <span class="flex-shrink-0 px-4 text-xs font-bold text-zinc-400 uppercase tracking-widest">OR</span>
+            <div class="flex-grow h-px bg-zinc-200 dark:bg-zinc-700"></div>
+        </div>
+
+        <div class="text-left">
+            <label class="block text-xs font-bold text-zinc-500 uppercase tracking-widest mb-2">Enter Address Manually</label>
+            <div class="flex gap-2">
+                <input id="manualAddressInput" type="text" placeholder="E.g., Powai, Mumbai" class="flex-1 w-full bg-zinc-50 dark:bg-[#252A30] border border-zinc-200 dark:border-zinc-700 text-sm rounded-xl px-4 py-3 outline-none focus:border-primary text-zinc-900 dark:text-white">
+                <button onclick="window.checkManualLocation()" class="bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 font-bold px-4 rounded-xl active:scale-95 transition-all shadow-md shrink-0">Check</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <footer class="mt-16 bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300">
     <div class="max-w-7xl mx-auto px-4 py-10 grid md:grid-cols-3 gap-6">
         <div>
@@ -230,6 +261,124 @@
         }
 
         // ==========================================
+        // LOCATION VERIFICATION LOGIC
+        // ==========================================
+        const THANE_LAT = 19.2183;
+        const THANE_LNG = 72.9781;
+        const MAX_RADIUS_KM = 20;
+
+        function getDistanceFromLatLonInKm(lat1, lon1, lat2, lon2) {
+            var R = 6371; 
+            var dLat = deg2rad(lat2-lat1);  
+            var dLon = deg2rad(lon2-lon1); 
+            var a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                    Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) * 
+                    Math.sin(dLon/2) * Math.sin(dLon/2); 
+            var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)); 
+            return R * c; 
+        }
+
+        function deg2rad(deg) { return deg * (Math.PI/180); }
+
+        let pendingRole = "USER";
+
+        function showLocationPopup(role) {
+            pendingRole = role;
+            if (role === "OWNER") {
+                finishLoginRedirect();
+                return;
+            }
+            document.getElementById("locationModal").classList.remove("hidden");
+            document.getElementById("locationModal").classList.add("flex");
+        }
+
+        function setLocationError(msg) {
+            const errEl = document.getElementById("locationErrorMsg");
+            errEl.textContent = msg;
+            errEl.classList.remove("hidden");
+        }
+
+        function clearLocationError() {
+            document.getElementById("locationErrorMsg").classList.add("hidden");
+        }
+
+        window.verifyCoordinates = function(lat, lng) {
+            const dist = getDistanceFromLatLonInKm(THANE_LAT, THANE_LNG, lat, lng);
+            if (dist <= MAX_RADIUS_KM) {
+                clearLocationError();
+                document.getElementById("locationModal").classList.add("hidden");
+                document.getElementById("locationModal").classList.remove("flex");
+                localStorage.setItem("locationVerified", "true");
+                finishLoginRedirect();
+            } else {
+                setLocationError(`Sorry, that location is ${Math.round(dist)}km away. We only serve within 20km. Please try entering a different address manually.`);
+            }
+        };
+
+        window.requestGPSLocation = function() {
+            clearLocationError();
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        window.verifyCoordinates(position.coords.latitude, position.coords.longitude);
+                    },
+                    (error) => {
+                        let msg = "Could not get your location.";
+                        if(error.code === 1) msg = "Location permission denied. Please enter manually.";
+                        setLocationError(msg);
+                    },
+                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+                );
+            } else {
+                setLocationError("Geolocation is not supported by your browser.");
+            }
+        };
+
+        window.checkManualLocation = async function() {
+            clearLocationError();
+            const address = document.getElementById("manualAddressInput").value.trim();
+            if (!address) {
+                setLocationError("Please enter an address.");
+                return;
+            }
+
+            const btn = document.querySelector("#manualAddressInput + button");
+            const oldText = btn.textContent;
+            btn.textContent = "Wait...";
+            btn.disabled = true;
+
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(address)}`);
+                const data = await res.json();
+
+                if (data && data.length > 0) {
+                    const lat = parseFloat(data[0].lat);
+                    const lon = parseFloat(data[0].lon);
+                    window.verifyCoordinates(lat, lon);
+                } else {
+                    setLocationError("Could not find that address. Try being more specific.");
+                }
+            } catch (e) {
+                console.error("Geocoding error", e);
+                setLocationError("Error verifying address. Please try again.");
+            } finally {
+                btn.textContent = oldText;
+                btn.disabled = false;
+            }
+        };
+
+        function finishLoginRedirect() {
+            showMessage("Login successful! Redirecting...");
+            setTimeout(() => {
+                if (pendingRole === "OWNER") {
+                    window.location.href = "owner.html";
+                } else {
+                    window.location.href = "index.html";
+                }
+            }, 700);
+        }
+
+        // ==========================================
         // OAUTH2 SUCCESS HANDLER (from URL Params)
         // ==========================================
         const urlParams = new URLSearchParams(window.location.search);
@@ -244,20 +393,12 @@
             // Clean url so tokens aren't left in history
             window.history.replaceState({}, document.title, window.location.pathname);
             
-            showMessage("Google login successful! Redirecting...");
-            
             // Immediately update navbar if standard function exists
             if (typeof window.updateNavbarAuthState === "function") {
                 try { window.updateNavbarAuthState(); } catch (e) { console.warn("updateNavbarAuthState failed:", e); }
             }
 
-            setTimeout(() => {
-                if (role === "OWNER") {
-                    window.location.href = "owner.html";
-                } else {
-                    window.location.href = "index.html";
-                }
-            }, 700);
+            showLocationPopup(role);
             return; // Stop running rest of script
         }
         // ==========================================
@@ -321,16 +462,7 @@
                         try { window.updateNavbarAuthState(); } catch (e) { console.warn("updateNavbarAuthState failed:", e); }
                     }
 
-                    showMessage("Login successful! Redirecting...");
-
-                    // redirect based on role (OWNER -> owner dashboard)
-                    setTimeout(() => {
-                        if (role === "OWNER") {
-                            window.location.href = "owner.html";
-                        } else {
-                            window.location.href = "index.html";
-                        }
-                    }, 700);
+                    showLocationPopup(role);
                 } else {
                     showMessage(data.message || "Login failed", "error");
                 }

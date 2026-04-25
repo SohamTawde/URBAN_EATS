@@ -1,7 +1,10 @@
 package com.Javadine.controller;
 
 import com.Javadine.model.Order;
+import com.Javadine.model.Coupon;
 import com.Javadine.service.OrderService;
+import com.Javadine.repository.CouponRepository;
+import com.Javadine.repository.OrderRepository;
 import com.Javadine.security.JwtUtil;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -26,11 +29,15 @@ public class OrderController {
     private final OrderService service;
     private final JwtUtil jwtUtil;
     private final LoyaltyController loyaltyController;
+    private final CouponRepository couponRepository;
+    private final OrderRepository orderRepository;
 
-    public OrderController(OrderService service, JwtUtil jwtUtil, LoyaltyController loyaltyController) {
+    public OrderController(OrderService service, JwtUtil jwtUtil, LoyaltyController loyaltyController, CouponRepository couponRepository, OrderRepository orderRepository) {
         this.service = service;
         this.jwtUtil = jwtUtil;
         this.loyaltyController = loyaltyController;
+        this.couponRepository = couponRepository;
+        this.orderRepository = orderRepository;
     }
 
     /**
@@ -101,8 +108,36 @@ public class OrderController {
                 order.setDiscountFromCoins(0.0);
             }
 
+            // --- Exclusivity Check ---
+            if (order.getCoinsRedeemed() > 0 && order.getCouponCode() != null && !order.getCouponCode().isBlank()) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Coupons and Loyalty Coins cannot be used together in the same order"));
+            }
+
+            // --- Coupon handling ---
+            double couponDiscount = 0.0;
+            if (order.getCouponCode() != null && !order.getCouponCode().isBlank()) {
+                Coupon coupon = couponRepository.findByCodeIgnoreCase(order.getCouponCode().trim());
+                if (coupon == null || !coupon.isActive()) {
+                    return ResponseEntity.badRequest().body(Map.of("error", "Invalid or inactive coupon."));
+                }
+                if (subtotal < coupon.getMinCartValue()) {
+                    return ResponseEntity.badRequest().body(Map.of("error", "Minimum cart value for this coupon is ₹" + coupon.getMinCartValue()));
+                }
+                long orderCount = orderRepository.countByUserEmail(email);
+                if ("NEW_USERS".equalsIgnoreCase(coupon.getTargetUsers()) && orderCount > 0) {
+                    return ResponseEntity.badRequest().body(Map.of("error", "This coupon is only for new users."));
+                }
+                couponDiscount = coupon.getDiscountValue();
+                order.setDiscountFromCoupon(couponDiscount);
+            } else {
+                order.setCouponCode(null);
+                order.setDiscountFromCoupon(0.0);
+            }
+
             // --- Grand total ---
-            double total = subtotal + deliveryCharge + gstAmt + cgstAmt - discount;
+            double total = subtotal + deliveryCharge + gstAmt + cgstAmt - discount - couponDiscount;
+            // Prevent negative total
+            if (total < 0) total = 0.0;
             order.setTotal(Math.round(total * 100.0) / 100.0);
 
             // --- Save order ---
@@ -165,6 +200,24 @@ public class OrderController {
                 .map(order -> {
                     order.setStatus(newStatus.trim());
                     return ResponseEntity.ok(service.update(order));
+                })
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    // CUSTOMER: Cancel order
+    @PutMapping("/{id}/cancel")
+    public ResponseEntity<?> cancelOrder(@PathVariable String id, Principal principal) {
+        return service.findById(id)
+                .map(order -> {
+                    if (order.getUserEmail().equalsIgnoreCase(principal.getName())) {
+                        if ("Pending".equalsIgnoreCase(order.getStatus())) {
+                            order.setStatus("Cancelled");
+                            return ResponseEntity.ok(service.update(order));
+                        } else {
+                            return ResponseEntity.badRequest().body(Map.of("error", "Order cannot be cancelled at this stage."));
+                        }
+                    }
+                    return ResponseEntity.status(403).body(Map.of("error", "Access denied"));
                 })
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }

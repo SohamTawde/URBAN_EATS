@@ -51,6 +51,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 loadAdminApplications();
             }
             if (target === "feedback") loadFeedback();
+            if (target === "coupons") loadCoupons();
         });
     });
 
@@ -855,3 +856,145 @@ window.closeJobModal = closeJobModal;
 window.saveJobListing = saveJobListing;
 window.deleteJob = deleteJob;
 window.updateAppStatus = updateAppStatus;
+
+/* ===============================
+   COUPONS
+================================ */
+async function loadCoupons() {
+    const box = document.getElementById("couponsList");
+    if (!box) return;
+    box.innerHTML = "<p class='text-zinc-500'>Loading coupons...</p>";
+
+    try {
+        const res = await fetch("/api/coupons", { headers: authHeader() });
+        const coupons = await res.json();
+        
+        if (coupons.length === 0) {
+            box.innerHTML = "<p class='text-zinc-500 col-span-3'>No coupons found. Create some!</p>";
+            return;
+        }
+
+        box.innerHTML = coupons.map(c => `
+            <div id="coupon-card-${c.id}" class="bg-white p-5 rounded-2xl shadow-sm border border-zinc-200 flex flex-col justify-between h-full transition-all duration-300 relative overflow-hidden">
+                ${c.active ? '<div class="absolute top-0 right-0 w-2 h-full bg-green-500"></div>' : '<div class="absolute top-0 right-0 w-2 h-full bg-zinc-300"></div>'}
+                <div>
+                    <div class="flex justify-between items-start mb-3">
+                        <h4 class="font-black text-xl text-zinc-900 tracking-tight">${c.code}</h4>
+                        <span class="text-[10px] font-black px-2 py-1 rounded-md tracking-wider uppercase ${c.active ? 'bg-green-100 text-green-700' : 'bg-zinc-100 text-zinc-500'}">
+                            ${c.active ? 'ACTIVE' : 'INACTIVE'}
+                        </span>
+                    </div>
+                    <div class="space-y-1 mb-3">
+                        <p class="text-sm font-medium text-zinc-600"><span class="text-zinc-400">Discount:</span> ₹${c.discountValue}</p>
+                        <p class="text-sm font-medium text-zinc-600"><span class="text-zinc-400">Min Cart:</span> ₹${c.minCartValue}</p>
+                        <p class="text-sm font-medium text-zinc-600"><span class="text-zinc-400">Target:</span> <span class="bg-primary/10 text-primary px-1.5 py-0.5 rounded text-xs font-bold uppercase">${c.targetUsers === 'NEW_USERS' ? 'New Users' : 'All Users'}</span></p>
+                    </div>
+                    ${c.termsAndConditions ? `<p class="text-[11px] text-zinc-400 leading-relaxed italic block tracking-wide">"${c.termsAndConditions}"</p>` : ''}
+                </div>
+                <div class="mt-5 pt-3 border-t border-zinc-100 flex justify-end gap-2">
+                    <button onclick='editCoupon(${JSON.stringify(c).replace(/'/g, "&#39;")})' class="px-4 py-2 bg-zinc-50 hover:bg-zinc-100 text-zinc-700 rounded-xl text-sm font-bold transition-all shadow-sm border border-zinc-200">Edit</button>
+                    <button onclick="toggleCouponStatus('${c.id}', ${!c.active})" class="px-4 py-2 ${c.active ? 'bg-red-50 text-red-600 hover:bg-red-100 border border-red-100' : 'bg-green-50 text-green-600 hover:bg-green-100 border border-green-100'} rounded-xl text-sm font-bold shadow-sm transition-all">
+                        ${c.active ? 'Deactivate' : 'Activate'}
+                    </button>
+                </div>
+            </div>
+        `).join("");
+    } catch(e) {
+        console.error(e);
+        box.innerHTML = "<p class='text-red-500 col-span-3'>Failed to load coupons.</p>";
+    }
+}
+
+function openAddCouponModal() {
+    document.getElementById("couponId").value = "";
+    document.getElementById("couponCode").value = "";
+    document.getElementById("couponDiscount").value = "";
+    document.getElementById("couponMinCart").value = "";
+    document.getElementById("couponTargetUsers").value = "ALL_USERS";
+    document.getElementById("couponTerms").value = "";
+    document.getElementById("couponActive").checked = true;
+    document.getElementById("couponModal").classList.remove("hidden");
+    document.getElementById("couponModal").classList.add("flex");
+}
+
+function closeCouponModal() {
+    document.getElementById("couponModal").classList.add("hidden");
+    document.getElementById("couponModal").classList.remove("flex");
+}
+
+function editCoupon(c) {
+    document.getElementById("couponId").value = c.id;
+    document.getElementById("couponCode").value = c.code;
+    document.getElementById("couponDiscount").value = c.discountValue;
+    document.getElementById("couponMinCart").value = c.minCartValue;
+    document.getElementById("couponTargetUsers").value = c.targetUsers || 'ALL_USERS';
+    document.getElementById("couponTerms").value = c.termsAndConditions || "";
+    document.getElementById("couponActive").checked = c.active;
+    document.getElementById("couponModal").classList.remove("hidden");
+    document.getElementById("couponModal").classList.add("flex");
+}
+
+async function saveCoupon() {
+    const id = document.getElementById("couponId").value;
+    const code = document.getElementById("couponCode").value.toUpperCase().trim();
+    const discountValue = Number(document.getElementById("couponDiscount").value);
+    const minCartValue = Number(document.getElementById("couponMinCart").value);
+    const targetUsers = document.getElementById("couponTargetUsers").value;
+    const termsAndConditions = document.getElementById("couponTerms").value.trim();
+    const active = document.getElementById("couponActive").checked;
+
+    if (!code || !discountValue || !minCartValue) {
+        window.showAlert("Error", "Code, Discount, and Minimum Cart Value are required.");
+        return;
+    }
+
+    const payload = {
+        id: id || null,
+        code, discountValue, minCartValue, targetUsers, termsAndConditions, active, discountType: 'FLAT'
+    };
+
+    const res = await fetch("/api/coupons", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            ...authHeader()
+        },
+        body: JSON.stringify(payload)
+    });
+
+    if (res.ok) {
+        closeCouponModal();
+        loadCoupons();
+    } else {
+        const data = await res.json().catch(()=>({}));
+        window.showAlert("Error", data.error || "Failed to save coupon.");
+    }
+}
+
+async function toggleCouponStatus(id, activate) {
+    try {
+        const res = await fetch("/api/coupons", { headers: authHeader() });
+        const coupons = await res.json();
+        const c = coupons.find(i => String(i.id) === String(id));
+        if (!c) return;
+
+        c.active = activate;
+
+        await fetch("/api/coupons", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                ...authHeader()
+            },
+            body: JSON.stringify(c)
+        });
+        
+        loadCoupons();
+    } catch(e) { console.error(e); }
+}
+
+window.openAddCouponModal = openAddCouponModal;
+window.closeCouponModal = closeCouponModal;
+window.editCoupon = editCoupon;
+window.saveCoupon = saveCoupon;
+window.toggleCouponStatus = toggleCouponStatus;

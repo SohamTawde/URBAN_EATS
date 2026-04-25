@@ -450,14 +450,18 @@ async function syncKitchenStatus() {
             }
 
             const timeAgo = Math.floor((new Date() - new Date(o.when)) / 60000);
+            const orderTotal = o.items.reduce((sum, item) => sum + (item.price * item.qty), 0);
 
             return `
             <div class="flex items-center justify-between p-4 border rounded-2xl shadow-sm mb-3 transition-all ${styleClasses}">
-                <div>
+                <div class="flex-1">
                     <span class="text-xs font-black text-slate-800 tracking-tight flex items-center gap-2 mb-1">ID #${o.id.substring(o.id.length - 4)} ${o.address && o.address.includes("[URGENT]") ? '<span class="text-[10px] text-rose-500">🔥</span>' : ''} <span class="text-[10px] font-bold text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded-md">${timeAgo}m ago</span></span>
-                    <p class="text-xs text-slate-600 font-bold max-w-[180px] leading-tight">${o.items.map(i => i.qty + 'x ' + i.name.split('(Notes')[0]).join(', ')}</p>
+                    <p class="text-xs text-slate-600 font-bold max-w-[180px] leading-tight mb-2">${o.items.map(i => i.qty + 'x ' + i.name.split('(Notes')[0]).join(', ')}</p>
+                    <p class="text-xs font-black text-primary">Total: ₹${orderTotal.toFixed(2)}</p>
                 </div>
-                ${badge}
+                <div class="shrink-0 ml-2">
+                    ${badge}
+                </div>
             </div>
             `;
         }).join("");

@@ -836,6 +836,149 @@ function renderMenu(filterText, filterVeg, sort) {
     window._drawCart = draw;
 })();
 
+/* ===============================
+   CART COUPONS
+================================ */
+window.openApplyCouponModal = async function() {
+    // Only load if authorized
+    const token = localStorage.getItem("jwt");
+    if (!token) {
+        window.location.href = "/auth.html";
+        return;
+    }
+
+    const box = document.getElementById("activeCouponsList");
+    if (!box) return;
+    box.innerHTML = `<p class="text-zinc-500 font-medium text-center py-6">Loading coupons...</p>`;
+    
+    document.getElementById("applyCouponModal").classList.remove("hidden");
+    document.getElementById("applyCouponModal").classList.add("flex");
+
+    try {
+        const res = await fetch("/api/coupons/active", { 
+            headers: { "Authorization": "Bearer " + token } 
+        });
+        const coupons = await res.json();
+        const baseTotal = getCartTotalAmt();
+
+        if (!coupons || coupons.length === 0) {
+            box.innerHTML = `<p class="text-zinc-500 text-center py-6">No active coupons available right now.</p>`;
+            return;
+        }
+
+        box.innerHTML = coupons.map(c => {
+            const applicable = baseTotal >= (c.minCartValue || 0);
+            return `
+            <div class="border ${applicable ? 'border-primary/50 bg-primary/5' : 'border-zinc-200 bg-zinc-50'} rounded-2xl p-4 flex gap-4 transition-all">
+                <div class="flex-1">
+                    <div class="flex items-center gap-2 mb-1">
+                        <h4 class="font-black text-lg text-zinc-900 dark:text-white">${c.code}</h4>
+                        ${applicable ? '' : '<span class="text-[9px] uppercase font-bold text-red-500 bg-red-100 px-1.5 py-0.5 rounded">Not Applicable</span>'}
+                    </div>
+                    <p class="text-sm font-bold text-green-600 mb-1">Save ₹${c.discountValue}</p>
+                    <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mb-2 font-medium">Valid on orders above ₹${c.minCartValue}</p>
+                    ${c.termsAndConditions ? `<p class="text-[10px] text-zinc-400 dark:text-zinc-500 italic">"${c.termsAndConditions}"</p>` : ''}
+                </div>
+                <div class="flex items-center justify-end">
+                    <button onclick="applyCartCoupon('${c.code}', ${c.minCartValue}, ${c.discountValue})"
+                        class="px-4 py-2 ${applicable ? 'bg-primary hover:bg-rose-700 text-white shadow-md active:scale-95' : 'bg-zinc-200 text-zinc-400 cursor-not-allowed'} rounded-xl text-sm font-bold transition-all"
+                        ${applicable ? '' : 'disabled'}>
+                        Apply
+                    </button>
+                </div>
+            </div>`;
+        }).join("");
+
+    } catch (e) {
+        box.innerHTML = `<p class="text-red-500 text-center py-6">Failed to load coupons.</p>`;
+    }
+};
+
+window.closeApplyCouponModal = function() {
+    document.getElementById("applyCouponModal").classList.add("hidden");
+    document.getElementById("applyCouponModal").classList.remove("flex");
+};
+
+function getCartTotalAmt() {
+    const items = Object.values(getCart());
+    return items.reduce((s, i) => s + (Number(i.price) + Number(i.customizationTotal || 0)) * Number(i.qty), 0);
+}
+
+window.applyCartCoupon = function(code, minCart, discount) {
+    const total = getCartTotalAmt();
+    if (total < minCart) {
+        window.showAlert("Error", "Cart value is too low to apply this coupon.");
+        return;
+    }
+    
+    // Check if coins are redeemed
+    // We will do this via checkout but we can notify the user if they want
+    localStorage.setItem("appliedCouponCode", code);
+    localStorage.setItem("appliedCouponDiscount", discount);
+    
+    window.closeApplyCouponModal();
+    window.showAlert("Success", "Coupon '" + code + "' applied!");
+    updateCartTotalDisplay();
+};
+
+function updateCartTotalDisplay() {
+    const totalEl = document.getElementById("cartTotal");
+    const cppEl = document.getElementById("appliedCouponText");
+    const actionBtn = document.getElementById("couponActionBtn");
+    if (!totalEl) return;
+    
+    let subtotal = getCartTotalAmt();
+    const cCode = localStorage.getItem("appliedCouponCode");
+    const cDisc = Number(localStorage.getItem("appliedCouponDiscount") || 0);
+
+    if (cCode && subtotal > 0) {
+        if (cppEl) cppEl.innerHTML = `<span class="bg-green-100 text-green-700 font-bold px-2 py-0.5 rounded-md border border-green-200">${cCode}</span>`;
+        if (actionBtn) {
+            actionBtn.innerHTML = "Remove Coupon";
+            actionBtn.setAttribute("onclick", "removeCartCoupon()");
+            actionBtn.className = "px-5 py-2.5 rounded-xl border-2 border-red-500 text-red-500 hover:bg-red-500 hover:text-white transition-all text-sm font-bold shadow-sm bg-white dark:bg-zinc-900";
+        }
+        const finalTotal = Math.max(0, subtotal - cDisc);
+        totalEl.innerHTML = `<span class="line-through text-zinc-400 font-medium text-lg mr-2">₹${subtotal}</span><span class="font-black text-primary">₹${finalTotal}</span>`;
+    } else {
+        if (cppEl) cppEl.innerHTML = `No coupon applied`;
+        if (actionBtn) {
+            actionBtn.innerHTML = "View Coupons";
+            actionBtn.setAttribute("onclick", "openApplyCouponModal()");
+            actionBtn.className = "px-5 py-2.5 rounded-xl border-2 border-primary text-primary hover:bg-primary hover:text-white transition-all text-sm font-bold shadow-sm bg-white dark:bg-zinc-900";
+        }
+        totalEl.textContent = "₹" + subtotal.toFixed(0);
+        if (subtotal === 0 && cCode) removeCartCoupon();
+    }
+}
+
+window.removeCartCoupon = function() {
+    localStorage.removeItem("appliedCouponCode");
+    localStorage.removeItem("appliedCouponDiscount");
+    updateCartTotalDisplay();
+};
+
+// Hook into _drawCart to automatically update the total display
+const originalDrawCart = window._drawCart;
+if (originalDrawCart) {
+    window._drawCart = function() {
+        originalDrawCart();
+        updateCartTotalDisplay();
+        
+        const subtotal = getCartTotalAmt();
+        const cCode = localStorage.getItem("appliedCouponCode");
+        
+        // Remove if empty
+        if (cCode && subtotal === 0) {
+            removeCartCoupon();
+        }
+    };
+}
+// Initial display update
+document.addEventListener("DOMContentLoaded", () => {
+    updateCartTotalDisplay();
+});
+
 // --------------------
 // CHECKOUT
 // --------------------
@@ -869,6 +1012,9 @@ function renderMenu(filterText, filterVeg, sort) {
         if (last) addressEl.value = last;
     }
 
+    let couponCode = localStorage.getItem("appliedCouponCode");
+    let couponDiscountAmount = Number(localStorage.getItem("appliedCouponDiscount")) || 0;
+
     // Fetch user's coin balance
     async function fetchCoins() {
         const token = localStorage.getItem("jwt");
@@ -892,10 +1038,16 @@ function renderMenu(filterText, filterVeg, sort) {
         const gst      = Math.round(subtotal * GST_RATE  * 100) / 100;
         const cgst     = Math.round(subtotal * CGST_RATE * 100) / 100;
         const coinsDisc = redeemCoins > 0 ? Math.min(redeemCoins, subtotal * 0.20) : 0;
-        const total    = subtotal + delivery + gst + cgst - coinsDisc;
+        
+        let activeCouponDiscount = 0;
+        if (couponCode && redeemCoins === 0) {
+            activeCouponDiscount = Math.min(couponDiscountAmount, subtotal);
+        }
+
+        const total    = subtotal + delivery + gst + cgst - coinsDisc - activeCouponDiscount;
         // potential earn
         const potentialEarn = subtotal < 100 ? 20 : Math.floor(subtotal * 0.5);
-        return { subtotal, delivery, gst, cgst, coinsDisc, total, potentialEarn };
+        return { subtotal, delivery, gst, cgst, coinsDisc, activeCouponDiscount, total, potentialEarn };
     }
 
     function render() {
@@ -918,14 +1070,28 @@ function renderMenu(filterText, filterVeg, sort) {
         updateCartBadge();
     }
 
-    function renderTotals({ subtotal, delivery, gst, cgst, coinsDisc, total, potentialEarn }) {
+    function renderTotals({ subtotal, delivery, gst, cgst, coinsDisc, activeCouponDiscount, total, potentialEarn }) {
         if (subtotalEl) subtotalEl.textContent = "₹" + subtotal.toFixed(0);
         if (deliveryEl) {
             deliveryEl.textContent = delivery === 0 ? "FREE" : "₹" + delivery;
             deliveryEl.classList.toggle("text-green-600", delivery === 0);
         }
-        if (gstEl)  gstEl.textContent  = "₹" + gst.toFixed(2);
         if (cgstEl) cgstEl.textContent = "₹" + cgst.toFixed(2);
+        
+        const cRow = document.getElementById("couponRow");
+        const cDiscEl = document.getElementById("checkoutCouponDiscount");
+        const cCodEl = document.getElementById("couponCodeDisplay");
+        if (cRow && cDiscEl && cCodEl) {
+            if (activeCouponDiscount > 0) {
+                cRow.classList.remove("hidden");
+                cCodEl.textContent = couponCode;
+                cDiscEl.textContent = "−₹" + activeCouponDiscount.toFixed(0);
+            } else {
+                cRow.classList.add("hidden");
+                cDiscEl.textContent = "—";
+            }
+        }
+
         if (discountEl) {
             discountEl.textContent = coinsDisc > 0 ? "−₹" + coinsDisc.toFixed(0) : "—";
             discountEl.classList.toggle("text-green-600", coinsDisc > 0);
@@ -940,6 +1106,9 @@ function renderMenu(filterText, filterVeg, sort) {
     // Redeem toggle
     if (redeemToggle) {
         redeemToggle.addEventListener("change", () => {
+            if (redeemToggle.checked && couponCode) {
+                window.showAlert("Conflict", "Coupons and Loyalty Coins cannot be used together. Coupon disabled for this order.");
+            }
             redeemCoins = redeemToggle.checked ? userCoins : 0;
             render();
         });
@@ -1000,6 +1169,7 @@ function renderMenu(filterText, filterVeg, sort) {
                 address: address,
                 paymentMethod: method || "CASH",
                 coinsRedeemed: redeemCoins,
+                couponCode: (redeemCoins === 0) ? couponCode : null,
                 specialInstructions: document.getElementById('specialInstructions') ? document.getElementById('specialInstructions').value : ""
             };
 
@@ -1207,6 +1377,7 @@ function renderMenu(filterText, filterVeg, sort) {
           <button type="button" class="orders-btn reorder" data-idx="${idx}">Reorder</button>
           <a href="order-details.html?id=${encodeURIComponent(o.id)}" class="orders-btn view border px-3 py-1 rounded-xl">View Details</a>
           ${statusLower === 'delivered' ? `<a href="feedback.html?orderId=${encodeURIComponent(o.id)}" class="orders-btn feedback border bg-zinc-100 hover:bg-zinc-200 px-3 py-1 rounded-xl whitespace-nowrap dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:border-zinc-700">Feedback</a>` : ''}
+          ${statusLower === 'pending' ? `<button type="button" class="orders-btn cancel-btn border border-red-500 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 px-3 py-1 rounded-xl whitespace-nowrap" data-id="${escapeHtml(o.id)}">Cancel</button>` : ''}
         </div>
       </div>
       `;
@@ -1239,6 +1410,38 @@ function renderMenu(filterText, filterVeg, sort) {
                 t.style.zIndex = "9999";
                 document.body.appendChild(t);
                 setTimeout(() => { t.style.opacity = "0"; setTimeout(() => t.remove(), 300); }, 1300);
+            });
+        });
+
+        host.querySelectorAll(".cancel-btn").forEach((btn) => {
+            btn.addEventListener("click", async (ev) => {
+                ev.preventDefault();
+                const id = btn.getAttribute("data-id");
+                if (!confirm("Are you sure you want to cancel this order?")) return;
+                try {
+                    const token = localStorage.getItem("jwt");
+                    const res = await fetch(`/api/orders/${encodeURIComponent(id)}/cancel`, {
+                        method: 'PUT',
+                        headers: { 'Authorization': 'Bearer ' + token }
+                    });
+                    if (res.ok) {
+                        window.showAlert("Success", "Order cancelled successfully");
+                        if (window.renderOrdersWithAddress) window.renderOrdersWithAddress();
+                    } else {
+                        let msg = "Failed to cancel order";
+                        try {
+                            const errData = await res.json();
+                            if (errData.error) msg = errData.error;
+                        } catch(e) {
+                            const txt = await res.text();
+                            if (txt) msg = txt;
+                        }
+                        window.showAlert("Error", msg);
+                    }
+                } catch (e) {
+                    console.error("Cancel failed", e);
+                    window.showAlert("Error", "Failed to cancel order");
+                }
             });
         });
 
