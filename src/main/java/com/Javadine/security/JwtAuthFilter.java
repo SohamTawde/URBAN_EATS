@@ -43,11 +43,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         String email = jwtUtil.extractSubject(token);
         Optional<com.Javadine.model.User> optUser = userRepo.findByEmail(email);
-        if (optUser.isPresent()) {
+        if (optUser.isPresent() && optUser.get().isEmailVerified() && jwtUtil.current(token, optUser.get().getPassword())) {
             com.Javadine.model.User user = optUser.get();
             // Normalize role string (uppercase + trim) before building granted authority
             String role = user.getRole() == null ? "USER" : user.getRole().toUpperCase().trim();
-            var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + role));
+            var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + role.replaceFirst("^ROLE_", "")));
             var auth = new UsernamePasswordAuthenticationToken(user.getEmail(), null, authorities);
             SecurityContextHolder.getContext().setAuthentication(auth);
         }

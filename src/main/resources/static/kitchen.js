@@ -1,145 +1,149 @@
-// kitchen.js
-let KITCHEN_ORDERS = [];
-let FETCH_INTERVAL;
-
-document.addEventListener("DOMContentLoaded", () => {
-    fetchOrders();
-    FETCH_INTERVAL = setInterval(fetchOrders, 3000); // Polling every 3s
-    
-    // Start Clock
-    setInterval(() => {
-        document.getElementById("clockDisplay").textContent = new Date().toLocaleTimeString('en-US', { hour12: false });
-    }, 1000);
-});
-
-async function fetchOrders() {
-    try {
-        const res = await fetch("/api/dine-in");
-        const newOrders = await res.json();
-        
-        KITCHEN_ORDERS = newOrders;
-        renderKanban();
-    } catch(e) {}
-}
-
-function renderKanban() {
-    const colPending = document.getElementById("colPending");
-    const colPrep = document.getElementById("colPrep");
-    const colReady = document.getElementById("colReady");
-    
-    let pendingHtml = "", prepHtml = "", readyHtml = "";
-    let urgentCount = 0;
-    
-    const now = new Date();
-    
-    // Sort logic: Urgent first, then oldest
-    KITCHEN_ORDERS.sort((a,b) => {
-        const aUrg = a.address && a.address.includes("[URGENT]") ? 1 : 0;
-        const bUrg = b.address && b.address.includes("[URGENT]") ? 1 : 0;
-        if(aUrg !== bUrg) return bUrg - aUrg; 
-        return new Date(a.when) - new Date(b.when);
+// One board for the waiter workspace and the standalone kitchen display.
+const kitchenBoard = (() => {
+    const host = document.getElementById("kitchen");
+    const stages = [
+        ["PLACED", "Pending", "Start cooking"],
+        ["PREPARING", "Cooking", "Mark as ready"],
+        ["OUT_FOR_DELIVERY", "Ready", "Waiting for pickup"]
+    ];
+    const cards = new Map();
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const connection = document.getElementById("serviceState");
+    let timer, clock, generation = 0;
+    host.innerHTML = '<div class="summary"><h1>Kitchen</h1><span>Active <b id="totalActiveDisplay">0</b></span><span>Urgent <b id="totalUrgentDisplay">0</b></span><time id="clockDisplay"></time></div><div id="kanbanBoard"></div>';
+    const board = host.querySelector("#kanbanBoard");
+    const columns = stages.map(([, name]) => {
+        const lane = document.createElement("section");
+        lane.innerHTML = '<h2>' + name + '<b>0</b></h2><div class="tickets"></div><p class="empty">Checking tickets…</p>';
+        board.append(lane);
+        return lane;
     });
-
-    KITCHEN_ORDERS.forEach(order => {
-        // Table Number Extraction
-        const tableMatch = order.userEmail.match(/TABLE_(\d+)/);
-        const tableNo = tableMatch ? tableMatch[1] : "?";
-        
-        // Waiter Extraction
-        const waiterName = order.address ? order.address.replace("Waiter: ", "").replace(" [URGENT]", "") : "Unknown";
-        
-        // Time diff
-        const orderTime = new Date(order.when);
-        const diffMins = Math.floor((now - orderTime) / 60000);
-        
-        const isManuallyUrgent = order.address && order.address.includes("[URGENT]");
-        let isUrgent = diffMins > 15 || isManuallyUrgent;
-        if(isUrgent && order.status !== 'DELIVERED') urgentCount++;
-        
-        const cardHtml = `
-            <div class="order-card relative p-0 overflow-hidden ${isUrgent ? 'pulse-urgent' : ''} ${isManuallyUrgent ? '!border-rose-500 shadow-[0_4px_20px_rgba(244,63,94,0.3)]' : 'shadow-sm'}">
-                ${isManuallyUrgent ? '<div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-rose-500 to-red-600"></div>' : ''}
-                
-                <div class="p-5">
-                    <div class="flex justify-between items-start mb-4">
-                        <div>
-                            <span class="bg-rose-100 text-rose-800 px-4 py-1.5 rounded-full font-black text-xl flex items-center gap-2 shadow-sm border border-rose-200">Table ${tableNo}</span>
-                            <p class="text-xs text-slate-500 mt-2 font-bold uppercase tracking-widest flex items-center gap-1">Waitstaff: <span class="text-slate-800">${waiterName}</span></p>
-                        </div>
-                        <div class="flex flex-col items-end gap-2">
-                            <span class="${isUrgent ? 'text-red-600 bg-red-50 border-red-200' : 'text-slate-500 bg-slate-50 border-slate-200'} text-xs font-black px-2.5 py-1 rounded-md border">${diffMins}m ago</span>
-                            ${isManuallyUrgent ? '<span class="text-[10px] font-black text-white bg-rose-500 px-2 py-0.5 rounded shadow-sm animate-pulse tracking-widest">URGENT</span>' : ''}
-                        </div>
-                    </div>
-
-                    <div class="space-y-3 mb-5 mt-4 min-h-[100px]">
-                        ${order.items.map(item => {
-                            let name = item.name;
-                            let notes = "";
-                            if(name.includes("(Notes:")) {
-                                const parts = name.split("(Notes:");
-                                name = parts[0].trim();
-                                notes = parts[1].replace(")", "").trim();
-                            }
-                            return `
-                            <div class="flex items-start gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100 relative group overflow-hidden">
-                                <div class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex flex-shrink-0 items-center justify-center font-black text-rose-600 text-lg shadow-sm">${item.qty}</div>
-                                <div class="flex flex-col">
-                                    <span class="font-bold text-base text-slate-800 leading-tight">${name}</span>
-                                    ${notes ? `<span class="text-[11px] text-amber-700 font-bold bg-amber-100 border border-amber-200 px-2 py-1 mt-1.5 rounded-md self-start flex items-center gap-1 shadow-sm">Notes: ${notes}</span>` : ''}
-                                </div>
-                            </div>
-                            `;
-                        }).join("")}
-                    </div>
-                </div>
-                
-                <div class="mt-auto px-5 pb-5 pt-4 bg-slate-50/80 border-t border-slate-100 flex gap-3">
-                    ${order.status === 'PLACED' ? 
-                        `<button onclick="updateStatus('${order.id}', 'PREPARING')" class="w-full bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-400 hover:to-red-500 text-white shadow-lg shadow-rose-500/30 font-black py-4 rounded-xl text-base transition-all active:scale-95 flex items-center justify-center gap-2">Start Cooking</button>` 
-                    : ''}
-                    
-                    ${order.status === 'PREPARING' ? 
-                        `<button onclick="updateStatus('${order.id}', 'OUT_FOR_DELIVERY')" class="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white shadow-lg shadow-emerald-500/30 font-black py-4 rounded-xl text-base transition-all active:scale-95 flex items-center justify-center gap-2">Mark as Ready</button>` 
-                    : ''}
-                    
-                    ${order.status === 'OUT_FOR_DELIVERY' ? 
-                        `<div class="w-full text-center bg-emerald-50 border-2 border-dashed border-emerald-300 text-emerald-600 font-black py-3 rounded-xl text-base flex items-center justify-center gap-2">Waiting on Waiter</div>` 
-                    : ''}
-                </div>
-            </div>
-        `;
-
-        // We only show un-delivered orders
-        if(order.status === 'PLACED') pendingHtml += cardHtml;
-        else if(order.status === 'PREPARING') prepHtml += cardHtml;
-        else if(order.status === 'OUT_FOR_DELIVERY') readyHtml += cardHtml;
-    });
-
-    // Populate columns
-    colPending.innerHTML = pendingHtml || `<div class="text-center text-slate-400 text-sm mt-10 font-bold">No pending orders</div>`;
-    colPrep.innerHTML = prepHtml || `<div class="text-center text-slate-400 text-sm mt-10 font-bold">No orders cooking</div>`;
-    colReady.innerHTML = readyHtml || `<div class="text-center text-slate-400 text-sm mt-10 font-bold">No ready orders</div>`;
-
-    // Update Counts
-    const activeLength = KITCHEN_ORDERS.filter(o => o.status !== 'DELIVERED').length;
-    document.getElementById("totalActiveDisplay").textContent = activeLength;
-    document.getElementById("totalUrgentDisplay").textContent = urgentCount;
-    
-    document.getElementById("countPending").textContent = KITCHEN_ORDERS.filter(o => o.status === 'PLACED').length;
-    document.getElementById("countPrep").textContent = KITCHEN_ORDERS.filter(o => o.status === 'PREPARING').length;
-    document.getElementById("countReady").textContent = KITCHEN_ORDERS.filter(o => o.status === 'OUT_FOR_DELIVERY').length;
-}
-
-async function updateStatus(id, status) {
-    try {
-        await fetch(`/api/dine-in/${id}`, {
-            method: "PUT",
-            headers: { 
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({ status: status })
+    function state(ok) {
+        connection.dataset.online = ok;
+        connection.textContent = ok ? "Connected" : "Offline · retrying";
+    }
+    function makeCard(order, stage) {
+        const card = document.createElement("article");
+        card.innerHTML = '<div class="ticketTitle"><h3></h3><time></time></div><small></small><ul></ul>';
+        const table = order.userEmail?.match(/TABLE_(\d+)/)?.[1];
+        card.querySelector("h3").textContent = table ? "Table " + table : "Order " + String(order.id).slice(-4);
+        card.querySelector("small").textContent = (order.address || "").replace(" [URGENT]", "");
+        for (const item of order.items || []) {
+            const row = document.createElement("li");
+            const [name, legacy] = String(item.name).split("(Notes:");
+            const notes = item.specialInstructions || legacy;
+            row.innerHTML = "<b></b><span></span>";
+            row.firstChild.textContent = item.qty;
+            row.lastChild.textContent = name;
+            if (notes) {
+                const note = document.createElement("em");
+                note.textContent = notes.replace(/\)$/, "").trim();
+                row.lastChild.append(note);
+            }
+            card.querySelector("ul").append(row);
+        }
+        const next = stages[stage + 1];
+        const action = document.createElement(next ? "button" : "p");
+        action.textContent = stages[stage][2];
+        if (next) action.onclick = async () => {
+            action.disabled = true;
+            action.textContent = "Updating…";
+            try {
+                const response = await staffFetch("/api/dine-in/" + encodeURIComponent(order.id), {
+                    method: "PUT", headers: {"Content-Type":"application/json"},
+                    body: JSON.stringify({status:next[0]})
+                });
+                if (!response.ok) throw Error();
+                await refresh();
+            } catch {
+                state(false);
+                action.textContent = "Retry update";
+            } finally {
+                action.disabled = false;
+                if (action.textContent === "Updating…") action.textContent = stages[stage][2];
+            }
+        };
+        card.append(action);
+        return card;
+    }
+    function render(orders) {
+        const positions = new Map();
+        for (const [id, entry] of cards) positions.set(id, entry.node.getBoundingClientRect());
+        const now = Date.now();
+        const queue = orders.map(order => {
+            const stage = stages.findIndex(([key]) => key === order.status);
+            const age = Math.max(0, Math.floor((now - Date.parse(order.when)) / 60000)) || 0;
+            return {order, stage, age, urgent: age > 15 || !!order.address?.includes("[URGENT]")};
+        }).filter(t => t.stage >= 0).sort((a,b) => b.urgent - a.urgent || b.age - a.age);
+        const live = new Set(queue.map(t => t.order.id));
+        for (const [id, entry] of cards) {
+            if (!live.has(id)) {
+                entry.node.remove();
+                cards.delete(id);
+            }
+        }
+        const counts = [0,0,0];
+        for (const {order,stage,age,urgent} of queue) {
+            const key = JSON.stringify([stage,order.address,order.items,order.userEmail]);
+            let entry = cards.get(order.id);
+            if (entry?.key !== key) {
+                entry?.node.remove();
+                entry = {key, node:makeCard(order,stage)};
+                cards.set(order.id,entry);
+            }
+            const node = entry.node;
+            node.classList.toggle("urgent",urgent);
+            node.querySelector("time").textContent = (urgent ? "Urgent · " : "") + age + " min";
+            const list = columns[stage].querySelector(".tickets");
+            const at = list.children[counts[stage]++];
+            if (at !== node) list.insertBefore(node, at || null);
+        }
+        columns.forEach((lane,i) => {
+            lane.querySelector("h2 b").textContent = counts[i];
+            lane.querySelector(".empty").textContent = ["No pending orders","Nothing cooking","No orders ready"][i];
+            lane.querySelector(".empty").hidden = !!counts[i];
         });
-        fetchOrders();
-    } catch(e) {}
-}
+        host.querySelector("#totalActiveDisplay").textContent = queue.length;
+        host.querySelector("#totalUrgentDisplay").textContent = queue.filter(t => t.urgent).length;
+        if (reduced.matches) return;
+        for (const [id,{node}] of cards) {
+            const prev = positions.get(id);
+            const rect = node.getBoundingClientRect();
+            const dx = prev ? prev.left - rect.left : 0;
+            const dy = prev ? prev.top - rect.top : 16;
+            if (dx || dy) node.animate([
+                {translate:dx+"px "+dy+"px",opacity:prev ? 1 : 0},
+                {translate:"0 0",opacity:1}
+            ], {duration:360,easing:"cubic-bezier(.2,.75,.25,1)"});
+        }
+    }
+    async function refresh() {
+        if (host.hidden) return;
+        const run = ++generation;
+        clearTimeout(timer);
+        try {
+            const res = await staffFetch("/api/dine-in");
+            if (!res.ok) throw Error();
+            const orders = await res.json();
+            if (run !== generation) return;
+            render(orders);
+            state(true);
+        } catch {
+            if (run === generation) state(false);
+        } finally {
+            if (run === generation) timer = setTimeout(refresh,3000);
+        }
+    }
+    function setActive(active) {
+        generation++;
+        clearTimeout(timer);
+        clearInterval(clock);
+        if (!active) return;
+        const tick = () => host.querySelector("time").textContent = new Date().toLocaleTimeString("en-GB");
+        tick();
+        clock = setInterval(tick,1000);
+        refresh();
+    }
+    setActive(!host.hidden);
+    return {setActive};
+})();

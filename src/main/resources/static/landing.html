@@ -1,229 +1,140 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Welcome | URBAN EATS</title>
-    
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- Adding Playfair Display for the serif headers like the reference -->
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Poppins:wght@300;400;500;600;700;900&display=swap" rel="stylesheet" />
-    
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="/style.css" />
-    
-    <script>
-        tailwind.config = {
-            darkMode: "class",
-            theme: { 
-                extend: { 
-                    colors: { primary: "#e11d48", accent: "#facc15" },
-                    fontFamily: {
-                        serif: ['"Playfair Display"', 'serif'],
-                        sans: ['Poppins', 'sans-serif'],
-                    }
-                } 
-            }
-        }
-    </script>
-    
-    <script>
-        // Prevent FOUC
-        if (localStorage.getItem("theme") === "dark" || (!("theme" in localStorage) && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
-            document.documentElement.classList.add("dark");
-        }
-    </script>
-
-    <script defer src="/cursor.js"></script>
-    <style>
-        /* Staggered entrance animations */
-        @keyframes fadeUp {
-            0% { opacity: 0; transform: translateY(40px); }
-            100% { opacity: 1; transform: translateY(0); }
-        }
-        .animate-fadeUp { animation: fadeUp 1s cubic-bezier(0.16, 1, 0.3, 1) both; }
-        .delay-100 { animation-delay: 100ms; }
-        .delay-200 { animation-delay: 200ms; }
-        .delay-300 { animation-delay: 300ms; }
-        
-        /* Floating animation for decorative elements */
-        @keyframes float {
-            0% { transform: translateY(0px); }
-            50% { transform: translateY(-15px); }
-            100% { transform: translateY(0px); }
-        }
-        .animate-float { animation: float 6s ease-in-out infinite; }
-        
-        /* Hide scrollbar for carousel */
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    </style>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Urban Eats · Vashi</title>
+    <link rel="stylesheet" href="assets/sunburst/sun.css" />
+    <link rel="stylesheet" href="assets/sunburst/live.css" />
+    <script defer src="assets/sunburst/api.js"></script>
+    <script defer src="assets/sunburst/store.js"></script>
+    <script defer src="assets/sunburst/sun.js?v=20261219b"></script>
+    <script defer src="assets/sunburst/pointer.js"></script>
+  <link rel="icon" href="assets/sunburst/urban.svg" />
+      <link rel="stylesheet" href="assets/sunburst/history.css">
+    <script src="assets/sunburst/history.js"></script>
+    <link rel="stylesheet" href="assets/sunburst/cursor.css">
+    <link rel="stylesheet" href="assets/sunburst/navbar.css?v=20261219g">
+    <link rel="stylesheet" href="assets/sunburst/customer-motion.css?v=1">
 </head>
-<body class="mesh-bg dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50 font-sans overflow-x-hidden selection:bg-primary selection:text-white">
-
-<!-- Header -->
-<header class="bg-[#fafafa]/90 dark:bg-zinc-950/90 backdrop-blur-md sticky top-0 z-50 transition-all duration-300 pt-2 dark:border-b dark:border-zinc-800/50">
-    <nav class="max-w-7xl mx-auto flex items-center justify-between gap-4 px-6 py-5">
-        
-        <a href="landing.html" class="flex-shrink-0 group flex items-center gap-2">
-            <span class="text-2xl font-black text-zinc-900 dark:text-zinc-50 tracking-tight">URBAN<span class="text-primary">EATS</span></span>
-        </a>
-
-        <div class="hidden lg:flex items-center gap-12 font-medium text-[15px] text-zinc-600">
-            <a href="index.html" class="text-primary font-bold">Home</a>
-            <a href="menu.html" class="hover:text-primary transition-colors">Menu</a>
-            <a href="about.html" class="hover:text-primary transition-colors">About Us</a>
-            <a href="careers.html" class="hover:text-primary transition-colors">Careers</a>
-            <a href="contact.html" class="hover:text-primary transition-colors">Contact</a>
-        </div>
-
-        <div class="flex items-center gap-4 hidden sm:flex">
-            <button id="themeToggle" class="p-2.5 rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">🌙</button>
-            <a href="index.html" class="rounded-full px-8 py-3 bg-primary text-white text-sm font-bold hover:bg-rose-600 shadow-lg shadow-primary/20 hover:shadow-primary/40 transform hover:-translate-y-0.5 transition-all outline-none focus:ring-4 focus:ring-primary/30">
-                Book A Table
-            </a>
-        </div>
-    </nav>
-</header>
-
-<!-- Hero Section -->
-<main class="relative bg-transparent pt-12 pb-24">
-    <!-- Two Column Layout -->
-    <div class="max-w-7xl mx-auto px-6 flex flex-col lg:flex-row items-center justify-between">
-        
-        <!-- Left Text Content -->
-        <div class="lg:w-1/2 flex flex-col items-start space-y-6 animate-fadeUp z-10 lg:pr-10">
-            <h1 class="text-6xl md:text-7xl lg:text-[5.5rem] font-serif font-bold text-zinc-900 dark:text-white leading-[1.05] tracking-tight">
-                The Best Quality <br>
-                <span class="text-primary">Food</span> Of Your <br>
-                Choice.
-            </h1>
-            <p class="text-zinc-500 max-w-[420px] text-lg font-medium leading-relaxed pt-2 opacity-90">
-                Experience urban dining redefined. Order your favourite meals with guaranteed taste, quality, and freshness delivered right to you.
-            </p>
-            <div class="pt-6 flex gap-4">
-                <a href="menu.html" class="px-10 py-4 rounded-full bg-primary text-white font-bold text-lg hover:bg-rose-600 shadow-xl shadow-primary/30 transform hover:-translate-y-1 transition-all">
-                    View Menu
-                </a>
+  <body data-mode="sun" data-page="landing">
+    <header>
+      <a href="landing.html" data-go="top" class="logo"
+        >URBAN<span>EATS</span></a
+      >
+      <nav aria-label="Main">
+        <button data-go="home">Go to home</button
+        ><button data-go="menu">Menu</button
+        ><button data-book>Book a table</button
+        ><a data-live href="orders.html">My orders</a>
+        <a id="account" href="auth.html" hidden>Sign in</a>
+      </nav>
+      <div class="side">
+        <button id="bag">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 7h16l1 14H3zM8 10V6a4 4 0 0 1 8 0v4" />
+          </svg>
+          Bag <b id="count">0</b></button
+        ><button id="mobileNav" aria-label="Navigation" aria-expanded="false">
+          <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+        </button>
+      </div>
+    </header>
+    <script src="assets/sunburst/site.js?v=profile1"></script>
+    <section id="track">
+      <div class="hero">
+        <div class="stage">
+          <div class="blob"></div>
+          <div id="shadow"></div>
+          <svg
+            id="fly"
+            viewBox="0 0 1500 800"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M820 169l-64-20m76-5-45-54m73 36-10-51M1369 522l49 15m-55 11 29 32"
+            />
+            <path
+              d="M815 656c-48 33-115 19-118-15-2-27 32-31 31-5-2 28-37 69-98 56"
+              stroke-width="5"
+            />
+          </svg>
+          <div
+            id="stack"
+            role="img"
+            aria-label="Crispy paneer burger with cheddar, tomato, onion and lettuce on a sesame bun"
+          ></div>
+          <div id="price" hidden><span>Just</span><b>₹240</b></div>
+          <div id="first" class="copy">
+            <div class="loc">
+              <svg viewBox="0 0 24 24">
+                <path d="M20 10q0 4-8 12Q4 14 4 10a8 8 0 1 1 16 0Z" />
+                <circle cx="12" cy="10" r="3" /></svg
+              >Vashi, Navi Mumbai
             </div>
+            <h1>Big bite.<br />Big crunch.</h1>
+            <p class="description">
+              Golden paneer, melted cheddar and a little kick of chilli in a
+              toasted sesame bun.
+            </p>
+            <div class="flex">
+              <button class="cta" data-go="home">
+                Go to home
+                <svg viewBox="0 0 24 24">
+                  <path d="M4 12h16m-7-7 7 7-7 7" />
+                </svg></button
+              ><button class="under" data-book>Book a table</button>
+            </div>
+          </div>
+          <div id="middle" aria-hidden="true">
+            <span>Fresh<br />layers.</span><span>Big<br />crunch.</span>
+          </div>
+          <div id="final" class="copy" inert>
+            <div class="loc">Vegetarian · Made to order</div>
+            <h2>Crispy<br />Paneer</h2>
+            <p class="description">
+              Golden on the outside. Soft paneer at the centre.
+            </p>
+            <button class="cta" data-go="home">Go to home →</button>
+          </div>
         </div>
-
-        <!-- Right Image Content -->
-        <div class="lg:w-1/2 mt-20 lg:mt-0 relative flex justify-center animate-fadeUp delay-200 z-10 w-full">
-            <!-- Decorative fire aura behind image -->
-            <div class="absolute inset-0 bg-gradient-to-b from-yellow-400 via-orange-500 to-red-600 rounded-full blur-[80px] scale-[0.85] -z-10 aspect-square opacity-60 dark:opacity-40 animate-pulse" style="animation-duration: 4s;"></div>
-            <div class="absolute inset-0 top-1/4 bg-red-600 rounded-full blur-[100px] scale-75 -z-10 aspect-square opacity-40 dark:opacity-30"></div>
-            
-            <img src="/assets/hero_food_transparent.png" class="w-full max-w-[600px] object-contain animate-float drop-shadow-2xl scale-110 lg:scale-125 lg:ml-10" alt="Delicious Food Bowl">
-            
-            <!-- Floating accent elements -->
-            <div class="absolute top-10 right-0 lg:-right-4 w-12 h-12 bg-white dark:bg-zinc-800 rounded-full shadow-lg flex items-center justify-center animate-float delay-100 text-2xl">🌶️</div>
-            <div class="absolute bottom-10 left-0 lg:left-10 w-16 h-16 bg-white dark:bg-zinc-800 rounded-full shadow-xl flex items-center justify-center animate-float delay-300 text-3xl">🍲</div>
+        <div class="foot">
+          <button data-go="home" class="skip">
+            Go to home <span aria-hidden="true">↘</span>
+          </button>
+          <button id="scrollHint">
+            <span>Scroll to explore</span
+            ><svg viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7" /></svg>
+          </button>
         </div>
-    </div>
-</main>
-
-<!-- Bottom Carousel Section -->
-<section class="max-w-7xl mx-auto px-6 pb-24 mt-4">
-    <div id="landingCarousel" class="flex items-center gap-8 overflow-x-auto no-scrollbar snap-x py-12 px-4 -mx-4 min-h-[400px]">
-        <!-- Skeleton placeholders -->
-        <div class="min-w-[280px] h-64 bg-zinc-100 dark:bg-zinc-800 animate-pulse rounded-[2rem]"></div>
-        <div class="min-w-[280px] h-64 bg-zinc-100 dark:bg-zinc-800 animate-pulse rounded-[2rem]"></div>
-        <div class="min-w-[280px] h-64 bg-zinc-100 dark:bg-zinc-800 animate-pulse rounded-[2rem]"></div>
-        <div class="min-w-[280px] h-64 bg-zinc-100 dark:bg-zinc-800 animate-pulse rounded-[2rem]"></div>
-    </div>
-</section>
-
-<script>
-    async function initLandingCarousel() {
-        const host = document.getElementById("landingCarousel");
-        if (!host) return;
-
-        try {
-            const res = await fetch("/api/menu");
-            if (!res.ok) throw new Error("Failed to fetch menu");
-            const data = await res.json();
-            
-            if (!Array.isArray(data) || data.length === 0) return;
-
-            // Shuffle items
-            const shuffle = (array) => {
-                for (let i = array.length - 1; i > 0; i--) {
-                    const j = Math.floor(Math.random() * (i + 1));
-                    [array[i], array[j]] = [array[j], array[i]];
-                }
-                return array;
-            };
-
-            const items = shuffle([...data]).slice(0, 4);
-
-            host.innerHTML = items.map(it => `
-                <div class="min-w-[280px] bg-white dark:bg-zinc-900 rounded-[2rem] p-6 pb-8 text-center shadow-[0_15px_40px_rgb(0,0,0,0.04)] snap-center relative mt-20 border border-zinc-100 dark:border-zinc-800 hover:shadow-[0_20px_40px_rgba(225,29,72,0.12)] transition-all cursor-none group hover:-translate-y-2">
-                    <img src="${it.img || '/assets/no-image.jpeg'}" 
-                         class="w-44 h-44 rounded-full object-cover mx-auto -mt-28 border-[10px] border-white dark:border-zinc-900 shadow-xl group-hover:scale-105 transition-transform duration-500" 
-                         alt="${it.name || 'Dish'}">
-                    <h3 class="text-2xl font-bold text-zinc-900 dark:text-white mt-6 font-serif">${it.name || 'Delicious Dish'}</h3>
-                    <p class="text-zinc-500 dark:text-zinc-400 mt-3 px-2 line-clamp-2 leading-relaxed opacity-90">${it.category || 'Specialty'} · ⭐ ${it.rating || 4.5}</p>
-                    <div class="text-2xl font-black text-rose-600 mt-6">₹${Number(it.price || 0).toFixed(0)}</div>
-                </div>
-            `).join("");
-
-        } catch (err) {
-            console.error("Landing carousel error:", err);
-            // Fallback items if server is down
-            const fallbacks = [
-                { name: "Margherita Pizza", price: 299, rating: 4.5, category: "Pizza", img: "/assets/margherita-pizza.jpeg" },
-                { name: "Cheese Burger", price: 149, rating: 4.2, category: "Burger", img: "/assets/classic-burger.jpeg" },
-                { name: "Fudge Brownie", price: 349, rating: 4.7, category: "Dessert", img: "/assets/fudge-brownie.jpeg" },
-                { name: "Creamy Alfredo", price: 259, rating: 4.3, category: "Pasta", img: "/assets/creamy-alfredo.jpeg" }
-            ];
-            host.innerHTML = fallbacks.map(it => `
-                <div class="min-w-[280px] bg-white dark:bg-zinc-900 rounded-[2rem] p-6 pb-8 text-center shadow-[0_15px_40px_rgb(0,0,0,0.04)] snap-center relative mt-20 border border-zinc-100 dark:border-zinc-800 transition-all cursor-none group">
-                    <img src="${it.img}" class="w-44 h-44 rounded-full object-cover mx-auto -mt-28 border-[10px] border-white dark:border-zinc-900 shadow-xl" alt="${it.name}">
-                    <h3 class="text-2xl font-bold text-zinc-900 dark:text-white mt-6 font-serif">${it.name}</h3>
-                    <p class="text-zinc-500 dark:text-zinc-400 mt-3 px-2 line-clamp-2 leading-relaxed opacity-90">${it.category} · ⭐ ${it.rating}</p>
-                    <div class="text-2xl font-black text-rose-600 mt-6">₹${Number(it.price).toFixed(0)}</div>
-                </div>
-            `).join("");
-        }
-    }
-
-    document.addEventListener("DOMContentLoaded", initLandingCarousel);
-</script>
-
-<script>
-    // Custom Cursor Interaction Logic
-    document.addEventListener("DOMContentLoaded", () => {
-        // Dark Mode Toggle
-        const themeBtn = document.getElementById("themeToggle");
-        const isDark = document.documentElement.classList.contains("dark");
-        if (themeBtn) themeBtn.textContent = isDark ? "☀️" : "🌙";
-
-        if (themeBtn) {
-            themeBtn.addEventListener("click", () => {
-                document.documentElement.classList.toggle("dark");
-                const currentlyDark = document.documentElement.classList.contains("dark");
-                localStorage.setItem("theme", currentlyDark ? "dark" : "light");
-                themeBtn.textContent = currentlyDark ? "☀️" : "🌙";
-            });
-        }
-
-        if ('ontouchstart' in window || navigator.maxTouchPoints > 0) return;
-        
-        const cursor = document.getElementById('custom-cursor');
-        
-        window.addEventListener('mousemove', (e) => {
-            requestAnimationFrame(() => {
-                cursor.style.left = e.clientX + 'px';
-                cursor.style.top = e.clientY + 'px';
-            });
-        });
-        
-        window.addEventListener('mousedown', () => cursor.classList.add('clicking'));
-        window.addEventListener('mouseup', () => cursor.classList.remove('clicking'));
-    });
-</script>
-
-</body>
+        <div class="progress"></div>
+      </div>
+    </section>
+    <dialog id="cart">
+      <div class="dialogbar">
+        Your bag<button class="close" aria-label="Close bag">×</button>
+      </div>
+      <div id="lines"></div>
+      <p class="small">Preview only. No payment or order will be submitted.</p>
+      <button class="cta" id="keep">Keep exploring</button>
+    </dialog>
+    <dialog id="book">
+      <div class="dialogbar">
+        Book a table
+        <button class="close" aria-label="Close reservation">×</button>
+      </div>
+      <form id="booking">
+        <label
+          >Guests
+          <input id="guests" type="number" value="2" min="1" max="12" required
+        /></label>
+        <label>Date <input id="date" type="date" required /></label
+        ><label>Time <input type="time" value="19:30" required /></label>
+        <p class="small">Preview only. No reservation will be sent.</p>
+        <button class="cta">Preview booking</button>
+        <p id="quote" role="status"></p>
+      </form>
+    </dialog>
+  </body>
 </html>

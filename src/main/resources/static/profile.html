@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>My profile | URBAN EATS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/style.css" />
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: { primary: "#51137c", accent: "#facc15" },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <script defer src="/script.js?v=20261219b"></script>
+    <script src="/modals.js"></script>
+    <script src="https://js.puter.com/v2/"></script>
+    <script defer src="/chatbot.js"></script>
+    <link rel="icon" href="/assets/sunburst/urban.svg">
+    <link rel="stylesheet" href="/assets/sunburst/customer.css?v=20261219f">
+    <link rel="stylesheet" href="/assets/sunburst/history.css">
+    <script src="/assets/sunburst/history.js"></script>
+    <link rel="stylesheet" href="/assets/sunburst/cursor.css">
+    <link rel="stylesheet" href="assets/sunburst/navbar.css?v=20261219g">
+    <link rel="stylesheet" href="assets/sunburst/customer-motion.css?v=1">
+    <link rel="stylesheet" href="/assets/sunburst/profile.css">
+    <script defer src="/profile.js"></script>
+</head>
+<body data-screen="profile" class="customer mesh-bg dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 font-sans">
+
+<header id="top" class="sun-header"></header>
+<script src="/assets/sunburst/site.js?v=profile1"></script>
+
+<main id="profilePage">
+  <div class="profile-title"><div><span class="menu-kicker">Urban Eats · My account</span><h1>My profile</h1></div>
+    <a href="forgot-password.html">Reset password ↗</a>
+  </div>
+  <div class="profile-grid">
+    <section class="details">
+      <div class="profile-row"><h2>Personal details</h2><button id="editDetails" disabled>Edit details</button></div>
+      <div id="identity"><b id="monogram" aria-hidden="true">UE</b><div><h3 id="fullName">Loading…</h3><p id="email"></p></div></div>
+      <dl id="summary"><dt>Phone number</dt><dd id="phoneValue"></dd><dt>Delivery address</dt><dd id="addressValue"></dd></dl>
+      <form id="editForm" hidden>
+        <label>Full name<input name="name" required maxlength="80" autocomplete="name"></label>
+        <label>Phone number<input name="phone" type="tel" maxlength="25" autocomplete="tel"></label>
+        <label>Delivery address<textarea name="deliveryAddress" maxlength="300" rows="3" autocomplete="street-address"></textarea></label>
+        <div><button type="submit" class="save">Save changes</button><button type="button" id="cancelEdit">Cancel</button></div>
+      </form>
+      <p role="status" id="saveStatus"></p>
+    </section>
+    <section class="rewards">
+      <h2>Loyalty coins</h2>
+      <div class="balance"><span class="coin" aria-hidden="true">★</span><strong id="coinBalance">…</strong></div>
+      <p>Use your coins at checkout for up to 20% off your food subtotal.</p>
+      <a href="menu.html">Explore menu →</a>
+    </section>
+    <section class="history-card"><div class="profile-row"><h2>My orders</h2><a href="orders.html">View all →</a></div><div id="orderHistory" aria-live="polite">Loading orders…</div></section>
+    <section class="history-card"><div class="profile-row"><h2>Reservations</h2><a href="my-bookings.html">View all →</a></div><div id="bookingHistory" aria-live="polite">Loading reservations…</div></section>
+  </div>
+</main>
+<footer class="sun-footer"></footer>
+</body>
+</html>

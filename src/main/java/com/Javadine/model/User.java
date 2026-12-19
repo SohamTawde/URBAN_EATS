@@ -19,6 +19,8 @@ public class User {
 
     private String name;
     private String email;
+    private String phone;
+    private String deliveryAddress;
     private String password;
 
     // USER / OWNER / ADMIN

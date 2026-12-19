@@ -1,0 +1,21 @@
+/* Let the browser paint the pointer even while the next document is loading. */
+@media (any-hover: hover) and (any-pointer: fine) {
+  html:has(body.customer, body[data-mode="sun"]:not([data-connected])) {
+    --urban-arrow: url("./arrow.svg") 1 1, auto;
+    --urban-hand: url("./hand.svg") 12 2, pointer;
+    cursor: var(--urban-arrow);
+  }
+  body:is(.customer, [data-mode="sun"]:not([data-connected])),
+  body:is(.customer, [data-mode="sun"]:not([data-connected])) * {
+    cursor: var(--urban-arrow) !important;
+  }
+  body:is(.customer, [data-mode="sun"]:not([data-connected])) :is(.seat, [data-table-choice], [data-table-choice] *) {
+    cursor: var(--urban-hand) !important;
+  }
+  body:is(.customer, [data-mode="sun"]:not([data-connected])) :is(input:not([type=checkbox],[type=radio],[type=submit],[type=button]),textarea,[contenteditable=true]) {
+    cursor: text !important;
+  }
+  body:is(.customer, [data-mode="sun"]:not([data-connected])) :is(:disabled,.cursor-not-allowed,.cursor-not-allowed *) {
+    cursor: not-allowed !important;
+  }
+}

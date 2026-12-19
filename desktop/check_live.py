@@ -1,0 +1,128 @@
+"""Run only via TestWebFlows. The Go test owns an isolated database and loopback server."""
+import sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+from datetime import datetime, timezone, timedelta
+
+origin=sys.argv[1]
+assert origin.startswith("http://127.0.0.1:")
+shots=Path("build/screens/live")
+shots.mkdir(parents=True,exist_ok=True)
+with sync_playwright() as pw:
+    browser=pw.chromium.launch()
+    errors=[]
+    def page(path, mobile=False):
+        p=browser.new_page(viewport={"width":390,"height":844} if mobile else {"width":1366,"height":880},has_touch=mobile)
+        p.set_default_timeout(4200)
+        p.on("pageerror",lambda e: errors.append(str(e)))
+        p.on("console",lambda e: print(e.text[:140]) if e.type=="error" and "401" not in e.text else None)
+        p.goto(origin+path)
+        return p
+    def snap(p,name):
+        p.wait_for_timeout(350)
+        p.screenshot(path=shots/(name+".png"))
+    def login(p,form,name):
+        p.fill(form+" [name=email]",name+"@example.invalid")
+        p.fill(form+" [name=password]","fixture-pass")
+        p.locator(form+" [name=password]").press("Enter")
+    try:
+        o=page("/owner/")
+        login(o,"#login","owner")
+        o.click('[data-page="Orders"]')
+        w=page("/waiter/")
+        login(w,"#signin","waiter")
+        w.wait_for_selector('[data-table="1"]')
+        p=page("/")
+        p.mouse.move(300,240)
+        p.wait_for_selector("#custom-cursor")
+        p.evaluate("window.firstHeader=document.querySelector('header')")
+        p.click('#first [data-go="home"]')
+        p.wait_for_url("**/home.html")
+        p.wait_for_selector(".item")
+        p.fill("#search", "trial filter")
+        p.go_back()
+        p.wait_for_selector("#first")
+        assert p.locator("#home").count()==0
+        p.go_forward()
+        expect(p.locator("#search")).to_have_value("trial filter")
+        assert p.evaluate("window.firstHeader===document.querySelector('header')")
+        assert p.locator("#ask").count()==1
+        p.fill("#search","")
+        p.click(".item")
+        p.click("#gateOrder")
+        login(p,"#customerLogin","guest")
+        p.fill("#checkout textarea","Test street, Vashi")
+        snap(p,"checkout")
+        p.click("#checkout button")
+        p.click("#trackOrder")
+        expect(o.locator("[data-ticket]")).to_have_count(1,timeout=3500)
+        expect(w.locator(".table").first).to_contain_text("Free")
+        o.click("[data-advance]")
+        o.click("#edit .primary")
+        expect(p.locator("#receipts")).to_contain_text("Preparing",timeout=3500)
+        snap(p,"status")
+        p.click("#storePanel .close")
+        p.click("#ask")
+        p.get_by_text("My order",exact=True).click()
+        expect(p.locator("#messages")).to_contain_text("Preparing")
+        snap(p,"assistant")
+        p.click("#chatBook")
+        p.fill("#date",(datetime.now(timezone(timedelta(hours=5,minutes=30)))+timedelta(days=1)).date().isoformat())
+        p.select_option("#clock","19:00")
+        p.click('[data-seat="4"]')
+        snap(p,"booking")
+        o.click('[data-page="Reservations"]')
+        p.click("#reserve [type=submit]")
+        p.click("#trackOrder")
+        expect(o.locator("#content")).to_contain_text("CONFIRMED",timeout=3500)
+        expect(p.locator("#receipts")).to_contain_text("T4")
+        p.click("[data-cancel]")
+        p.click("#cancelVisit button")
+        expect(o.locator("#content")).to_contain_text("CANCELLED",timeout=3500)
+        p.click("#storePanel .close")
+        # Exercise waiter to owner to waiter without refresh buttons.
+        o.click('[data-page="Orders"]')
+        w.click('[data-table="3"]')
+        w.click(".dish")
+        w.fill("[name=note]","No onions")
+        w.click("#yes")
+        w.click("#send")
+        w.click("#yes")
+        expect(o.locator("[data-ticket]")).to_have_count(2,timeout=3500)
+        o.locator("[data-ticket]").first.click()
+        for label in ["Preparing","Ready"]:
+            o.click("[data-advance]")
+            o.click("#edit .primary")
+            expect(w.locator(".ticket").first).to_contain_text(label,timeout=3500)
+        w.click("[data-serve]")
+        w.click("#yes")
+        expect(w.locator(".ticket").first).to_contain_text("Served")
+        w.click("#bill")
+        w.click("#yes")
+        expect(w.locator(".ticket")).to_have_count(0)
+        expect(o.locator("[data-ticket]")).to_have_count(1)
+        p.click("#account")
+        expect(p.locator("#account")).to_have_text("Sign in")
+        m=page("/home.html",True)
+        m.click(".item")
+        m.click("#gateOrder")
+        login(m,"#customerLogin","second")
+        m.wait_for_selector("#checkout")
+        snap(m,"mobile")
+        m.click("#keep")
+        m.click("#mobileNav")
+        m.click("nav [data-book]")
+        m.wait_for_selector(".seat")
+        snap(m,"mobile-book")
+        assert m.evaluate('document.documentElement.scrollWidth<=innerWidth && document.querySelector("#book").scrollWidth<=document.querySelector("#book").clientWidth')
+        assert not errors,errors
+        print("PASS browser delivery, live staff views, guest updates, table reservation/cancel, assistant, mobile")
+    except Exception:
+        print("JS errors",errors)
+        for i,q in enumerate(browser.contexts):
+            for tab in q.pages:
+                print(tab.url,tab.locator("body").inner_text()[-250:].encode("ascii","replace"))
+                snap(tab,"debug"+str(i))
+        raise
+    finally:
+        browser.close()

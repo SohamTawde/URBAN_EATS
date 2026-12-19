@@ -11,21 +11,21 @@
     <groupId>com.Javadine</groupId>
     <artifactId>Javadine</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>Javadine</name>
-    <description>Javadine</description>
-    <url/>
+    <name>Urban Eats</name>
+    <description>Restaurant ordering, reservations and staff service for Urban Eats</description>
+    <url>https://github.com/SohamTawde/URBAN_EATS</url>
     <licenses>
-        <license/>
+        <license>
+            <name>All rights reserved</name>
+            <url>https://github.com/SohamTawde/URBAN_EATS/blob/main/LICENSE</url>
+        </license>
     </licenses>
     <developers>
-        <developer/>
+        <developer>
+            <id>SohamTawde</id>
+            <name>Soham Tawde</name>
+        </developer>
     </developers>
-    <scm>
-        <connection/>
-        <developerConnection/>
-        <tag/>
-        <url/>
-    </scm>
     <properties>
         <java.version>17</java.version>
         <spring-cloud.version>2024.0.2</spring-cloud.version>

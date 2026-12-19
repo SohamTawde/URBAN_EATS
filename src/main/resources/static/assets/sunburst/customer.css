@@ -1,0 +1,416 @@
+@import url("./scroll.css");
+@font-face {
+  font-family: Outfit;
+  src: url(outfit.woff2);
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Wordmark;
+  src: url(poppins.woff2);
+  font-weight: 900;
+  font-display: swap;
+}
+:root {
+  --ink: #36153d;
+  --primary: #51137c;
+  --sun: #fff5a6;
+  --sun-line: #e9dfd1;
+  --sheet: #fff;
+  --gold: #ffe169;
+  --panel: white;
+  --muted: #605363;
+  --accent: #ff582d;
+}
+html.dark {
+  --ink: #fff7e9;
+  --sun: #301d39;
+  --sun-line: #513557;
+  --sheet: #211626;
+  --gold: #482851;
+  --panel: #302337;
+  --muted: #d5c7db;
+  --primary: #b887fd;
+}
+body.customer {
+  background: var(--sun) !important;
+  color: var(--ink);
+  font-family: Outfit, system-ui, sans-serif;
+  font-weight: 450;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+.customer .font-serif,
+.customer .font-sans {
+  font-family: inherit;
+}
+.customer :focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+.customer .glass,
+.customer .card {
+  background: var(--panel);
+  border: 1px solid var(--sun-line);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.customer .input {
+  border-color: var(--sun-line);
+  background: var(--panel);
+  color: var(--ink);
+  padding: 0.8rem 1rem;
+}
+.customer .price,
+.customer .text-primary {
+  color: var(--primary);
+}
+.customer
+  :is(
+    .bg-primary,
+    .from-primary,
+    .add-btn,
+    .orders-btn.reorder
+  ) {
+  background: #51137c;
+  color: #fff;
+  box-shadow: none;
+  font-weight: 650;
+}
+.customer
+  :is(.bg-primary, .add-btn, .orders-btn.reorder):hover {
+  background: #36153d;
+}
+.customer :is(button, a) {
+  transition:
+    background-color 0.18s,
+    color 0.18s,
+    transform 0.18s;
+}
+.customer button:active {
+  transform: scale(0.97);
+}
+.customer .bg-rose-50 {
+  background: var(--sun);
+}
+.customer .sun-footer {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.55vw, 26px);
+  font-weight: 600;
+}
+.customer .sun-footer {
+  margin-top: auto;
+  padding: 42px max(4%, (100% - 1380px)/2);
+  background: var(--panel);
+  border-top: 1px solid var(--sun-line);
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.customer .sun-footer div {
+  display: flex;
+  gap: 1.4em;
+  flex-wrap: wrap;
+}
+.sun-footer :is(a,button):hover { text-decoration:underline; }
+.dark .sun-footer .ue-logo { color:white; }
+.customer > main,
+.customer > section {
+  width: 100%;
+}
+.customer > main > h1,
+.customer > main > h2,
+.customer > section > h1,
+.customer > section > h2,
+.customer #pageTitle,
+.customer .booking-lead h1,
+.customer[data-screen="auth"] h1 {
+  font-size: clamp(2.25rem, 4.6vw, 4.2rem);
+  line-height: 1.02;
+  font-weight: 820;
+  letter-spacing: -0.045em;
+  color: var(--ink);
+  margin-bottom: 28px;
+}
+.customer[data-screen="auth"] h1,
+.customer #pageTitle {
+  font-size: 2.5rem;
+}
+.customer[data-screen="auth"],
+.customer[data-screen="forgot-password"] {
+  background: var(--sun) !important;
+}
+.customer[data-screen="auth"] section > div,
+.customer[data-screen="forgot-password"] > div:first-of-type {
+  border-radius: 28px;
+  box-shadow: none;
+}
+.customer .booking-lead {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  overflow: hidden;
+  margin-bottom: 38px;
+  background: var(--sun);
+  border-radius: 30px;
+}
+.booking-lead > div {
+  padding: clamp(24px, 4vw, 56px);
+  align-self: center;
+}
+.booking-lead p {
+  font-size: 1.16rem;
+  max-width: 34ch;
+}
+.booking-lead img {
+  width: 100%;
+  height: 100%;
+  max-height: 330px;
+  object-fit: cover;
+}
+.customer .booking-lead h1 {
+  margin: 0.2em 0;
+}
+.customer .booking-lead b,
+.menu-kicker {
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  font-weight: 750;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+.customer[data-screen="menu"] section {
+  max-width: 1370px;
+  padding: clamp(28px, 4vw, 60px) 4% 70px;
+}
+.customer .menu-tools {
+  display: grid;
+  grid-template-columns: 1fr 194px 108px;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+.menu-tools #sortSelect,
+.menu-tools #filterVeg {
+  width: 100%;
+}
+.menu-tools #menuSearch,
+.menu-tools .select-trigger,
+.menu-tools #filterVeg {
+  height: 50px;
+  border-radius: 25px;
+  padding-inline: 22px;
+}
+.menu-tools #filterVeg.bg-zinc-900 {
+  background: var(--ink);
+  color: var(--sheet);
+}
+.customer #menuGrid {
+  gap: clamp(16px, 2vw, 32px);
+}
+.customer #menuGrid .card {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  transition: transform 0.25s;
+}
+.customer #menuGrid .card-img {
+  aspect-ratio: 1.65;
+  height: auto;
+  width: 100%;
+  object-fit: cover;
+}
+.customer #menuGrid .card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 20px;
+}
+.customer #menuGrid .card-title {
+  font-size: 1.36rem;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+.customer #menuGrid .card-desc {
+  margin: 6px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.customer .card-bottom {
+  margin-top: auto;
+  padding-top: 14px;
+}
+.customer .card-bottom .price {
+  font-size: 1.3rem;
+  color: var(--ink);
+}
+.customer .card .fav-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: white;
+  width: 38px;
+  height: 38px;
+}
+.customer .add-btn {
+  padding: 8px 22px;
+}
+.customer .qty-wrap {
+  background: var(--sun);
+  border: none;
+}
+.customer .qty-btn {
+  border: none;
+  font-weight: bold;
+}
+.customer #menuGrid .no-results {
+  grid-column: 1/-1;
+  padding: 32px 0;
+  font-size: 1.2rem;
+}
+.customer[data-screen="cart"] main > .glass {
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.customer[data-screen="cart"] main > .glass:last-child {
+  background: var(--sun);
+}
+@media (max-width: 670px) {
+  .customer .menu-tools {
+    grid-template-columns: 1fr 105px;
+    gap: 8px;
+  }
+  .menu-tools #menuSearch {
+    grid-column: 1/-1;
+  }
+  .customer .booking-lead {
+    grid-template-columns: 1fr;
+  }
+  .booking-lead img {
+    height: 140px;
+  }
+  .customer .sun-footer {
+    flex-direction: column;
+    align-items: start;
+    font-size: 14px;
+  }
+  .customer[data-screen="book-table"] main > div button {
+    padding-inline: 14px;
+  }
+  .customer .sun-footer div {
+    gap: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .customer * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.customer[data-screen="about"] > section {
+  overflow-x: clip;
+}
+.customer #tabDineIn,
+.customer #tabPartyHall {
+  width: min(42vw, 16rem);
+}
+.customer #cartList .cart-row {
+  overflow-wrap: anywhere;
+}
+.customer #top {
+  scroll-margin-top: 90px;
+}
+@media (max-width: 600px) {
+  .customer #cartList .cart-row {
+    display: grid;
+    grid-template-columns: 68px minmax(0, 1fr) auto;
+    gap: 10px 14px;
+  }
+  .customer #cartList .qty-wrap {
+    grid-area: 2/2/3/4;
+    justify-self: start;
+  }
+  .customer #cartList .cart-row > div:last-child {
+    grid-area: 1/3;
+    width: auto;
+  }
+  .customer #cartList img {
+    grid-row: 1/3;
+    align-self: start;
+  }
+}
+
+@media (min-width: 671px) {
+  .customer .sun-footer {
+    padding-right: max(105px, (100% - 1380px) / 2);
+  }
+}
+html.dark .customer .qty-btn {
+  color: var(--ink);
+}
+html.dark .customer .input {
+  background: var(--panel);
+  color: var(--ink);
+}
+
+/* Carry the hero into the page, then give long lists a quiet reading surface. */
+body.customer:is([data-screen="menu"], [data-screen="book-table"]) {
+  background: linear-gradient(var(--sun) 0 min(46svh, 390px), var(--sheet) min(46svh, 390px)) !important;
+}
+.customer .booking-lead { background: var(--gold); }
+.customer .sun-footer { color: var(--ink); }
+.customer :is(.glass, #dineInSection, #partyHallSection, #card, #menuGrid .card) {
+  border-color: var(--sun-line);
+  border-radius: 24px;
+  box-shadow: none;
+  background-color: var(--panel);
+}
+.customer :is(.text-zinc-900,.text-zinc-800,.text-zinc-700,.card-title) { color: var(--ink); }
+.customer :is(.text-zinc-500,.text-zinc-600) { color: var(--muted); }
+.customer :is(.bg-zinc-50,.bg-zinc-100) { background-color: var(--sheet); }
+.customer :is(.border-zinc-100,.border-zinc-200,.border-zinc-300) { border-color: var(--sun-line); }
+.customer :is(input,textarea,select):focus { border-color: var(--primary); --tw-ring-color: var(--primary); }
+.customer :is(.bg-rose-100,.bg-rose-50) { background-color: var(--sun); }
+.customer :is(button,a):is(.bg-primary,.from-primary,.add-btn,.orders-btn.reorder) {
+  border-radius: 50px;
+  border-color: transparent;
+  background: #51137c;
+  color: white;
+  box-shadow: none;
+}
+.customer :is(button,a):is(.bg-primary,.from-primary,.add-btn,.orders-btn.reorder):hover {
+  background: #36153d;
+}
+.customer :is(.menu-kicker,.booking-lead b)::before {
+  content: "";
+  display: inline-block;
+  width: .65em;
+  height: .65em;
+  margin-right: .6em;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.customer[data-screen="auth"] > section { min-height: calc(100svh - clamp(68px, 10svh, 100px)); }
+.customer[data-screen="auth"] > section > div > .bg-white {
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: none;
+}
+.customer[data-screen="auth"] h1 { margin-bottom: 10px; }
+.customer :is(.bg-zinc-200:has(#tabIndicator), .bg-zinc-100:has(#loginTab)) {
+  background: color-mix(in srgb, var(--ink) 8%, var(--panel));
+  box-shadow: none;
+}
+.customer #tabIndicator { background: var(--gold); box-shadow: none; }
+.customer[data-screen="orders"] main { padding-inline: 5%; }
+.customer[data-screen="auth"] .tab-active { background: var(--gold); color: var(--ink); box-shadow: none; }
+.customer[data-screen="careers"] > section { background: #36153d; }
+.customer[data-screen="careers"] .text-accent { color: #fff5a6; }
+.customer[data-screen="cart"] main > .glass:last-child { background: var(--gold); }
+.customer .menu-tools :is(#menuSearch,.select-trigger) { background: var(--panel); color: var(--ink); }
+.customer ::selection { background: var(--gold); color: var(--ink); }

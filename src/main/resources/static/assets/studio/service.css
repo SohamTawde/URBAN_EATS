@@ -1,0 +1,472 @@
+/* Coast terminal and kitchen */
+.staff {
+  --sea: #006955;
+  --lagoon: #e5f6f1;
+  --navy: #152e35;
+  --sunshine: #ffe484;
+}
+.staff button:focus-visible,
+.staff a:focus-visible {
+  outline: 3px solid #ba75f8;
+  outline-offset: 2px;
+}
+.staff #serviceState {
+  font-size: 13px;
+  font-weight: 600;
+  color: #586969;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+#serviceState:before {
+  content: "";
+  background: #e5ac35;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+#serviceState[data-online="true"]:before {
+  background: #00a475;
+}
+#serviceState[data-online="false"]:before {
+  background: #e7393e;
+}
+.staff.waiter,
+.staff.waiter-order,
+.staff.kitchen {
+  background: var(--lagoon) !important;
+  color: var(--navy);
+  border: none;
+  height: 100dvh;
+}
+.waiter header {
+  border-color: #c6e6dc;
+}
+.waiter #loginScreen {
+  background: #d8f6ed;
+  overflow: auto;
+}
+.waiter #loginScreen > div {
+  background: #fff;
+  border: none;
+  box-shadow: 0 18px 60px #10493712;
+  border-radius: 28px;
+  margin: auto;
+}
+.waiter #loginScreen h1 {
+  font-size: 36px;
+  letter-spacing: -0.045em;
+  font-weight: 800;
+}
+.waiter #loginScreen p {
+  color: #4f6667;
+}
+.waiter #loginScreen input {
+  background: #f7faf9;
+  text-align: left;
+  font-weight: 550;
+}
+.waiter #loginScreen button,
+.waiter #itemModal button.bg-primary,
+.waiter-order .bg-primary {
+  background: var(--sea);
+  box-shadow: none;
+}
+.waiter header button,
+.waiter #customTableDropdown button > div {
+  background: #f2faf7;
+  border-color: #cfe9df;
+  color: var(--sea);
+  box-shadow: none;
+}
+.waiter #cartTotal {
+  color: var(--navy);
+  background: none;
+}
+.waiter main > section:first-child > div:first-child {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+.waiter #menuSearchField {
+  border-color: #cce7de;
+  background: white;
+}
+.waiter #tableBlocker {
+  background: #fffaf0;
+  backdrop-filter: none;
+}
+.waiter #tableBlocker > div {
+  background: var(--sunshine);
+  border: none;
+  animation: none;
+  box-shadow: none;
+}
+.waiter #tableBlocker svg {
+  color: var(--navy);
+}
+.waiter #menuGrid > div {
+  transition: transform 0.18s ease;
+}
+.waiter #menuGrid > div:hover {
+  transform: translateY(-2px);
+}
+.waiter #menuGrid > div img {
+  height: 100%;
+}
+.waiter .service-mobile {
+  display: none;
+}
+.waiter #dishGroups {
+  flex-wrap: wrap;
+  max-height: 114px;
+}
+.waiter #dishGroups button {
+  border: 1px solid #cce7de;
+}
+.waiter-order > div:nth-child(2) > div {
+  border-radius: 22px;
+  border: 0;
+}
+.waiter-order > div:nth-child(2) > div:last-child h2 {
+  background: var(--sunshine);
+  padding: 14px 18px;
+  border-radius: 16px;
+}
+.kitchen header {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 20px 3vw;
+  flex-wrap: wrap;
+}
+.kitchen h1 {
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  padding-left: 20px;
+  border-left: 1px solid #cce1dd;
+}
+.kitchen .ticket-summary {
+  margin-left: auto;
+  display: flex;
+  gap: 24px;
+  align-items: center;
+}
+.ticket-summary span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 550;
+}
+.ticket-summary b {
+  font-size: 21px;
+}
+.ticket-summary span:nth-child(2) {
+  color: #b63228;
+}
+.ticket-summary time {
+  font:
+    600 17px ui-monospace,
+    monospace;
+  font-variant-numeric: tabular-nums;
+}
+#kanbanBoard {
+  gap: 20px;
+  padding: 24px 3vw;
+  min-height: 0;
+}
+#kanbanBoard section {
+  min-width: 0;
+  background: #ffffffa6;
+  border: none;
+  border-radius: 21px;
+  box-shadow: none;
+  padding: 14px;
+  backdrop-filter: none;
+  min-height: 0;
+}
+#kanbanBoard section h2 {
+  padding: 14px 16px;
+  font-size: 22px;
+  letter-spacing: -0.03em;
+  font-weight: 740;
+  border: none;
+  margin: 0 0 15px;
+  border-radius: 13px;
+  background: #ffdaca;
+}
+#kanbanBoard section:nth-child(2) h2 {
+  background: var(--sunshine);
+}
+#kanbanBoard section:nth-child(3) h2 {
+  background: #a4ecd5;
+}
+#kanbanBoard h2 span + span {
+  background: #ffffffb5;
+  box-shadow: none;
+  padding: 3px 12px;
+  color: var(--navy);
+}
+#kanbanBoard section > div {
+  padding: 0;
+}
+.kitchen .order-card {
+  box-shadow: none;
+  border: 1px solid #d7e9e5;
+  transform: none;
+  border-radius: 16px;
+}
+.kitchen .order-card.pulse-urgent {
+  animation: none;
+  border: 2px solid #e74737;
+}
+.kitchen .order-card button {
+  background: var(--navy);
+  box-shadow: none;
+  font-weight: 650;
+}
+.kitchen #colPrep button {
+  background: var(--sea);
+}
+.kitchen .order-card .bg-rose-100 {
+  color: var(--navy);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+}
+.kitchen .order-card .text-rose-600 {
+  color: var(--sea);
+}
+@media (max-width: 920px) {
+  .staff.waiter main > section:last-child {
+    max-width: 345px;
+  }
+  .waiter header {
+    padding: 12px;
+    gap: 8px;
+  }
+  .waiter header > div {
+    gap: 8px;
+  }
+  .kitchen header {
+    gap: 10px 18px;
+    padding: 14px 4%;
+  }
+  .kitchen header .wordmark,
+  .kitchen h1 {
+    font-size: 19px;
+  }
+  .kitchen .ticket-summary {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  #kanbanBoard {
+    flex-direction: column;
+    overflow: auto;
+    padding: 16px 4%;
+  }
+  #kanbanBoard section {
+    width: 100%;
+    flex: none;
+  }
+  #kanbanBoard section > div {
+    overflow: visible;
+  }
+}
+@media (max-width: 760px) {
+  .waiter header {
+    height: auto;
+    flex-wrap: wrap;
+  }
+  .waiter header > div:last-child {
+    flex-basis: 100%;
+    justify-content: space-between;
+  }
+  .waiter #customTableMenu {
+    left: 0;
+    right: auto;
+  }
+  .waiter #waiterNameDisplay {
+    font-size: 15px;
+  }
+  .waiter #waiterInitials {
+    width: 32px;
+    height: 32px;
+    font-size: 15px;
+  }
+  .waiter .service-mobile {
+    display: flex;
+    margin: 12px 16px 0;
+    gap: 4px;
+    background: #fff;
+    padding: 4px;
+    border-radius: 16px;
+  }
+  .service-mobile button {
+    flex: 1;
+    padding: 9px 0;
+    border-radius: 12px;
+    font-weight: 650;
+  }
+  .service-mobile button[aria-pressed="true"] {
+    background: var(--sea);
+    color: white;
+  }
+  .waiter:not(.show-ticket) main > section:last-child,
+  .waiter.show-ticket main > section:first-child {
+    display: none;
+  }
+  .staff.waiter main > section:last-child {
+    max-width: none;
+  }
+  .waiter main > section:last-child > div:first-child {
+    padding: 12px 16px;
+  }
+  .waiter #activeTableDisplay {
+    font-size: 24px;
+  }
+  .waiter #menuGrid {
+    gap: 9px;
+  }
+  .waiter #menuGrid > div {
+    padding: 10px;
+  }
+  .waiter #dishGroups {
+    max-height: 94px;
+  }
+  .waiter #dishGroups button {
+    padding: 6px 12px;
+  }
+  .waiter #itemModal > div,
+  .waiter #paymentModal > div {
+    max-height: 94dvh;
+    overflow: auto;
+  }
+  .staff.waiter-order {
+    height: auto;
+    padding: 16px;
+  }
+  .waiter-order #menuContainer {
+    max-height: 420px;
+    overflow: auto;
+  }
+}
+/* Signal navigation wraps on smaller screens so every view stays discoverable. */
+.staff.owner {
+  --primary: #5742ce;
+  color: #211e40;
+  background: #f5f5fc !important;
+}
+.owner header {
+  padding-inline: max(4vw, (100% - 1370px)/2);
+  font-weight: 650;
+}
+.owner main {
+  width: 94%;
+  max-width: 1400px;
+  margin: auto;
+  padding: 28px 12px 60px;
+}
+.owner #workspaceTitle {
+  font-size: clamp(32px, 3.5vw, 48px);
+  font-weight: 770;
+  letter-spacing: -0.045em;
+  margin-bottom: 20px;
+  line-height: 1.1;
+}
+.owner .staff-tabs {
+  margin: 0 0 22px;
+  max-width: none;
+  padding: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: #eae9f7;
+  border-radius: 17px;
+}
+.owner .staff-tabs .tab {
+  padding: 12px 15px;
+  font-weight: 600;
+  color: #565071;
+  border: 0;
+  flex: 1 0 auto;
+}
+.owner .staff-tabs .tab:hover {
+  background: #ffffffa6;
+}
+.owner .staff-tabs .tab[aria-pressed="true"] {
+  background: var(--primary);
+  color: white;
+}
+.owner .tab-content:not(#analytics, #floor) > div {
+  border-radius: 18px;
+}
+.owner .tab-content:not(#analytics, #floor) {
+  overflow: auto;
+}
+.owner .bg-primary {
+  background: var(--primary);
+}
+.owner .text-primary {
+  color: var(--primary);
+}
+.owner table {
+  min-width: 660px;
+}
+@media (max-width: 700px) {
+  .owner header {
+    padding: 14px 4%;
+  }
+  .owner header .wordmark {
+    font-size: 21px;
+  }
+  .owner main {
+    padding: 18px 4px;
+  }
+  .owner .staff-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .owner .staff-tabs .tab {
+    padding: 8px 4px;
+    font-size: 14px;
+  }
+  .owner [id$="Modal"] > div {
+    max-height: 92dvh;
+    overflow: auto;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .owner .tab-content:not(.hidden),
+  .waiter #loginScreen > div {
+    animation: show-view 0.22s ease-out;
+  }
+  @keyframes show-view {
+    from {
+      opacity: 0.4;
+      transform: translateY(6px);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .staff * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.staff.waiter #menuGrid :is(.text-rose-600, .text-rose-500),
+.staff.waiter #menuGrid .text-rose-700 {
+  color: var(--sea);
+}
+.staff.waiter #menuGrid .bg-rose-50,
+.staff.waiter #menuGrid .bg-rose-100,
+.staff.waiter main > section:first-child > div:first-child > .bg-rose-100 {
+  background: #fff1b5;
+}
+.staff.waiter main > section:first-child {
+  border: 0;
+}

@@ -7,6 +7,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
 import java.util.Map;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.*;
 
 @RestController
 @RequestMapping("/api/loyalty")
@@ -14,7 +16,9 @@ public class LoyaltyController {
 
     private final UserRepository userRepo;
 
-    public LoyaltyController(UserRepository userRepo) {
+    private final MongoTemplate mongo;
+    public LoyaltyController(UserRepository userRepo, MongoTemplate mongo) {
+        this.mongo=mongo;
         this.userRepo = userRepo;
     }
 
@@ -49,23 +53,13 @@ public class LoyaltyController {
      * Award coins to a user. Called by OrderController after a successful order.
      */
     public void awardCoins(String email, int coins) {
-        userRepo.findByEmail(email).ifPresent(user -> {
-            user.setLoyaltyCoins(user.getLoyaltyCoins() + coins);
-            userRepo.save(user);
-        });
+        mongo.updateFirst(Query.query(Criteria.where("email").is(email)),
+            new Update().inc("loyaltyCoins",coins),User.class);
     }
 
-    /**
-     * Deduct coins from a user. Called by OrderController when user redeems coins at checkout.
-     * Returns false if user does not have enough coins.
-     */
     public boolean deductCoins(String email, int coins) {
-        var userOpt = userRepo.findByEmail(email);
-        if (userOpt.isEmpty()) return false;
-        User user = userOpt.get();
-        if (user.getLoyaltyCoins() < coins) return false;
-        user.setLoyaltyCoins(user.getLoyaltyCoins() - coins);
-        userRepo.save(user);
-        return true;
+        return coins>0 && mongo.updateFirst(
+            Query.query(Criteria.where("email").is(email).and("loyaltyCoins").gte(coins)),
+            new Update().inc("loyaltyCoins",-coins),User.class).getModifiedCount()==1;
     }
 }

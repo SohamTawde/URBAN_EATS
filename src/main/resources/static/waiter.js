@@ -1,3 +1,14 @@
+function reportService(ok) {
+    if (document.body.dataset.view === "kitchen") return;
+    const label=document.getElementById("serviceState");
+    label.textContent=ok ? "Connected" : "Offline";
+    label.dataset.online=String(ok);
+}
+const views=document.querySelectorAll(".service-mobile button");
+views.forEach((button,i)=>button.addEventListener("click",()=>{
+    document.body.classList.toggle("show-ticket",i===1);
+    views.forEach(view=>view.setAttribute("aria-pressed",String(view===button)));
+}));
 let FULL_MENU = [];
 let ACTIVE_TABLE = null;
 let CART = [];
@@ -7,54 +18,82 @@ let SESSION_SECONDS = 0;
 let SHIFT_WAITER = null;
 
 document.addEventListener("DOMContentLoaded", () => {
-    // Initializer 
-    let staffDb = JSON.parse(localStorage.getItem("urban_staff") || "[]");
-    
-    // Always enforce the Waiter name to exactly "Waiter 1" for demo purposes
-    const wIndex = staffDb.findIndex(s => s.role === "WAITER");
-    if(wIndex !== -1) {
-        staffDb[wIndex].name = "Waiter 1";
-    } else {
-        staffDb.push({ name: "Waiter 1", email: "removed@example.invalid", role: "WAITER", pass: "admin" });
+    localStorage.removeItem("urban_staff");
+    if (sessionStorage.getItem("urbanStaffToken")) openShift();
+    document.getElementById("signin").onsubmit = event => {
+        event.preventDefault();
+        loginWaiter();
+    };
+    for (const button of document.querySelectorAll("[data-tab]")) {
+        button.onclick = () => switchView(button.dataset.tab);
     }
-    localStorage.setItem("urban_staff", JSON.stringify(staffDb));
-    
-    initTableDropdown(); // Initialize new UI
 });
 
-function loginWaiter() {
+async function loginWaiter() {
     const email = document.getElementById("loginEmail").value.trim();
-    const pass = document.getElementById("loginPass").value;
-    const staffDb = JSON.parse(localStorage.getItem("urban_staff") || "[]");
-    const user = staffDb.find(s => s.email === email && s.role === "WAITER");
+    const field = document.getElementById("loginPass");
+    try {
+        const res = await fetch("/api/auth/login", {method:"POST", headers:{"Content-Type":"application/json"},
+            body: JSON.stringify({email, password:field.value})});
+        if (!res.ok) throw new Error();
+        const user = await res.json();
+        if (!user.token || !["OWNER","WAITER"].includes(user.role.toUpperCase().replace(/^ROLE_/,""))) throw new Error();
+        sessionStorage.setItem("urbanStaffToken", user.token);
+        sessionStorage.setItem("urbanStaffName", user.name || "Staff");
+        openShift();
+    } catch {
+        document.getElementById("loginError").textContent = "Check your staff email and password.";
+    } finally { field.value = ""; }
+}
 
-    if ((user && user.pass === pass) || (email === "removed@example.invalid" && pass === "admin")) { // fallback
-        SHIFT_WAITER = user ? user.name : "Demo Waiter";
-        document.getElementById("loginScreen").classList.add("hidden");
+function openShift() {
+        if (location.hash === "#kitchen") return location.replace("/kitchen.html");
+        SHIFT_WAITER = sessionStorage.getItem("urbanStaffName");
+        document.getElementById("loginScreen").hidden = true;
+        document.getElementById("terminal").hidden = false;
         document.getElementById("waiterNameDisplay").textContent = SHIFT_WAITER;
-        document.getElementById("waiterInitials").textContent = SHIFT_WAITER.charAt(0).toUpperCase();
+        switchView(location.hash === "#take" ? "take" : "tables");
         loadMenu();
-        loadTableStatus();
-    } else {
-        alert("Invalid PIN. Contact Manager.");
-    }
 }
 
 function logoutWaiter() {
-    location.reload();
+    if ((CART.length || [...drafts].some(([id,d]) => id !== ACTIVE_TABLE && d.items.length)) &&
+        !confirm("Sign out and discard unsent drafts?")) return;
+    endShift();
 }
 
 async function loadMenu() {
     try {
         const res = await fetch("/api/menu");
-        FULL_MENU = await res.json();
+        if (!res.ok) throw Error("Menu unavailable");
+        FULL_MENU = (await res.json()).filter(m=>m.available!==false);
+        const groups=document.getElementById('dishGroups');
+        groups.replaceChildren();
+        for(const category of new Set(['All',...FULL_MENU.map(d=>(d.category||'Other').trim())])){
+            const button=document.createElement('button');
+            button.textContent=category;
+            button.setAttribute('aria-pressed',category==='All');
+            button.onclick=()=>{
+                for(const b of groups.children)b.setAttribute('aria-pressed',b===button);
+                searchMenu();
+            };
+            groups.append(button);
+        }
         renderMenu(FULL_MENU);
-    } catch (e) { }
+        reportService(true);
+    } catch (e) {
+        reportService(false);
+        const retry=document.createElement("button");
+        retry.textContent="Menu unavailable. Try again";
+        retry.onclick=loadMenu;
+        document.getElementById("menuGrid").replaceChildren(retry);
+    }
 }
 
 function searchMenu() {
     const q = document.getElementById("menuSearchField").value.toLowerCase();
-    const filtered = FULL_MENU.filter(i => 
+    const category=document.querySelector('#dishGroups button[aria-pressed=true]')?.textContent||'All';
+    const filtered = FULL_MENU.filter(d=>category==='All'||(d.category||'Other').trim()===category).filter(i =>
         i.name.toLowerCase().includes(q) || 
         (i.category && i.category.toLowerCase().includes(q))
     );
@@ -70,101 +109,112 @@ function renderMenu(items) {
         return;
     }
 
-    grid.innerHTML = items.map(item => {
-        // Use exact database image mapping (Food model uses 'img')
-        const imgUrl = item.img ? item.img : `/javadine-logo.png`;
-        return `
-        <div onclick="openItemModal('${item.id}')" class="bg-white border text-left border-slate-100 rounded-3xl shadow-[0_2px_10px_rgba(0,0,0,0.02)] hover:border-rose-200 hover:shadow-xl hover:shadow-rose-500/10 cursor-pointer transition-all duration-300 select-none group flex flex-col p-2 h-auto min-h-[14rem]">
-            <div class="h-32 w-full overflow-hidden relative rounded-2xl bg-slate-50">
-                <img src="${imgUrl}" alt="${item.name}" loading="lazy" class="${item.img ? 'w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out' : 'w-16 h-16 opacity-30 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2'}">
-                ${item.category === 'AI Added' ? '<span class="absolute top-2 right-2 text-[9px] bg-gradient-to-r from-amber-500 to-orange-500 text-white px-2 py-0.5 rounded-md shadow-md font-black tracking-widest uppercase">NEW</span>' : ''}
-            </div>
-            <div class="px-2 pt-3 pb-2 flex-1 flex flex-col justify-between">
-                <div>
-                    <h4 class="font-bold text-slate-800 leading-tight text-sm line-clamp-2">${item.name}</h4>
-                    <p class="text-[10px] uppercase font-bold text-slate-400 mt-1 tracking-wider">${item.category || 'Specials'}</p>
-                </div>
-                <div class="flex items-end justify-between mt-3">
-                    <p class="font-black text-rose-600 text-base tracking-tight leading-none">₹${item.price.toFixed(2)}</p>
-                    <div class="w-8 h-8 bg-rose-50 border border-rose-100 text-rose-600 rounded-full flex items-center justify-center font-bold text-lg group-hover:bg-rose-500 group-hover:text-white group-hover:border-rose-500 transition-all duration-300 transform group-hover:rotate-90 group-active:scale-95 shadow-sm">+</div>
-                </div>
-            </div>
-        </div>
-    `}).join("");
-}
-
-// Custom Table Dropdown Logic
-let isDropdownOpen = false;
-
-function initTableDropdown() {
-    const menuContainer = document.querySelector('.custom-scroll');
-    if (!menuContainer) return;
-    
-    let html = `<button onclick="selectCustomTable('')" class="w-full text-left px-4 py-3 hover:bg-slate-50 text-xs font-bold text-slate-500 border-b border-slate-50 transition-colors uppercase tracking-widest">Clear Table</button>`;
-    
-    for(let i=1; i<=10; i++) {
-        html += `<button onclick="selectCustomTable('${i}')" class="w-full text-left px-5 py-3 hover:bg-rose-50 hover:text-primary text-sm font-black text-slate-700 transition-colors">Table ${i}</button>`;
-    }
-    menuContainer.innerHTML = html;
-    
-    // Close dropdown on outside click
-    document.addEventListener('click', (e) => {
-        if (!document.getElementById('customTableDropdown').contains(e.target) && isDropdownOpen) {
-            toggleTableDropdown();
+    grid.replaceChildren(...items.map(item => {
+        const dish = document.createElement("button");
+        dish.className = "dish";
+        dish.innerHTML = '<span class="pic"><span></span></span><span class="caption"><span><strong></strong><small></small></span><b aria-hidden="true">+</b></span>';
+        dish.querySelector("strong").textContent = item.name;
+        dish.querySelector("small").textContent = "₹" + Number(item.price).toLocaleString("en-IN");
+        dish.querySelector(".pic span").textContent = item.category || "Special";
+        if (item.img) {
+            const img = new Image();
+            img.alt = "";
+            img.loading = "lazy";
+            img.onerror = () => img.remove();
+            img.src = item.img;
+            dish.querySelector(".pic").append(img);
         }
-    });
+        dish.onclick = () => openItemModal(item.id);
+        return dish;
+    }));
 }
 
-function toggleTableDropdown() {
-    isDropdownOpen = !isDropdownOpen;
-    const menu = document.getElementById("customTableMenu");
-    const chevron = document.getElementById("customTableChevron");
-    
-    if (isDropdownOpen) {
-        menu.classList.remove('opacity-0', 'invisible', 'translate-y-2');
-        chevron.style.transform = 'rotate(180deg)';
-    } else {
-        menu.classList.add('opacity-0', 'invisible', 'translate-y-2');
-        chevron.style.transform = 'rotate(0deg)';
+const drafts = new Map();
+let floorTimer;
+let floorRequest = 0;
+function switchView(view) {
+    document.body.dataset.view = view;
+    for (const button of document.querySelectorAll("[data-tab]")) {
+        button.setAttribute("aria-pressed", button.dataset.tab === view);
     }
+    for (const name of ["take", "tables", "kitchen"]) {
+        document.getElementById(name).hidden = name !== view;
+    }
+    document.getElementById("station").hidden = view === "kitchen";
+    views[0].click();
+    document.getElementById("work").scrollTop = 0;
+    clearInterval(floorTimer);
+    kitchenBoard.setActive(view === "kitchen");
+    if (view === "take" && ACTIVE_TABLE) syncKitchenStatus();
+    if (view === "tables") {
+        loadTableStatus();
+        floorTimer = setInterval(loadTableStatus, 10000);
+    }
+}
+
+async function loadTableStatus() {
+    const request = ++floorRequest;
+    const floor = document.getElementById("floor");
+    const status = document.getElementById("floorStatus");
+    if (!floor.children.length) {
+        for (let i = 1; i <= 10; i++) {
+            const button = document.createElement("button");
+            button.innerHTML = "<strong>Table " + i + "</strong><small>Checking…</small>";
+            button.onclick = () => selectCustomTable(String(i));
+            floor.append(button);
+        }
+    }
+    let orders;
+    try {
+        const response = await staffFetch("/api/dine-in");
+        if (!response.ok) throw Error();
+        orders = await response.json();
+    } catch { orders = null; }
+    if (request !== floorRequest || document.body.dataset.view !== "tables") return;
+    reportService(!!orders);
+    let open = 0;
+    Array.from(floor.children).forEach((button, i) => {
+        const table = String(i + 1);
+        const count = orders?.filter(o => o.userEmail === "DINE_IN_TABLE_" + table &&
+            !["PAID","CANCELLED"].includes(o.status)).length;
+        const draft = table === ACTIVE_TABLE ? CART : drafts.get(table)?.items;
+        if (count) open++;
+        button.setAttribute("aria-pressed", ACTIVE_TABLE === table);
+        button.dataset.busy = !!count;
+        button.querySelector("small").textContent = (count ? count + (count === 1 ? " ticket" : " tickets") :
+            orders ? "No open tickets" : "Status unavailable") + (draft?.length ? " · Draft" : "");
+    });
+    status.textContent = orders ? open + " of 10 tables with open tickets" : "Table status unavailable · retrying";
 }
 
 function selectCustomTable(val) {
-    document.getElementById("customTableLabel").textContent = val ? `Table ${val}` : "SELECT TABLE";
-    toggleTableDropdown(); // Close it
-    
-    const blocker = document.getElementById("tableBlocker");
-
-    if (!val) {
-        ACTIVE_TABLE = null;
-        blocker.classList.remove("hidden");
-        document.getElementById("activeTableDisplay").textContent = "No Table";
-        clearInterval(SESSION_TIMER);
-        if (activeOrdersSync) clearInterval(activeOrdersSync);
-        return;
-    }
-
-    ACTIVE_TABLE = val;
-    blocker.classList.add("hidden");
-    document.getElementById("activeTableDisplay").textContent = `Table ${val}`;
-    document.getElementById("tableStatusDisplay").innerHTML = `<span class="text-emerald-300 font-bold">● Active Session</span> • Waiter: ${SHIFT_WAITER}`;
-
-    // clear cart
-    CART = [];
-    renderCart();
-
-    // Start session timer
+    if (val && val === ACTIVE_TABLE) return switchView("take");
+    const discount = document.getElementById("appBookingDiscount");
+    if (ACTIVE_TABLE) drafts.set(ACTIVE_TABLE, {items: CART, discount: discount.checked, seconds: SESSION_SECONDS});
     clearInterval(SESSION_TIMER);
-    SESSION_SECONDS = 0;
-    SESSION_TIMER = setInterval(() => {
+    clearInterval(activeOrdersSync);
+    ACTIVE_TABLE = val;
+    tableOrdersCache = [];
+    document.getElementById("kitchenStatusList").replaceChildren();
+    document.getElementById("tableBlocker").classList.toggle("hidden", !!val);
+    const draft = drafts.get(val);
+    drafts.delete(val);
+    CART = draft?.items || [];
+    discount.checked = !!draft?.discount;
+    renderCart();
+    if (!val) return switchView("tables");
+    document.getElementById("activeTableDisplay").textContent = "Table " + val;
+    document.getElementById("tableStatusDisplay").textContent = "Active session · " + SHIFT_WAITER;
+    SESSION_SECONDS = draft?.seconds || 0;
+    const tick = () => {
+        const m = String(Math.floor(SESSION_SECONDS / 60)).padStart(2, "0");
+        const s = String(SESSION_SECONDS % 60).padStart(2, "0");
+        document.getElementById("timerDisplay").textContent = m + ":" + s;
         SESSION_SECONDS++;
-        const m = String(Math.floor(SESSION_SECONDS / 60)).padStart(2, '0');
-        const s = String(SESSION_SECONDS % 60).padStart(2, '0');
-        document.getElementById("timerDisplay").textContent = `${m}:${s}`;
-    }, 1000);
-
-    syncKitchenStatus();
-    if (activeOrdersSync) clearInterval(activeOrdersSync);
+    };
+    tick();
+    SESSION_TIMER = setInterval(tick, 1000);
+    switchView("take");
     activeOrdersSync = setInterval(syncKitchenStatus, 5000);
 }
 
@@ -200,7 +250,7 @@ const ADDON_REGISTRY = [
 ];
 
 function openItemModal(id) {
-    if (!ACTIVE_TABLE) { alert("Select a table first."); return; }
+    if (!ACTIVE_TABLE) { switchView("tables"); showToast("Choose a table first"); return; }
     const item = FULL_MENU.find(i => String(i.id) === String(id));
     if (!item) return;
 
@@ -277,13 +327,14 @@ function confirmAddItem() {
     });
 
     let combinedNotes = addonTags.join(", ");
-    if (customNotes) combinedNotes += (combinedNotes ? " | " : "") + "Notes: " + customNotes;
+    if (customNotes) combinedNotes += (combinedNotes ? " | " : "") + customNotes;
 
     CART.push({
         ...CURRENT_ITEM,
         price: CURRENT_ITEM.price + extraPrice,
         qty: qty,
         notes: combinedNotes,
+        selectedCustomizations: Array.from(document.querySelectorAll(".addon-input:checked"), el=>el.dataset.label),
         cartId: Math.random().toString(36).substr(2, 9)
     });
 
@@ -294,6 +345,12 @@ function confirmAddItem() {
 function removeCartItem(cartId) {
     CART = CART.filter(c => c.cartId !== cartId);
     renderCart();
+}
+
+function escapeText(value) {
+    const text = document.createElement("span");
+    text.textContent = value;
+    return text.innerHTML;
 }
 
 function renderCart() {
@@ -308,60 +365,27 @@ function renderCart() {
             return `
             <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl relative group">
                 <div class="flex justify-between items-start">
-                    <h5 class="font-bold text-sm text-slate-800 max-w-[70%]">${c.qty}x ${c.name}</h5>
+                    <h5 class="font-bold text-sm text-slate-800 max-w-[70%]">${c.qty}x ${escapeText(c.name)}</h5>
                     <span class="font-black text-primary text-sm">₹${c.price * c.qty}</span>
                 </div>
-                ${c.notes ? `<p class="text-[10px] uppercase font-bold text-amber-600 bg-amber-50 inline-block px-2 py-0.5 rounded mt-1 mt-2">❗ ${c.notes}</p>` : ''}
+                ${c.notes ? `<p class="text-[10px] uppercase font-bold text-amber-600 bg-amber-50 inline-block px-2 py-0.5 rounded mt-1 mt-2">❗ ${escapeText(c.notes)}</p>` : ''}
                 <button onclick="removeCartItem('${c.cartId}')" class="absolute top-2 right-2 w-6 h-6 bg-red-100 text-red-600 rounded-full font-bold text-xs opacity-0 group-hover:opacity-100 transition hidden md:flex items-center justify-center">X</button>
             </div>
             `;
         }).join("");
     }
 
+    const qty = CART.reduce((total, item) => total + item.qty, 0);
+    document.getElementById("draftCount").textContent = qty;
+    document.getElementById("mobileCount").textContent = qty ? "(" + qty + ")" : "";
     document.getElementById("cartTotal").textContent = `₹${total.toFixed(2)}`;
 }
 
 let activeOrdersSync = null;
 
-function selectTable() {
-    const selector = document.getElementById("tableSelector");
-    const t = selector.value;
-    const blocker = document.getElementById("tableBlocker");
-
-    if (!t) {
-        ACTIVE_TABLE = null;
-        blocker.classList.remove("hidden");
-        document.getElementById("activeTableDisplay").textContent = "No Table Selected";
-        clearInterval(SESSION_TIMER);
-        if (activeOrdersSync) clearInterval(activeOrdersSync);
-        return;
-    }
-
-    ACTIVE_TABLE = t;
-    blocker.classList.add("hidden");
-    document.getElementById("activeTableDisplay").textContent = `Table ${t}`;
-    document.getElementById("tableStatusDisplay").innerHTML = `<span class="text-emerald-300 font-bold">● Active Session</span> • Waiter: ${SHIFT_WAITER}`;
-
-    // clear cart
-    CART = [];
-    renderCart();
-
-    // Start session timer
-    clearInterval(SESSION_TIMER);
-    SESSION_SECONDS = 0;
-    SESSION_TIMER = setInterval(() => {
-        SESSION_SECONDS++;
-        const m = String(Math.floor(SESSION_SECONDS / 60)).padStart(2, '0');
-        const s = String(SESSION_SECONDS % 60).padStart(2, '0');
-        document.getElementById("timerDisplay").textContent = `${m}:${s}`;
-    }, 1000);
-
-    syncKitchenStatus();
-    if (activeOrdersSync) clearInterval(activeOrdersSync);
-    activeOrdersSync = setInterval(syncKitchenStatus, 5000);
-}
-
+let sending = false;
 async function fireOrderToKitchen() {
+    if (!ACTIVE_TABLE || sending) return;
     if (CART.length === 0) return showToast("Cannot fire empty order.");
 
     const isUrgent = document.getElementById("urgentOrderCheck")?.checked;
@@ -371,18 +395,24 @@ async function fireOrderToKitchen() {
         userEmail: `DINE_IN_TABLE_${ACTIVE_TABLE}`,
         address: addressStr,
         items: CART.map(c => ({
-            menuItemId: c.id,
+            id: c.id,
+            selectedCustomizations: c.selectedCustomizations,
+            specialInstructions: c.notes,
             name: c.name + (c.notes ? ` (Notes: ${c.notes})` : ''),
             qty: c.qty,
             price: c.price
         }))
     };
 
+    sending = true;
+    const terminal = document.getElementById("terminal");
+    terminal.inert = true;
     try {
-        const res = await fetch("/api/dine-in", {
+        const res = await staffFetch("/api/dine-in", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
+            body: JSON.stringify(payload),
+            signal: AbortSignal.timeout(15000)
         });
 
         if (!res.ok) throw new Error("Failed to post order");
@@ -390,10 +420,13 @@ async function fireOrderToKitchen() {
         CART = [];
         if (document.getElementById("urgentOrderCheck")) document.getElementById("urgentOrderCheck").checked = false;
         renderCart();
-        showToast("Order Fired to Kitchen!");
+        showToast("Order sent to kitchen");
         syncKitchenStatus();
     } catch (e) {
-        showToast("Failed to reach kitchen.");
+        showToast("Check kitchen tickets before retrying.");
+    } finally {
+        sending = false;
+        terminal.inert = false;
     }
 }
 
@@ -402,7 +435,7 @@ function showToast(msg) {
     if (!box) return;
     const t = document.createElement("div");
     t.className = "bg-rose-500 text-white px-6 py-3 rounded-full font-black shadow-2xl flex items-center gap-3 transform translate-y-[-100%] opacity-0 transition-all duration-300";
-    t.innerHTML = `<span>🔔</span> ${msg}`;
+    t.textContent = msg;
     box.appendChild(t);
     setTimeout(() => { t.classList.remove("translate-y-[-100%]", "opacity-0"); }, 10);
     setTimeout(() => { t.classList.add("opacity-0", "scale-90"); setTimeout(() => t.remove(), 300); }, 4000);
@@ -411,23 +444,29 @@ function showToast(msg) {
 let knownReadyOrders = new Set();
 let tableSubtotalCache = 0;
 let tableOrdersCache = [];
+let ticketRequest = 0;
 
 async function syncKitchenStatus() {
     if (!ACTIVE_TABLE) return;
+    const table = ACTIVE_TABLE;
+    const request = ++ticketRequest;
     try {
-        const res = await fetch("/api/dine-in");
+        const res = await staffFetch("/api/dine-in");
+        if (!res.ok) throw Error("Orders unavailable");
         const allOrders = await res.json();
+        if (table !== ACTIVE_TABLE || request !== ticketRequest) return;
+        reportService(true);
 
         // Include delivered in cache so we can bill them, but hide from active list once picked up (waiter discretion)
         // Wait, for dine-in, bill includes all orders for that table that haven't been "paid". 
         // We will filter by status != 'DELIVERED' to show active. But actually we want the bill to include all orders.
         // So we will just show 'PLACED', 'PREPARING', 'OUT_FOR_DELIVERY' in the list.
-        tableOrdersCache = allOrders.filter(o => o.userEmail === `DINE_IN_TABLE_${ACTIVE_TABLE}`);
-        const activeOrders = tableOrdersCache.filter(o => o.status !== 'DELIVERED');
+        tableOrdersCache = allOrders.filter(o => o.userEmail === `DINE_IN_TABLE_${ACTIVE_TABLE}` && !["PAID", "CANCELLED"].includes(o.status));
+        const activeOrders = tableOrdersCache.filter(o => o.status !== 'DELIVERED' && o.status !== 'PAID');
 
         const box = document.getElementById("kitchenStatusList");
         if (activeOrders.length === 0) {
-            box.innerHTML = `<p class="text-xs text-slate-400 font-bold italic text-center mt-10">No active operations in kitchen.</p>`;
+            box.innerHTML = `<p class="text-xs text-slate-400 font-bold italic text-center mt-10">No active kitchen tickets.</p>`;
             return;
         }
 
@@ -465,12 +504,12 @@ async function syncKitchenStatus() {
             </div>
             `;
         }).join("");
-    } catch (e) { }
+    } catch (e) { reportService(false); }
 }
 
 async function markOrderDelivered(id) {
     try {
-        await fetch(`/api/dine-in/${id}`, {
+        await staffFetch(`/api/dine-in/${id}`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ status: "DELIVERED" })
@@ -560,7 +599,8 @@ async function printFinalBill(paymentMethod) {
     // Usually restaurants close the session. We use a dummy status update or rely on Waiter assigning a new session.
     // For now, we update them to PAID so they disappear from next time Table is selected.
     for (let o of tableOrdersCache) {
-        await fetch(`/api/dine-in/${o.id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "PAID" }) });
+        const paid = await staffFetch(`/api/dine-in/${o.id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "PAID", paymentMethod }) });
+        if (!paid.ok) return showToast("Could not close the table. Refresh and check the bill.");
     }
 
     const win = window.open("", "_blank");
@@ -585,7 +625,7 @@ async function printFinalBill(paymentMethod) {
         <div class="line"></div>
         <div class="header-info">
             <p>Table No   : ${ACTIVE_TABLE}</p>
-            <p>Waitstaff  : ${SHIFT_WAITER}</p>
+            <p>Waitstaff  : ${escapeText(SHIFT_WAITER)}</p>
             <p>Date/Time  : ${new Date().toLocaleString()}</p>
         </div>
         <div class="line"></div>
@@ -621,10 +661,7 @@ async function printFinalBill(paymentMethod) {
     win.document.close();
 
     showToast("Session closed for Table " + ACTIVE_TABLE);
-    document.getElementById("tableSelector").value = "";
-    selectTable();
-}
-
-async function loadTableStatus() {
-    // Optionally colour code table dropdown based on active orders (simulate reserved)
+    drafts.delete(ACTIVE_TABLE);
+    ACTIVE_TABLE = null;
+    selectCustomTable(null);
 }

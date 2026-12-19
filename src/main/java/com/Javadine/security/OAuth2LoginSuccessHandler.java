@@ -31,6 +31,10 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
         DefaultOAuth2User oAuth2User = (DefaultOAuth2User) authentication.getPrincipal();
         
         String email = oAuth2User.getAttribute("email");
+        if (email == null || !Boolean.TRUE.equals(oAuth2User.getAttribute("email_verified"))) {
+            response.sendError(403);
+            return;
+        }
         String name = oAuth2User.getAttribute("name");
         
         // Find user or create a new one
@@ -49,7 +53,7 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
         }
 
         String role = user.getRole();
-        String token = jwtUtil.generateToken(user.getEmail(), role);
+        String token = jwtUtil.generateToken(user.getEmail(), role, user.getPassword());
 
         String frontendUrl = "/auth.html?oauth_token=" + token 
                 + "&name=" + URLEncoder.encode(user.getName() != null ? user.getName() : "", StandardCharsets.UTF_8) 

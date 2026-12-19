@@ -28,18 +28,23 @@ public class FeedbackService {
     }
 
     public Feedback createFeedback(Feedback f) {
-        if (f.getWhen() == null) f.setWhen(Instant.now());
-        
-        // Enforce constraint: customer cannot give feedback unless order is delivered
-        if (f.getOrderId() != null && !f.getOrderId().isBlank()) {
-            Optional<Order> orderOpt = orderRepo.findById(f.getOrderId());
-            if (orderOpt.isPresent()) {
-                if (!"Delivered".equalsIgnoreCase(orderOpt.get().getStatus())) {
-                    throw new IllegalArgumentException("Feedback can only be submitted for delivered orders.");
-                }
-            }
+        f.setId(null);
+        f.setWhen(Instant.now());
+        f.setReply(null);
+        f.setReplyWhen(null);
+        f.setReplyBy(null);
+        if (f.getMessage().length()>4000 || f.getRating()<1 || f.getRating()>5)
+            throw new IllegalArgumentException("Check feedback length and rating.");
+        if (f.getOrderId()!=null && !f.getOrderId().isBlank()) {
+            Order order=orderRepo.findById(f.getOrderId())
+                .filter(o -> f.getUserEmail().equals(o.getUserEmail()) && "Delivered".equalsIgnoreCase(o.getStatus()))
+                .orElseThrow(() -> new IllegalArgumentException("Choose a delivered order from your history."));
+            if (f.getItemRatings()!=null && !order.getItems().stream().map(i->i.getId()).toList()
+                    .containsAll(f.getItemRatings().keySet()))
+                throw new IllegalArgumentException("Choose items from this order.");
+        } else {
+            f.setItemRatings(null);
         }
-        
         // Dynamically update individual item ratings if present
         if (f.getItemRatings() != null && !f.getItemRatings().isEmpty()) {
             for (Map.Entry<String, Integer> entry : f.getItemRatings().entrySet()) {
@@ -64,7 +69,7 @@ public class FeedbackService {
             }
         }
         
-        return repo.save(f);
+        return repo.insert(f);
     }
 
     public List<Feedback> listAll() {

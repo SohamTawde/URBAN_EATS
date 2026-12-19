@@ -1,0 +1,57 @@
+#profilePage {max-width:1180px;margin:auto;padding:clamp(30px,4vw,60px) 5% 76px;overflow-wrap:anywhere}
+#profilePage [hidden] {display:none!important}
+#profilePage :is(.profile-title,.profile-row,#identity,.balance) {display:flex;align-items:center;gap:16px}
+#profilePage :is(.profile-title,.profile-row) {justify-content:space-between;flex-wrap:wrap}
+#profilePage h1 {font-weight:830;font-size:clamp(42px,5vw,68px);letter-spacing:-.05em;line-height:1.05}
+#profilePage h2 {font-weight:740;font-size:clamp(22px,2vw,27px);line-height:1.1;letter-spacing:-.035em}
+#profilePage :is(a,button) {font-weight:650;color:var(--primary);font-size:15px}
+#profilePage a:hover {text-decoration:underline}
+.profile-grid {display:grid;grid-template-columns:1.25fr 1fr;gap:20px;margin-top:30px}
+.profile-grid section {background:var(--panel);border-radius:26px;padding:clamp(22px,2.5vw,34px);min-width:0}
+#profilePage button,.rewards a {padding:10px 18px;border-radius:50px;background:var(--sun);display:inline-block}
+#profilePage .save,#profilePage .rewards a {color:white;background:#51137c}
+#profilePage .save:hover,#profilePage .rewards a:hover {background:#36153d;text-decoration:none}
+#profilePage .rewards {background:#ffe169;color:#36153d;display:flex;flex-direction:column;align-items:flex-start;gap:20px}
+.rewards p {max-width:33ch;font-size:17px}
+.rewards a {margin-top:auto}
+.balance strong {font-size:clamp(32px,4vw,56px);letter-spacing:-.04em;line-height:1}
+.coin,#monogram {display:grid;place-items:center;width:62px;height:62px;flex:none;border-radius:50%;font-weight:780;font-size:22px}
+.coin {background:#fff5a6;color:#dd531b;border:5px solid #ffaf28;box-shadow:0 4px #e68713;transform:rotate(-14deg);font-size:30px}
+#monogram {background:#51137c;color:white}
+#identity {margin:24px 0}
+#identity h3 {font-size:22px;font-weight:720;line-height:1.15}
+#email,#profilePage dt,#profilePage small {color:var(--muted);font-size:14px}
+#profilePage dl {display:grid;grid-template-columns:auto 1fr;gap:14px 24px;border-top:1px solid var(--sun-line);padding-top:20px}
+#profilePage dd {white-space:pre-line;font-weight:600}
+#editForm label {display:block;font-weight:600;margin-bottom:15px}
+#editForm :is(input,textarea) {display:block;width:100%;margin-top:5px;border-radius:12px;background:var(--sheet);color:var(--ink);padding:12px;border:1px solid var(--sun-line);font-weight:450}
+#editForm button {margin-right:6px}
+#saveStatus:not(:empty) {margin-top:14px;font-weight:600}
+.history-card .profile-row {margin-bottom:22px}
+#profilePage .history-entry {display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid var(--sun-line);padding:16px 0;color:var(--ink)}
+.history-entry small {display:block;margin-top:4px;font-weight:450}
+.history-entry b {text-transform:capitalize}
+@media(max-width:780px) {
+  .profile-grid {grid-template-columns:1fr}
+  #profilePage dl {grid-template-columns:1fr;gap:3px}
+  #profilePage dd+dt {margin-top:10px}
+  #profilePage .profile-row {gap:10px}
+  #profilePage button {padding:9px 13px;font-size:14px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .profile-grid section,#editForm:not([hidden]) {animation:ue-rise .45s var(--ue-ease) backwards}
+  .profile-grid section:nth-child(even) {animation-delay:65ms}
+  .coin {transition:transform .35s var(--ue-ease)}
+  .rewards:hover .coin {transform:rotate(12deg) translateY(-3px)}
+}
+
+#profilePage .profile-title > div {margin-right:auto}
+#profilePage #chatbotToggleBtn {color:white;background:#51137c;padding:0;width:42px;height:42px;box-shadow:none}
+#profilePage #chatbotToggleBtn svg {width:22px;height:22px}
+@media(max-width:600px) {
+  #profilePage .profile-title > div {flex-basis:100%}
+  #profilePage .profile-title {gap:8px}
+  #profilePage .profile-title > a {margin-right:auto}
+  #profilePage .history-entry {flex-wrap:wrap;gap:6px}
+  #profilePage .history-entry > div {flex:1 1 160px}
+}

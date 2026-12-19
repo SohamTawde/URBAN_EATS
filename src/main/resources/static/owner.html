@@ -13,7 +13,7 @@
             theme: {
                 extend: {
                     colors: {
-                        primary: "#ff7a18"
+                        primary: "#6154de"
                     }
                 }
             }
@@ -21,101 +21,53 @@
     </script>
 
     <link rel="stylesheet" href="/style.css" />
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="/assets/studio/studio.css">
     <script src="/modals.js"></script>
-    <script defer src="/owner.js"></script>
+    <script defer src="/assets/studio/studio.js?v=shift1"></script>
+<script defer src="/owner.js?v=signal2"></script>
     <script src="https://js.puter.com/v2/"></script>
     <script defer src="/chatbot.js"></script>
+<link rel="stylesheet" href="/assets/studio/staff.css">
+    <link rel="stylesheet" href="/assets/sunburst/scroll.css">
+    <link rel="icon" href="/assets/studio/owner.svg">
+    <link rel="stylesheet" href="/assets/studio/owner-web.css?v=2">
+    <link rel="stylesheet" href="/assets/sunburst/history.css">
+    <script src="/assets/sunburst/history.js"></script>
 </head>
 
-<body class="bg-zinc-100 text-zinc-800">
-
-<!-- ================= HEADER ================= -->
-<header class="bg-white shadow px-6 py-4 flex justify-between items-center">
-    <h1 class="text-xl font-bold">Urban <span class="text-primary">Eats</span></h1>
-    <div class="flex items-center gap-4">
-        <div class="text-sm">Owner Dashboard</div>
-        <button id="logoutBtn" title="Logout" class="flex items-center justify-center p-2 rounded-lg hover:bg-zinc-100 text-zinc-600 hover:text-red-500 transition-colors shadow-sm border border-zinc-200 bg-white">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                <polyline points="16 17 21 12 16 7"></polyline>
-                <line x1="21" y1="12" x2="9" y2="12"></line>
-            </svg>
-        </button>
+<body class="staff owner">
+<div id="desk">
+  <aside id="rail">
+    <div class="desk-brand">URBAN<span>EATS</span></div>
+    <button id="sectionsToggle" aria-controls="sections" aria-expanded="false" aria-label="Owner sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    <div id="sections">
+      <p>Restaurant</p>
+      <nav aria-label="Owner sections">
+      <a href="#analytics" class="tab" data-tab="analytics"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20V9h4v11zM10 20V3h4v17zM17 20V6h4v14z"/></svg>Overview</a>
+      <a href="#floor" class="tab" data-tab="floor"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM10 3v9h11M10 17v4"/></svg>Floor plan</a>
+      <a href="#orders" class="tab" data-tab="orders"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h14v17l-3-2-4 2-4-2-3 2zM9 9h6M9 13h4"/></svg>Orders</a>
+      <a href="#menu" class="tab" data-tab="menu"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3v6c0 4 6 4 6 0V3M7 3v18m13 0V3q-6 4-5 12h5"/></svg>Menu</a>
+      <a href="#reservations" class="tab" data-tab="reservations"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v16H4zM4 10h16M8 3v4m8-4v4M8 14h2m4 0h2m-8 3h2"/></svg>Reservations</a>
+      <a href="#feedback" class="tab" data-tab="feedback"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16v13H10l-6 4zM8 9h8m-8 4h5"/></svg>Feedback</a>
+      <a href="#careers" class="tab" data-tab="careers"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h18v13H3zM8 7V4h8v3M3 12h18M11 11v3h2v-3"/></svg>Careers</a>
+      <a href="#coupons" class="tab" data-tab="coupons"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM15 5v2m0 4v2m0 4v2"/></svg>Coupons</a>
+      </nav>
+      <button id="logoutBtn"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></svg>Sign out</button>
     </div>
-</header>
-
-<!-- ================= MAIN ================= -->
-<main class="max-w-7xl mx-auto px-6 py-6">
-
-    <!-- TITLE -->
-    <h2 class="text-3xl font-bold mb-6">Owner Dashboard</h2>
-
-    <!-- ================= TABS ================= -->
-    <div class="flex gap-2 bg-zinc-200 p-2 rounded-full mb-6 w-full max-w-5xl mx-auto">
-        <button class="tab flex-1 px-4 py-2 rounded-full text-sm font-medium bg-white shadow" data-tab="analytics">
-            Analytics
-        </button>
-        <button class="tab flex-1 px-4 py-2 rounded-full text-sm font-medium" data-tab="orders">
-            Orders
-        </button>
-        <button class="tab flex-1 px-4 py-2 rounded-full text-sm font-medium" data-tab="reservations">
-            Reservations
-        </button>
-        <button class="tab flex-1 px-4 py-2 rounded-full text-sm font-medium" data-tab="menu">
-            Menu
-        </button>
-        <button class="tab flex-1 px-4 py-2 rounded-full text-sm font-medium" data-tab="careers">
-            Careers
-        </button>
-        <button class="tab flex-1 px-4 py-2 rounded-full text-sm font-medium" data-tab="feedback">
-            Feedback
-        </button>
-        <button class="tab flex-1 px-4 py-2 rounded-full text-sm font-medium" data-tab="coupons">
-            Coupons
-        </button>
-    </div>
-
+  </aside>
+  <main>
+    <header class="desk-head">
+      <div><div id="deskDate"></div><h1 id="workspaceTitle">Sales overview</h1></div>
+      <div class="desk-tools">
+        <label id="deskSearch" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"/></svg><input type="search" id="ownerQuery" aria-label="Search current section" maxlength="80"></label>
+        <button id="deskRefresh" aria-label="Refresh" title="Refresh"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg></button>
+      </div>
+    </header>
+    <p id="deskMessage" role="status" hidden></p>
+    <p id="noMatches" hidden>No matching results.</p>
     <!-- ================= ANALYTICS ================= -->
-    <section id="analytics" class="tab-content">
-        <div class="grid md:grid-cols-3 gap-6 mb-8">
-            <div class="bg-white rounded-xl p-6 shadow">
-                <p class="text-sm text-zinc-500">Total Revenue</p>
-                <p id="totalRevenue" class="text-2xl font-bold text-primary">₹0</p>
-            </div>
-            <div class="bg-white rounded-xl p-6 shadow">
-                <p class="text-sm text-zinc-500">Total Orders</p>
-                <p id="totalOrders" class="text-2xl font-bold">0</p>
-            </div>
-            <div class="bg-white rounded-xl p-6 shadow">
-                <p class="text-sm text-zinc-500">Avg Order Value</p>
-                <p id="avgOrder" class="text-2xl font-bold text-green-600">₹0</p>
-            </div>
-        </div>
-
-        <div class="grid md:grid-cols-2 gap-6">
-            <div class="bg-white rounded-xl p-6 shadow">
-                <h3 class="font-semibold mb-6 text-lg">Daily Revenue</h3>
-                <div class="relative h-72 w-full">
-                    <canvas id="analyticsChart"></canvas>
-                </div>
-            </div>
-
-            <div class="bg-white rounded-xl p-6 shadow">
-                <h3 class="font-semibold mb-6 text-lg">Top Selling Items</h3>
-                <div class="relative h-72 w-full">
-                    <canvas id="topItemsChart"></canvas>
-                </div>
-            </div>
-
-            <div class="bg-white rounded-xl p-6 shadow md:col-span-2 flex flex-col items-center">
-                <h3 class="font-semibold mb-6 text-lg w-full text-left">Order Status Distribution</h3>
-                <div class="relative h-72 w-full max-w-lg">
-                    <canvas id="orderStatusChart"></canvas>
-                </div>
-            </div>
-        </div>
-    </section>
+    <section id="analytics" class="tab-content">Loading sales…</section>
+    <section id="floor" class="tab-content hidden">Loading tables…</section>
 
     <!-- ================= ORDERS ================= -->
     <section id="orders" class="tab-content hidden">
@@ -185,6 +137,7 @@
     </section>
 
 </main>
+</div>
 <!-- ADD / EDIT MENU MODAL -->
 <div id="menuModal"
      class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-50">
@@ -259,7 +212,7 @@
 <div id="jobModal" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-50 p-4">
     <div class="bg-white w-full max-w-lg rounded-2xl p-6 shadow-2xl">
         <h3 class="text-xl font-bold mb-4">Add Job Listing</h3>
-        
+
         <div class="space-y-4">
             <input id="jobTitle" placeholder="Job Title (e.g. Chef)" class="w-full border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary"/>
             <textarea id="jobDescription" placeholder="Job Description" rows="4" class="w-full border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary"></textarea>
@@ -277,7 +230,7 @@
 <div id="couponModal" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-50 p-4">
     <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl">
         <h3 class="text-xl font-bold mb-4">Create Coupon</h3>
-        
+
         <input type="hidden" id="couponId" />
         <div class="space-y-4">
             <input id="couponCode" placeholder="Code (e.g. WELCOME100) (Uppercase recommended)" class="w-full border rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-primary uppercase"/>

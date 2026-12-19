@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <script defer src="api.js"></script>
+    <title>Urban Eats · Restaurant desk</title>
+    <link rel="stylesheet" href="desk.css" />
+    <link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="owner.css"><script defer src="studio.js"></script><script defer src="desk.js"></script>
+    <link rel="stylesheet" href="frame.css" />
+    <script defer src="frame.js"></script>
+  <link rel="icon" href="urban.svg" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="mark" viewBox="0 0 46 42">
+          <path fill="currentColor" d="M1 20h44c-1 11-10 19-22 19S2 31 1 20Z" />
+          <path
+            stroke="currentColor"
+            fill="none"
+            stroke-linecap="round"
+            stroke-width="3.3"
+            d="M14 14q-4-3 0-8m9 8q-4-5 0-12m9 12q-4-3 0-8M13 40h20"
+          />
+        </symbol>
+      </defs>
+    </svg>
+    <section id="welcome">
+      <div class="photo">
+        <div class="brand">
+          URBAN<span>EATS</span>
+        </div>
+        <div class="caption">
+          <div class="eyebrow">Restaurant desk</div>
+          <h1>At your service.</h1>
+        </div>
+      </div>
+      <div class="login-panel">
+        <form id="login">
+          <div class="eyebrow">Owner access</div>
+          <h1>Welcome back</h1>
+          <p>Sign in to manage your restaurant.</p>
+          <label
+            >Email address<input
+              name="email"
+              type="email"
+              autocomplete="username"
+              placeholder="owner@example.com"
+              maxlength="254"
+              required
+          /></label>
+          <label
+            >Password<span class="password"
+              ><input
+                type="password"
+                name="password"
+                autocomplete="current-password"
+                placeholder="Your password"
+                required /><button
+                id="reveal"
+                type="button"
+                aria-label="Show password"
+              ></button></span
+          ></label>
+          <button class="primary" type="submit">
+            Sign in <span aria-hidden="true">→</span>
+          </button>
+          <div id="loginError" role="alert"></div>
+        </form>
+      </div>
+    </section>
+    <div id="desk" hidden>
+      <aside>
+        <div class="brand">
+          URBAN<span>EATS</span>
+        </div>
+        <div class="eyebrow">Restaurant</div>
+        <nav></nav>
+        <div class="bottom">
+          <button id="logout"></button>
+        </div>
+      </aside>
+      <main>
+        <header>
+          <div>
+            <div id="date"></div>
+            <h1 id="title"></h1>
+          </div>
+          <div class="tools">
+            <label class="search"
+              ><span id="lens"></span
+              ><input
+                id="search"
+                aria-label="Search"
+                type="search"
+                maxlength="80"
+            /></label>
+            <button id="refresh" aria-label="Refresh" title="Refresh"></button>
+          </div>
+        </header>
+        <div id="problem" role="alert" hidden></div>
+        <div id="content"></div>
+      </main>
+    </div>
+    <dialog id="modal" aria-labelledby="modalTitle">
+      <form id="edit"></form>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

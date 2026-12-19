@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <script defer src="api.js"></script>
+    <title>Urban Eats · Waiter</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="stylesheet" href="service.css" />
+    <script src="service.js" defer></script>
+    <link rel="stylesheet" href="frame.css" />
+    <script defer src="frame.js"></script>
+  <link rel="icon" href="urban.svg" />
+  </head>
+  <body>
+    <section id="access">
+      <form id="signin">
+        <div class="brand">URBAN<b>EATS</b></div>
+        <h1>Waiter sign in</h1>
+        <label
+          >Staff email<input
+            type="email"
+            name="email"
+            autocomplete="username"
+            required /></label
+        ><label
+          >Password<input
+            type="password"
+            name="password"
+            autocomplete="current-password"
+            required
+        /></label>
+        <button class="action">Start shift</button>
+        <p role="alert" id="error"></p>
+      </form>
+    </section>
+    <section id="pos" hidden>
+      <header>
+        <div class="brand">URBAN<b>EATS</b></div>
+        <nav>
+          <button data-tab="tables">Tables</button
+          ><button data-tab="take">Take order</button
+          ><button data-tab="kitchen">Kitchen</button>
+        </nav>
+        <span id="user"></span><button id="logout">Sign out</button>
+      </header>
+      <p id="notice" role="status" hidden></p>
+      <main>
+        <section id="work">
+          <div class="between">
+            <h1 id="heading">Menu</h1>
+            <input
+              id="search"
+              type="search"
+              aria-label="Search dishes"
+              placeholder="Search dishes"
+            />
+          </div>
+          <div id="cats"></div>
+          <div id="results"></div>
+        </section>
+        <aside id="receipt"></aside>
+      </main>
+    </section>
+    <dialog id="modal">
+      <form id="confirm">
+        <h2></h2>
+        <div id="detail"></div>
+        <p id="failure" role="alert"></p>
+        <div class="between">
+          <button type="button" id="close">Cancel</button
+          ><button class="action" id="yes">Confirm</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

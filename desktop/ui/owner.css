@@ -1,0 +1,83 @@
+body {
+  --ink: #171432;
+  --green: #6154de;
+  --paper: #f5f5fe;
+  --line: #e0e0f0;
+  --muted: #6b6880;
+  font-family: Outfit, sans-serif;
+}
+#desk aside {
+  background: white;
+  color: #403f5d;
+  border-right: 1px solid var(--line);
+}
+#desk .brand,
+.brand {
+  font:
+    900 26px Poppins,
+    sans-serif;
+  color: #191921;
+  letter-spacing: -0.05em;
+  display: block;
+  margin: 0 auto 40px;
+}
+.brand span {
+  color: #e11d48;
+}
+.photo .brand {
+  color: white;
+  margin: 0;
+}
+aside .eyebrow,
+.connection,
+#logout small {
+  color: #706e89;
+}
+nav button,
+#logout {
+  font-size: 15px;
+}
+nav button[aria-current="true"],
+nav button:hover,
+#logout:hover {
+  background: #ebe9ff;
+  color: #5345dd;
+}
+nav button[aria-current="true"] svg {
+  color: inherit;
+}
+nav b {
+  background: #e2dffc;
+  color: #473cce;
+}
+body h1,
+.receipt h2 {
+  font-family: Outfit;
+  font-weight: 720;
+}
+main {
+  padding: 28px 3vw;
+}
+.primary:hover {
+  background: #4437bb;
+}
+.row.selected {
+  background: #efefff;
+  border-color: #8274ff;
+  box-shadow: none;
+}
+#desk:has([data-page="Floor plan"][aria-current="true"]) main {
+  background: #f7f6f2;
+}
+#desk .connection {
+  border-color: #eee;
+}
+#desk header {
+  margin-bottom: 15px;
+}
+#desk #date {
+  font-size: 14px;
+}
+#desk .tools {
+  margin-left: auto;
+}

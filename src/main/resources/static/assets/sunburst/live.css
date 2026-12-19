@@ -1,0 +1,268 @@
+.custom-cursor-active,
+.custom-cursor-active * {
+  cursor: none !important;
+}
+
+#custom-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 24px;
+  height: 36px;
+  pointer-events: none;
+  z-index: 100000;
+  background-image: url('data:image/svg+xml;utf8,<svg width="24" height="36" viewBox="0 0 24 36" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5.65376 33.1598L0.124512 0L24.1245 15.65L12.9238 18.2575L5.65376 33.1598Z" fill="%23e11d48" stroke="white" stroke-width="2" stroke-linejoin="round"/></svg>');
+  background-size: contain;
+  background-repeat: no-repeat;
+  transform: translate(-5px, -5px);
+  transition: transform 0.1s cubic-bezier(0.2, 0, 0, 1);
+  display: none; /* Hidden by default, shown by cursor.js on desktop */
+}
+
+#custom-cursor.clicking {
+  transform: translate(-5px, -5px) scale(0.9);
+}
+
+#custom-cursor.pointer-thumb {
+  background-image: url('data:image/svg+xml;utf8,<svg width="28" height="28" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg"><path fill="%23e11d48" stroke="white" stroke-width="12" d="M140,121.5V40A24,24,0,0,0,92,40v86.9L73.1,114.3a23.9,23.9,0,0,0-33.8,33.8l56.5,56.5A55.8,55.8,0,0,0,135.5,224h49A47.6,47.6,0,0,0,232,176.5V136a24,24,0,0,0-24-24H196V104a24,24,0,0,0-48,0v3A24,24,0,0,0,140,121.5Z"/></svg>');
+  transform: translate(-10px, -2px) scale(1.1);
+}
+
+/* A native dialog lives above the cursor overlay. Keep system pointers inside it. */
+body.custom-cursor-active:has(dialog[open]) #custom-cursor {
+  visibility: hidden;
+}
+body.custom-cursor-active dialog[open],
+body.custom-cursor-active dialog[open] * {
+  cursor: auto !important;
+}
+body.custom-cursor-active dialog[open] button,
+body.custom-cursor-active dialog[open] button * {
+  cursor: pointer !important;
+}
+body.custom-cursor-active dialog[open] input,
+body.custom-cursor-active dialog[open] textarea {
+  cursor: text !important;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+[data-connected] dialog {
+  width: 470px;
+  padding: 28px;
+  overscroll-behavior: contain;
+  box-shadow: 0 14px 70px #220d3433;
+}
+[data-connected] .dialogbar {
+  font-size: 25px;
+  letter-spacing: -0.03em;
+}
+[data-connected] .close {
+  background: #f5f0f6;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+}
+[data-connected] dialog .cta {
+  width: 100%;
+  font-size: 16px;
+  margin: 16px 0 0;
+  min-height: 48px;
+}
+[data-connected] dialog .sub {
+  margin: 0 0 22px;
+  color: #735c74;
+  line-height: 1.4;
+}
+[data-connected] dialog label {
+  font-size: 15px;
+  font-weight: 600;
+  display: grid;
+  gap: 8px;
+  margin: 16px 0;
+}
+[data-connected] dialog :is(input, select, textarea) {
+  width: 100%;
+  padding: 12px;
+  font: 500 16px Outfit;
+  border: 1px solid #dcd3dd;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  min-width: 0;
+}
+[data-connected] dialog textarea {
+  resize: vertical;
+  min-height: 78px;
+}
+[data-connected] dialog :is(input, select, textarea):focus {
+  outline: 2px solid var(--action);
+}
+[data-connected] dialog :is(.under, small) {
+  font-size: 14px;
+}
+[data-connected] dialog .under {
+  margin: 15px auto 0;
+  display: flex;
+  width: fit-content;
+}
+[data-connected] dialog .warn:not(:empty) {
+  font-size: 14px;
+  margin-top: 14px;
+  color: #ad1237;
+  line-height: 1.45;
+}
+.spread,
+.bagrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.bagrow {
+  border-bottom: 1px solid #ede4ef;
+  padding: 15px 0;
+}
+.bagrow span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.bagrow button {
+  background: var(--paper);
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  font-size: 20px;
+}
+.totals {
+  margin: 16px 0;
+  display: grid;
+  gap: 6px;
+}
+#choices {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin: 12px 0;
+  font-size: 14px;
+}
+#choices:not(:has(button)) {
+  display: block;
+}
+#choices .seat {
+  flex-direction: column;
+  gap: 2px;
+  padding: 11px 0;
+  background: #f7f2f8;
+  border-radius: 14px;
+}
+#choices small {
+  font-size: 12px;
+}
+#choices .seat[aria-pressed="true"] {
+  background: var(--tint);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+#receipts article {
+  padding: 16px 0;
+  border-top: 1px solid #ede4ef;
+  overflow-wrap: anywhere;
+}
+#receipts p {
+  margin: 6px 0;
+}
+#receipts small {
+  color: #735c74;
+}
+#receipts strong {
+  background: var(--paper);
+  padding: 5px 10px;
+  border-radius: 24px;
+  font-size: 14px;
+}
+#ask {
+  position: fixed;
+  right: 22px;
+  bottom: 20px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  box-shadow: 0 4px 16px #36153d33;
+  color: white;
+  background: var(--action);
+  z-index: 7;
+}
+#messages {
+  max-height: 36svh;
+  min-height: 130px;
+  overflow: auto;
+}
+#messages p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  border-radius: 16px 16px 16px 3px;
+  width: fit-content;
+  max-width: 90%;
+  padding: 11px 14px;
+  background: #f5f1f7;
+  line-height: 1.45;
+  margin: 5px 0;
+}
+#messages .me {
+  background: var(--paper);
+  margin-left: auto;
+  border-radius: 16px 16px 3px 16px;
+}
+.prompts,
+#question {
+  display: flex;
+  gap: 6px;
+  margin: 14px 0;
+}
+.prompts {
+  flex-wrap: wrap;
+}
+.prompts button {
+  padding: 6px 10px;
+  border: 1px solid #dfd3e2;
+  border-radius: 24px;
+  font-size: 14px;
+}
+#question .cta {
+  width: auto;
+  margin: 0;
+  padding: 0 18px;
+}
+@media (max-width: 650px) {
+  [data-connected] dialog {
+    padding: 19px;
+  }
+  .bagrow {
+    gap: 6px;
+    font-size: 14px;
+  }
+  #choices {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  #ask {
+    width: 44px;
+    height: 44px;
+    right: 12px;
+    bottom: 12px;
+  }
+  body[data-page="landing"] #ask {
+    bottom: 76px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-connected] dialog[open] {
+    animation: enterCard 0.24s cubic-bezier(0.21, 0.75, 0.24, 1);
+  }
+  @keyframes enterCard {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+}

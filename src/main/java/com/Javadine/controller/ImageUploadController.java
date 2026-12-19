@@ -50,7 +50,7 @@ public class ImageUploadController {
         String contentType = file.getContentType();
         if (contentType == null || !ALLOWED_TYPES.contains(contentType)) {
             return ResponseEntity.badRequest().body(Map.of(
-                    "message", "Invalid file type. Allowed: JPEG, PNG, GIF, WebP, SVG"
+                    "message", "Invalid file type. Allowed: JPEG, PNG, GIF or WebP"
             ));
         }
 
@@ -61,10 +61,13 @@ public class ImageUploadController {
             ));
         }
 
-        // sanitize filename and create unique name
-        var original = StringUtils.cleanPath(file.getOriginalFilename());
-        var extIndex = original.lastIndexOf('.');
-        var ext = extIndex >= 0 ? original.substring(extIndex) : "";
+        String ext;
+        try (var stream = file.getInputStream()) {
+            ext = com.Javadine.service.ImageDownloaderService.extension(stream.readNBytes(12));
+        } catch (IOException e) {
+            ext = null;
+        }
+        if (ext == null) return ResponseEntity.badRequest().body(Map.of("message","Use JPEG, PNG, GIF or WebP."));
         var filename = UUID.randomUUID().toString() + ext;
 
         Path target = uploadsDir.resolve(filename).normalize();

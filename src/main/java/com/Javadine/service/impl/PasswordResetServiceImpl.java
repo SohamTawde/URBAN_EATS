@@ -10,6 +10,8 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.Optional;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.*;
 
 @Service
 public class PasswordResetServiceImpl implements PasswordResetService {
@@ -17,7 +19,9 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     private final PasswordResetTokenRepository repo;
     private final SecureRandom secureRandom = new SecureRandom();
 
-    public PasswordResetServiceImpl(PasswordResetTokenRepository repo) {
+    private final MongoTemplate mongo;
+    public PasswordResetServiceImpl(PasswordResetTokenRepository repo, MongoTemplate mongo) {
+        this.mongo=mongo;
         this.repo = repo;
     }
 
@@ -44,18 +48,10 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     }
 
     @Override
-    public String getUserIdIfValid(String token) {
-        return repo.findByToken(token)
-                .filter(t -> !t.isUsed() && t.getExpiresAt().isAfter(Instant.now()))
-                .map(PasswordResetToken::getUserId)
-                .orElse(null);
-    }
-
-    @Override
-    public void markTokenAsUsed(String token) {
-        repo.findByToken(token).ifPresent(t -> {
-            t.setUsed(true);
-            repo.save(t);
-        });
+    public String consumeToken(String token) {
+        if (token == null || token.isBlank()) return null;
+        var criteria=Criteria.where("token").is(token).and("used").is(false).and("expiresAt").gt(Instant.now());
+        var ticket=mongo.findAndModify(Query.query(criteria), new Update().set("used",true), PasswordResetToken.class);
+        return ticket == null ? null : ticket.getUserId();
     }
 }

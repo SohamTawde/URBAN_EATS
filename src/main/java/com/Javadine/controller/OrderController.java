@@ -61,9 +61,10 @@ public class OrderController {
             order.setUserEmail(email);
             order.setWhen(Instant.now());
 
-            if (order.getStatus() == null || order.getStatus().isBlank()) {
-                order.setStatus("Pending");
-            }
+            service.prepare(order,false);
+            if (!List.of("CASH","COD").contains(order.getPaymentMethod()) &&
+                    !OrderService.localTestPayments())
+                return ResponseEntity.badRequest().body(Map.of("error","Online payments unavailable. Choose cash."));
 
             // --- Basic validation ---
             if (order.getItems() == null || order.getItems().isEmpty()) {
@@ -92,21 +93,10 @@ public class OrderController {
             order.setCgst(cgstAmt);
 
             // --- Loyalty coins redemption ---
-            int coinsToRedeem = order.getCoinsRedeemed();
-            double discount = 0.0;
-            if (coinsToRedeem > 0) {
-                double maxDiscount = subtotal * MAX_COIN_DISCOUNT_PERCENT;
-                discount = Math.min(coinsToRedeem, maxDiscount); // 1 coin = ₹1
-                boolean deducted = loyaltyController.deductCoins(email, coinsToRedeem);
-                if (!deducted) {
-                    return ResponseEntity.badRequest().body(Map.of("error", "Insufficient loyalty coins"));
-                }
-                order.setCoinsRedeemed(coinsToRedeem);
-                order.setDiscountFromCoins(Math.round(discount * 100.0) / 100.0);
-            } else {
-                order.setCoinsRedeemed(0);
-                order.setDiscountFromCoins(0.0);
-            }
+            int coinsToRedeem = Math.min(order.getCoinsRedeemed(), (int)Math.floor(subtotal * MAX_COIN_DISCOUNT_PERCENT));
+            double discount = coinsToRedeem;
+            order.setCoinsRedeemed(coinsToRedeem);
+            order.setDiscountFromCoins(discount);
 
             // --- Exclusivity Check ---
             if (order.getCoinsRedeemed() > 0 && order.getCouponCode() != null && !order.getCouponCode().isBlank()) {
@@ -140,20 +130,24 @@ public class OrderController {
             if (total < 0) total = 0.0;
             order.setTotal(Math.round(total * 100.0) / 100.0);
 
-            // --- Save order ---
-            Order saved = service.createOrder(order);
-
-            // --- Award loyalty coins (calculated on subtotal before discount) ---
             int coinsEarned = LoyaltyController.calculateCoinsEarned(subtotal);
-            saved.setCoinsEarned(coinsEarned);
-            service.update(saved);
-            loyaltyController.awardCoins(email, coinsEarned);
-
+            order.setCoinsEarned(coinsEarned);
+            if (coinsToRedeem>0 && !loyaltyController.deductCoins(email,coinsToRedeem))
+                return ResponseEntity.badRequest().body(Map.of("error","Insufficient loyalty coins"));
+            Order saved;
+            try {
+                saved = service.createOrder(order);
+            } catch (RuntimeException failure) {
+                if (coinsToRedeem>0) loyaltyController.awardCoins(email,coinsToRedeem);
+                throw failure;
+            }
+            loyaltyController.awardCoins(email,coinsEarned);
             return ResponseEntity.ok(saved);
 
+        } catch (IllegalArgumentException invalid) {
+            return ResponseEntity.badRequest().body(Map.of("error","Check menu, quantities and options."));
         } catch (Exception ex) {
-            ex.printStackTrace();
-            return ResponseEntity.status(500).body(Map.of("error", "Failed to place order: " + ex.getMessage()));
+            return ResponseEntity.status(500).body(Map.of("error", "Failed to place order."));
         }
     }
 
@@ -198,8 +192,12 @@ public class OrderController {
         }
         return service.findById(id)
                 .map(order -> {
-                    order.setStatus(newStatus.trim());
-                    return ResponseEntity.ok(service.update(order));
+                    if (!List.of("PLACED","PREPARING","OUT_FOR_DELIVERY","DELIVERED").contains(newStatus)
+                            || List.of("Cancelled","CANCELLED","PAID","DELIVERED").contains(order.getStatus()))
+                        return ResponseEntity.status(409).build();
+                    var saved = service.transition(order,newStatus);
+                    if (saved == null) return ResponseEntity.status(409).build();
+                    return ResponseEntity.ok(saved);
                 })
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -211,8 +209,9 @@ public class OrderController {
                 .map(order -> {
                     if (order.getUserEmail().equalsIgnoreCase(principal.getName())) {
                         if ("Pending".equalsIgnoreCase(order.getStatus())) {
-                            order.setStatus("Cancelled");
-                            return ResponseEntity.ok(service.update(order));
+                            var saved = service.transition(order,"Cancelled");
+                            if (saved == null) return ResponseEntity.status(409).build();
+                            return ResponseEntity.ok(saved);
                         } else {
                             return ResponseEntity.badRequest().body(Map.of("error", "Order cannot be cancelled at this stage."));
                         }

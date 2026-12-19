@@ -1,9 +1,5 @@
 
 const DELIVERY_DELAY_MS = 5000;
-let pendingEmail = null;
-
-const otpForm = document.getElementById("otpForm");
-const resendOtpBtn = document.getElementById("resendOtpBtn");
 
 function showToast(message, type = "error") {
     const toast = document.createElement("div");
@@ -96,66 +92,17 @@ window.normalizeImgPath = normalizeImgPath;
 window.placeholder = normalizeImgPath("no-image.jpeg");
 
 // --------------------
-// THEME
-// --------------------
-(function initTheme() {
-    const root = document.documentElement;
-    const stored = localStorage.getItem("theme");
-    if (
-        stored === "dark" ||
-        (!stored && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)
-    ) {
-        root.classList.add("dark");
-    }
-    const btn = document.getElementById("themeToggle");
-    if (btn) {
-        btn.textContent = root.classList.contains("dark") ? "🌞" : "🌙";
-        btn.addEventListener("click", () => {
-            root.classList.toggle("dark");
-            localStorage.setItem("theme", root.classList.contains("dark") ? "dark" : "light");
-            btn.textContent = root.classList.contains("dark") ? "🌞" : "🌙";
-        });
-    }
-})();
-
-// --------------------
 // NAVBAR / AUTH STATE
 // --------------------
 function updateNavbarAuthState() {
     const name = localStorage.getItem("userName");
     const role = localStorage.getItem("userRole");
-    const authLink = document.getElementById("authLink");
     const welcomeUser = document.getElementById("welcomeUser");
-    const logoutBtn = document.getElementById("logoutBtn");
-
-    (function ensureOwnerNavLink() {
-        if (document.getElementById("ownerNavLink")) return;
-        const nav = document.querySelector("nav");
-        if (!nav) return;
-        const a = document.createElement("a");
-        a.id = "ownerNavLink";
-        a.href = "/owner.html";
-        a.className = "hidden rounded-xl px-4 py-2 border";
-        a.textContent = "Owner";
-        nav.appendChild(a);
-    })();
-
     const ownerNavLink = document.getElementById("ownerNavLink");
-
     if (name && name.trim() !== "") {
-        if (authLink) { authLink.classList.add("hidden"); authLink.style.display = "none"; }
-        if (welcomeUser) { welcomeUser.textContent = `Hi, ${name.charAt(0).toUpperCase() + name.slice(1)}`; welcomeUser.classList.remove("hidden"); }
-        if (logoutBtn) {
-            logoutBtn.classList.remove("hidden");
-            logoutBtn.style.display = "";
-            logoutBtn.onclick = () => {
-                localStorage.removeItem("jwt");
-                localStorage.removeItem("userName");
-                localStorage.removeItem("userEmail");
-                localStorage.removeItem("userRole");
-                if (window.updateCartBadge) window.updateCartBadge();
-                window.location.href = "index.html";
-            };
+        if (welcomeUser) {
+            welcomeUser.textContent = "Hi, " + name;
+            welcomeUser.classList.remove("hidden");
         }
         if (ownerNavLink) {
             if (role && role.toUpperCase() === "OWNER") { ownerNavLink.classList.remove("hidden"); ownerNavLink.style.display = ""; }
@@ -205,9 +152,7 @@ function updateNavbarAuthState() {
         })();
 
     } else {
-        if (authLink) { authLink.classList.remove("hidden"); authLink.style.display = ""; }
         if (welcomeUser) { welcomeUser.textContent = ""; welcomeUser.classList.add("hidden"); }
-        if (logoutBtn) { logoutBtn.classList.add("hidden"); logoutBtn.style.display = "none"; logoutBtn.onclick = null; }
         if (ownerNavLink) { ownerNavLink.classList.add("hidden"); ownerNavLink.style.display = "none"; }
         // Remove coins badge on logout
         const pill = document.getElementById("coinsBadgeNav");
@@ -280,7 +225,7 @@ function updateCartBadge() {
         const c = getCart();
         const count = Object.values(c).reduce((s, i) => s + (Number(i.qty) || 0), 0);
         b.textContent = String(count);
-        b.style.display = count > 0 ? "" : "none";
+        b.style.display = "";
     } catch (e) { console.warn("[updateCartBadge] error", e); }
 }
 window.updateCartBadge = updateCartBadge;
@@ -312,12 +257,19 @@ async function loadMenuFromServer() {
         const data = await apiFetch("/api/menu");
         // "[script] /api/menu ->", data);
         if (data && Array.isArray(data)) {
-            PRODUCTS = data.map((it) => ({ ...it, img: normalizeImgPath(it.img) }));
+            PRODUCTS = data.filter(item => item.available !== false).map(normalizeProduct);
+            window.PRODUCTS = PRODUCTS;
         }
-        if (document.getElementById("menuGrid")) renderMenu();
+        const search = document.getElementById("menuSearch");
+        if (search) {
+            search.dispatchEvent(new Event("input"));
+            search.dispatchEvent(new Event("menu-ready"));
+        }
         if (document.getElementById("homeCards")) renderHomeCards();
     } catch (e) {
         console.error("[loadMenuFromServer] error", e);
+        const grid=document.getElementById("menuGrid");
+        if (grid) grid.innerHTML = '<p class="no-results" role="alert">Could not load the menu. <a href="menu.html">Try again</a></p>';
     }
 }
 
@@ -624,7 +576,14 @@ function renderAddControls(container, id, name, price, img, customizations) {
 // --------------------
 // MENU RENDER
 // --------------------
-function renderMenu(filterText, filterVeg, sort) {
+// Open a dish selected from the Sunburst home in the existing menu.
+document.addEventListener("DOMContentLoaded", () => {
+    const input = document.getElementById("menuSearch");
+    const dish = new URLSearchParams(location.search).get("dish");
+    if (input && dish) input.value = dish;
+});
+
+function renderMenu(filterText = document.getElementById("menuSearch")?.value, filterVeg, sort) {
     const host = document.getElementById("menuGrid");
     if (!host) return;
     let items = PRODUCTS.slice();
@@ -659,7 +618,7 @@ function renderMenu(filterText, filterVeg, sort) {
                                 ${customBadge}
                             </div>
                             <div class="flex flex-col items-end gap-2 shrink-0">
-                                <button class="fav-btn" data-id="${it.id}">${favs.indexOf(it.id) !== -1 ? '❤️' : '🤍'}</button>
+                                <button aria-label="Toggle favourite" class="fav-btn" data-id="${it.id}">${favs.indexOf(it.id) !== -1 ? '❤️' : '🤍'}</button>
                                 <button onclick="openFoodDetails('${it.id}')" class="px-2 py-1.5 text-[10px] uppercase tracking-wider font-black rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 transition-colors whitespace-nowrap border border-zinc-200/50 dark:border-zinc-700">
                                    Details
                                 </button>
@@ -672,7 +631,7 @@ function renderMenu(filterText, filterVeg, sort) {
                     </div>
                 </div>`;
     });
-    host.innerHTML = html;
+    host.innerHTML = html || '<p class="no-results" role="status">No dishes found. Try a different search or filter.</p>';
 
     document.querySelectorAll(".add-wrap").forEach((w) => {
         const card = w.closest("[data-id]");
@@ -713,37 +672,36 @@ function renderMenu(filterText, filterVeg, sort) {
         const filterVegBtn = document.getElementById("filterVeg");
 
         if (menuSearch && sortSelect && filterVegBtn) {
-            let currentFilterVeg = "all"; // 'all', 'veg', 'nonveg'
-            
+            const filters = [
+                ["all", "All", "bg-zinc-900 text-white border-zinc-900"],
+                ["veg", "Veg Only", "bg-green-100 text-green-700 border-green-200"],
+                ["nonveg", "Non-Veg", "bg-red-100 text-red-700 border-red-200"]
+            ];
+            const saved = history.state?.urbanMenu;
+            let selected = saved?.selected ?? 0;
+            if (saved) {
+                menuSearch.value = saved.query;
+                sortSelect.value = saved.sort;
+            }
             const updateMenu = () => {
-                renderMenu(menuSearch.value, currentFilterVeg, sortSelect.value);
+                const [mode, label, colors] = filters[selected];
+                filterVegBtn.textContent = label;
+                filterVegBtn.className = "btn " + colors;
+                renderMenu(menuSearch.value, mode, sortSelect.value);
             };
-
             menuSearch.addEventListener("input", updateMenu);
             sortSelect.addEventListener("change", updateMenu);
-            
-            // Add initial active style
-            filterVegBtn.classList.add("bg-zinc-900", "text-white", "border-zinc-900");
-
             filterVegBtn.addEventListener("click", () => {
-                if (currentFilterVeg === "all") {
-                    currentFilterVeg = "veg";
-                    filterVegBtn.textContent = "Veg Only";
-                    filterVegBtn.classList.remove("bg-zinc-900", "text-white", "border-zinc-900");
-                    filterVegBtn.classList.add("bg-green-100", "text-green-700", "border-green-200");
-                } else if (currentFilterVeg === "veg") {
-                    currentFilterVeg = "nonveg";
-                    filterVegBtn.textContent = "Non-Veg";
-                    filterVegBtn.classList.remove("bg-green-100", "text-green-700", "border-green-200");
-                    filterVegBtn.classList.add("bg-red-100", "text-red-700", "border-red-200");
-                } else {
-                    currentFilterVeg = "all";
-                    filterVegBtn.textContent = "All";
-                    filterVegBtn.classList.remove("bg-red-100", "text-red-700", "border-red-200");
-                    filterVegBtn.classList.add("bg-zinc-900", "text-white", "border-zinc-900");
-                }
+                selected = (selected + 1) % filters.length;
                 updateMenu();
             });
+            window.addEventListener("pagehide", () => {
+                const urbanMenu = { query: menuSearch.value, sort: sortSelect.value, selected, y: scrollY };
+                history.replaceState({ ...history.state, urbanMenu }, "");
+            });
+            if (saved) menuSearch.addEventListener("menu-ready", () => {
+                scrollTo({top: saved.y, behavior: "instant"});
+            }, {once:true});
         }
     });
 })();
@@ -1008,8 +966,16 @@ document.addEventListener("DOMContentLoaded", () => {
     let redeemCoins = 0;
 
     if (addressEl) {
-        const last = localStorage.getItem("lastAddress") || "";
-        if (last) addressEl.value = last;
+        const token = localStorage.getItem("jwt");
+        let changed = false;
+        addressEl.addEventListener("input", () => { changed = true; });
+        if (token) fetch("/api/profile", { headers: { Authorization: "Bearer " + token } })
+            .then(res => res.ok ? res.json() : null)
+            .then(profile => {
+                if (!changed && !addressEl.value && token === localStorage.getItem("jwt"))
+                    addressEl.value = profile?.deliveryAddress || "";
+            }).catch(() => {});
+
     }
 
     let couponCode = localStorage.getItem("appliedCouponCode");
@@ -1037,7 +1003,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const delivery = subtotal >= DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE;
         const gst      = Math.round(subtotal * GST_RATE  * 100) / 100;
         const cgst     = Math.round(subtotal * CGST_RATE * 100) / 100;
-        const coinsDisc = redeemCoins > 0 ? Math.min(redeemCoins, subtotal * 0.20) : 0;
+        const coinsDisc = redeemCoins > 0 ? Math.min(redeemCoins, Math.floor(subtotal * 0.20)) : 0;
         
         let activeCouponDiscount = 0;
         if (couponCode && redeemCoins === 0) {
@@ -1076,6 +1042,7 @@ document.addEventListener("DOMContentLoaded", () => {
             deliveryEl.textContent = delivery === 0 ? "FREE" : "₹" + delivery;
             deliveryEl.classList.toggle("text-green-600", delivery === 0);
         }
+        if (gstEl) gstEl.textContent = "₹" + gst.toFixed(2);
         if (cgstEl) cgstEl.textContent = "₹" + cgst.toFixed(2);
         
         const cRow = document.getElementById("couponRow");
@@ -1144,13 +1111,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            const address = (addressEl && addressEl.value && addressEl.value.trim()) || localStorage.getItem('lastAddress') || '';
+            const address = addressEl?.value.trim() || '';
             if (!address) {
                 window.showAlert("Address Required", 'Please provide delivery address.');
                 if (addressEl) addressEl.focus();
                 return;
             }
-            if (addressEl && addressEl.value) localStorage.setItem('lastAddress', addressEl.value.trim());
+
 
             const payload = {
                 userEmail: email,
@@ -1589,7 +1556,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 </div>
 
                 <div class="mt-8 flex gap-4 no-print">
-                    <a href="orders.html" class="flex-1 text-center bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 font-bold py-3 rounded-2xl transition-all">← Back to Orders</a>
+                    <a data-back href="orders.html" class="flex-1 text-center bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 font-bold py-3 rounded-2xl transition-all">← Back to Orders</a>
                     <button onclick="window.print()" class="px-6 py-3 bg-zinc-900 text-white font-bold rounded-2xl hover:bg-zinc-800 transition-all">Print Bill</button>
                 </div>
             `;
@@ -1773,6 +1740,11 @@ window.addEventListener("storage", (ev) => {
 
 const placeholder = (typeof normalizeImgPath === "function") ? normalizeImgPath("no-image.jpeg") : "/assets/no-image.jpeg";
 
+function escapeHtml(str) {
+    if (typeof str !== "string") return str ?? "";
+    return str.replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
 function normalizeProduct(item) {
     return {
         id: item.id ?? item._id ?? item.uuid ?? `p_${Math.random().toString(36).slice(2,9)}`,
@@ -1782,116 +1754,20 @@ function normalizeProduct(item) {
         eta: Number(item.eta ?? item.prepTime ?? 30),
         category: item.category ?? item.type ?? "Food",
         veg: (typeof item.veg === "boolean") ? item.veg : Boolean(item.isVegetarian),
-        img: item.img ? (typeof normalizeImgPath === "function" ? normalizeImgPath(item.img) : item.img) : placeholder,
+        img: item.img ? (typeof normalizeImgPath === "function" ? normalizeImgPath(item.img) : item.img) : window.placeholder || "/assets/no-image.jpeg",
         description: item.description,
         ingredients: item.ingredients,
         customizations: item.customizations
     };
 }
 
-function renderMenuCards(products) {
-    const host = document.getElementById("menuGrid");
-    if (!host) {
-        console.warn("renderMenuCards: #menuGrid not found on this page.");
-        return;
-    }
-    const cardsHtml = (products || []).map(it => {
-        const imgSrc = it.img || placeholder;
-        return `
-      <div class="card" data-id="${it.id}">
-        <img loading="lazy" decoding="async" src="${imgSrc}" class="card-img" alt="${escapeHtml(it.name)}"
-             onerror="this.onerror=null;this.src='${placeholder}'" />
-        <div class="card-body">
-          <div class="flex justify-between items-center mb-1">
-              <h4 class="card-title truncate pr-2">${escapeHtml(it.name)}</h4>
-              <button onclick="openFoodDetails('${it.id}')" class="px-2 py-1 text-[10px] uppercase font-black tracking-widest rounded-md bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-500 dark:text-zinc-400 border border-zinc-200/50 transition-colors whitespace-nowrap">
-                 Details
-              </button>
-          </div>
-          <p class="card-desc">${escapeHtml(it.category)} · ⭐ ${it.rating} · ${it.eta} mins</p>
-          <div class="card-bottom">
-            <span class="price">₹${Number(it.price).toFixed(0)}</span>
-            <div class="add-wrap" data-id="${it.id}" data-name="${escapeHtml(it.name)}" data-price="${it.price}" data-img="${imgSrc}"></div>
-          </div>
-        </div>
-      </div>
-    `;
-    }).join("");
-    host.innerHTML = cardsHtml;
-    host.querySelectorAll(".add-wrap").forEach((w) => {
-        const card = w.closest("[data-id]");
-        if (!card) return;
-        const id = card.getAttribute("data-id");
-        const name = w.getAttribute("data-name") || w.dataset.name;
-        const price = w.getAttribute("data-price") || w.dataset.price;
-        const img = w.getAttribute("data-img") || w.dataset.img;
-        try { if (typeof renderAddControls === "function") renderAddControls(w, id, name, price, img); } catch (e) { console.warn("renderAddControls missing or failed for", id, e); }
-    });
-}
-
-function escapeHtml(str) {
-    if (typeof str !== "string") return str ?? "";
-    return str.replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-}
-
-// load menu from server
-async function loadAndRenderMenu() {
-    try {
-        if (Array.isArray(window.PRODUCTS) && window.PRODUCTS.length > 0) {
-            const normalized = window.PRODUCTS.map(normalizeProduct);
-            renderMenuCards(normalized);
-            return;
-        }
-        const res = await fetch("/api/menu", { method: "GET", headers: { "Accept": "application/json" } });
-        if (!res.ok) {
-            console.warn("loadAndRenderMenu: /api/menu returned", res.status);
-            renderMenuCards([]);
-            return;
-        }
-        const data = await res.json();
-        if (!Array.isArray(data)) {
-            console.warn("loadAndRenderMenu: unexpected payload", data);
-            renderMenuCards([]);
-            return;
-        }
-        const normalized = data.map(normalizeProduct);
-        window.PRODUCTS = normalized;
-        const menuSearch = document.getElementById("menuSearch");
-        if (menuSearch && menuSearch.value) {
-            if (typeof renderMenu === "function") {
-                renderMenu(menuSearch.value, "all", ""); 
-            } else {
-                renderMenuCards(normalized.filter(i => i.name.toLowerCase().includes(menuSearch.value.toLowerCase())));
-            }
-        } else {
-            renderMenuCards(normalized);
-        }
-        // "loadAndRenderMenu: rendered", normalized.length, "items");
-    } catch (err) {
-        console.error("loadAndRenderMenu error:", err);
-        renderMenuCards([]);
-    }
-}
-
-(function initMenuPage() {
-    try {
-        if (document.readyState === "loading") {
-            document.addEventListener("DOMContentLoaded", loadAndRenderMenu, { once: true });
-        } else {
-            loadAndRenderMenu();
-        }
-    } catch (e) { console.error("initMenuPage:", e); }
-})();
-
 // --------------------
 // Initialize controls + load menu from server
 // --------------------
 (function initControls() {
     const menuSearch = document.getElementById("menuSearch");
-    const sortSelect = document.getElementById("sortSelect");
-    const filterVeg = document.getElementById("filterVeg");
     const globalSearch = document.getElementById("globalSearch");
-    let vegState = "all";
+
 
     if (globalSearch) {
         globalSearch.addEventListener("keypress", (e) => {
@@ -1912,28 +1788,9 @@ async function loadAndRenderMenu() {
     }
 
     if (menuSearch) {
-        const urlParams = new URLSearchParams(window.location.search);
-        const query = urlParams.get('q');
-        if (query) {
-            menuSearch.value = query;
-        }
-        menuSearch.addEventListener("input", () => {
-            if (typeof renderMenu === "function") renderMenu(menuSearch.value, vegState, sortSelect ? sortSelect.value : "");
-            else if (typeof renderMenuCards === "function") {
-                const query = menuSearch.value.toLowerCase();
-                renderMenuCards(window.PRODUCTS.filter(i => 
-                    i.name.toLowerCase().includes(query) || 
-                    (i.category && i.category.toLowerCase().includes(query))
-                ));
-            }
-        });
+        const params = new URLSearchParams(location.search);
+        menuSearch.value = params.get('dish') || params.get('q') || '';
     }
-    if (sortSelect) sortSelect.addEventListener("change", () => renderMenu(menuSearch ? menuSearch.value : "", vegState, sortSelect.value));
-    if (filterVeg) filterVeg.addEventListener("click", () => {
-        vegState = vegState === "all" ? "veg" : vegState === "veg" ? "nonveg" : "all";
-        filterVeg.textContent = vegState === "all" ? "All" : vegState === "veg" ? "Veg" : "Non-Veg";
-        renderMenu(menuSearch ? menuSearch.value : "", vegState, sortSelect ? sortSelect.value : "");
-    });
 
     const checkoutBtn = document.getElementById("checkoutBtn");
     if (checkoutBtn) {
@@ -1947,112 +1804,9 @@ async function loadAndRenderMenu() {
         });
     }
 
-    document.addEventListener('DOMContentLoaded', async () => {
-        try {
-            // "[script] DOMContentLoaded - initializing menu");
-            if (typeof loadMenuFromServer === 'function') {
-                await loadMenuFromServer();
-                // "[script] loadMenuFromServer completed, PRODUCTS length:", PRODUCTS.length);
-            } else { console.warn("[script] loadMenuFromServer not defined"); }
+    if (document.getElementById("menuGrid") || document.getElementById("homeCards")) {
+        document.addEventListener("DOMContentLoaded", loadMenuFromServer, { once: true });
+    }
 
-            if (typeof renderHomeCards === 'function' && document.getElementById('homeCards')) {
-                try { renderHomeCards(); /* "[script] renderHomeCards called"); */ } catch (e) { console.error("[script] renderHomeCards failed:", e); }
-            }
-
-            if (typeof renderMenu === 'function' && document.getElementById('menuGrid')) {
-                try { renderMenu(); /* "[script] renderMenu called"); */ } catch (e) { console.error("[script] renderMenu failed:", e); }
-            }
-        } catch (err) {
-            console.error("[script] init error:", err);
-        }
-    });
-
-    /* ---- SIGNUP (MODIFIED) ---- */
-    signupForm.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        clearMessage();
-
-        const name = signupName.value.trim();
-        const email = signupEmail.value.trim();
-        const password = signupPassword.value;
-
-        try {
-            const res = await fetch("/api/auth/signup", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ name, email, password })
-            });
-
-            const data = await res.json().catch(() => ({}));
-
-            if (res.ok) {
-                pendingEmail = email;
-
-                signupForm.classList.add("hidden");
-                otpForm.classList.remove("hidden");
-
-                showMessage("OTP sent to your email. Please verify.");
-            } else {
-                showMessage(data.message || "Signup failed", "error");
-            }
-        } catch (err) {
-            showMessage("Server error", "error");
-        }
-    });
-
-
-    /* ===== VERIFY OTP ===== */
-    otpForm.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        clearMessage();
-
-        const otp = otpInput.value.trim();
-        if (!otp || otp.length !== 6) {
-            showMessage("Enter valid 6-digit OTP", "error");
-            return;
-        }
-
-        try {
-            const res = await fetch("/api/auth/verify-otp", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email: pendingEmail, otp })
-            });
-
-            const data = await res.json().catch(() => ({}));
-
-            if (res.ok) {
-                showMessage("Email verified! Please login.");
-
-                otpForm.classList.add("hidden");
-                loginForm.classList.remove("hidden");
-                loginTab.classList.add("tab-active");
-                signupTab.classList.remove("tab-active");
-
-                document.getElementById("loginEmail").value = pendingEmail;
-            } else {
-                showMessage(data.message || "Invalid OTP", "error");
-            }
-        } catch (err) {
-            console.error(err);
-            showMessage("Server error. Try again.", "error");
-        }
-    });
-
-    /* ===== RESEND OTP ===== */
-    resendBtn.addEventListener("click", async () => {
-        if (!pendingEmail) return;
-
-        try {
-            await fetch("/api/auth/resend-otp", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email: pendingEmail })
-            });
-            showMessage("OTP resent to your email");
-        } catch {
-            showMessage("Failed to resend OTP", "error");
-        }
-    });
-
+    // Registration, verification and resends are handled once in auth.html.
 })();

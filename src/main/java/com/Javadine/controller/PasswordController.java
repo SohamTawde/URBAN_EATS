@@ -52,7 +52,9 @@ public class PasswordController {
     public ResponseEntity<?> resetPassword(@RequestBody Map<String, String> body) {
         String token = body.get("token");
         String newPassword = body.get("password");
-        String userId = resetService.getUserIdIfValid(token);
+        if (newPassword==null || newPassword.length()<8 || newPassword.getBytes(StandardCharsets.UTF_8).length>72)
+            return ResponseEntity.badRequest().body(Map.of("error","Use at least 8 characters and at most 72 bytes."));
+        String userId = resetService.consumeToken(token);
         if (userId == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(Map.of("error", "Invalid or expired token"));
@@ -61,8 +63,6 @@ public class PasswordController {
         // update password via UserService (keeps single place for hashing)
         userService.updatePassword(userId, newPassword);
 
-        // invalidate token
-        resetService.markTokenAsUsed(token);
 
         return ResponseEntity.ok(Map.of("message", "Password updated successfully"));
     }
@@ -73,9 +73,13 @@ public class PasswordController {
         return ResponseEntity.ok(Map.of("valid", ok));
     }
 
+    @org.springframework.beans.factory.annotation.Value("${server.port}")
+    private int port;
     private String buildResetLink(String token) {
         // Frontend path: matches your static files (adjust domain if frontend hosted separately)
         String encoded = URLEncoder.encode(token, StandardCharsets.UTF_8);
-        return "http://localhost:8080/forgot-password.html?token=" + encoded;
+        String origin = System.getenv("URBAN_WEB_ORIGIN");
+        if (origin == null || origin.isBlank()) origin="http://127.0.0.1:" + port;
+        return origin.replaceFirst("/$", "") + "/forgot-password.html?token=" + encoded;
     }
 }

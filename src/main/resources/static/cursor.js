@@ -16,11 +16,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Enable custom cursor styles
     document.body.classList.add('custom-cursor-active');
-    cursor.style.display = 'block';
+    cursor.style.display = 'none';
 
     // Track mouse movement
     window.addEventListener('mousemove', (e) => {
         requestAnimationFrame(() => {
+            cursor.style.display = 'block';
             cursor.style.left = e.clientX + 'px';
             cursor.style.top = e.clientY + 'px';
         });

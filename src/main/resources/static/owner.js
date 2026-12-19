@@ -26,41 +26,128 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    /* ---------- TAB SWITCH ---------- */
-    document.querySelectorAll(".tab").forEach(tab => {
-        tab.addEventListener("click", () => {
-
-            document.querySelectorAll(".tab")
-                .forEach(t => t.classList.remove("bg-white", "shadow"));
-
-            tab.classList.add("bg-white", "shadow");
-
-            const target = tab.dataset.tab;
-
-            document.querySelectorAll(".tab-content")
-                .forEach(sec => sec.classList.add("hidden"));
-
-            document.getElementById(target).classList.remove("hidden");
-
-            if (target === "analytics") loadAnalytics();
-            if (target === "orders") loadOrders();
-            if (target === "reservations") loadReservations();
-            if (target === "menu") loadMenu();
-            if (target === "careers") {
-                loadAdminJobs();
-                loadAdminApplications();
-            }
-            if (target === "feedback") loadFeedback();
-            if (target === "coupons") loadCoupons();
-        });
+    // Keep the owner's assistant accessible without covering table or order actions.
+    window.addEventListener("DOMContentLoaded", () => {
+        const chat = document.getElementById("chatbotToggleBtn");
+        if (!chat) return;
+        chat.setAttribute("aria-label","Open owner assistant");
+        chat.title = "Owner assistant";
+        document.getElementById("deskRefresh").before(chat);
+    }, {once:true});
+    document.getElementById("desk").addEventListener("error", e => {
+        if (e.target.tagName === "IMG") e.target.replaceWith(dishBadge(e.target));
+    }, true);
+    const rail = document.getElementById("rail");
+    const toggle = document.getElementById("sectionsToggle");
+    const tabs = [...rail.querySelectorAll("[data-tab]")];
+    const search = document.getElementById("ownerQuery");
+    const refresh = document.getElementById("deskRefresh");
+    const message = document.getElementById("deskMessage");
+    const loaders = {
+        analytics: loadAnalytics, floor: loadAnalytics, orders: loadOrders,
+        reservations: loadReservations, menu: loadMenu, feedback: loadFeedback,
+        careers: () => Promise.all([loadAdminJobs(), loadAdminApplications()]),
+        coupons: loadCoupons
+    };
+    let current, revision = 0;
+    function expand(open) {
+        toggle.setAttribute("aria-expanded", String(open));
+        rail.classList.toggle("expanded", open);
+    }
+    toggle.onclick = () => expand(!rail.classList.contains("expanded"));
+    document.addEventListener("click", e => {
+        if (!rail.contains(e.target)) expand(false);
     });
-
-    loadAnalytics(); // default tab
+    document.addEventListener("keydown", e => {
+        if (e.key !== "Escape") return;
+        window.urbanEatsChatbot?.toggleWindow(false);
+        if (rail.classList.contains("expanded")) {
+            expand(false);
+            toggle.focus();
+        }
+        for (const id of ["menuModal","couponModal","jobModal"]) {
+            document.getElementById(id).classList.add("hidden");
+        }
+    });
+    function filter() {
+        const query = search.value.toLowerCase().trim();
+        const cards = current.querySelectorAll(':scope > div[id] > div');
+        let matches = 0;
+        for (const card of cards) {
+            const match = !query || card.textContent.toLowerCase().includes(query);
+            card.hidden = !match;
+            if (match) matches++;
+        }
+        document.getElementById("noMatches").hidden = !query || !cards.length || matches > 0;
+    }
+    search.addEventListener("input", filter);
+    const changes = new MutationObserver(filter);
+    async function reload() {
+        const run = ++revision;
+        refresh.disabled = true;
+        message.hidden = true;
+        document.getElementById("deskDate").textContent = new Date().toLocaleDateString("en-IN", {
+            weekday:"long", day:"numeric", month:"long", year:"numeric", timeZone:"Asia/Kolkata"
+        });
+        try {
+            await loaders[current.id]();
+        } catch {
+            if (revision === run) {
+                message.textContent = "Unable to refresh this section. Try again.";
+                message.hidden = false;
+            }
+        } finally {
+            if (revision === run) {
+                refresh.disabled = false;
+                filter();
+            }
+        }
+    }
+    function select() {
+        const tab = tabs.find(t => t.hash === location.hash) || tabs[0];
+        const name = tab.dataset.tab;
+        expand(false);
+        if (current?.id === name) return;
+        changes.disconnect();
+        current = document.getElementById(name);
+        document.body.dataset.view = name;
+        for (const link of tabs) {
+            if (tab === link) link.setAttribute("aria-current","page");
+            else link.removeAttribute("aria-current");
+        }
+        const label = tab.textContent.trim();
+        const title = {analytics:"Sales overview",floor:"Dinner service"}[name] || label;
+        document.getElementById("workspaceTitle").textContent = title;
+        document.title = title + " | Urban Eats";
+        document.querySelectorAll(".tab-content").forEach(section =>
+            section.classList.toggle("hidden", section !== current));
+        search.value = "";
+        search.placeholder = "Search " + label.toLowerCase();
+        document.getElementById("deskSearch").hidden = ["analytics","floor"].includes(name);
+        if (!document.getElementById("deskSearch").hidden)
+            changes.observe(current, {subtree:true, childList:true});
+        document.getElementById("noMatches").hidden = true;
+        window.scrollTo(0,0);
+        if (studioData && ["analytics","floor"].includes(name)) drawStudio();
+        reload();
+    }
+    tabs.forEach(tab => tab.addEventListener("click", e => {
+        if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+        e.preventDefault();
+        if (tab.hash !== location.hash) history.pushState(null, "", tab.hash);
+        select();
+    }));
+    refresh.onclick = reload;
+    window.addEventListener("popstate",select);
+    window.addEventListener("hashchange",select);
+    Studio.attach(drawStudio);
+    select();
+    setInterval(() => {
+        if (!document.hidden && !refresh.disabled && ["analytics","floor"].includes(current.id)
+            && document.activeElement.id !== "weekEnd") reload();
+    },30000);
 });
 
-/* ===============================
-   HELPERS
-================================ */
 function authHeader() {
     return {
         "Authorization": "Bearer " + localStorage.getItem("jwt")
@@ -70,150 +157,82 @@ function authHeader() {
 /* ===============================
    ANALYTICS
 ================================ */
-let analyticsChartInstance = null;
-let topItemsChartInstance = null;
-let orderStatusChartInstance = null;
+function dishBadge(img) {
+    const badge = document.createElement("span");
+    badge.className = "art";
+    badge.setAttribute("aria-hidden","true");
+    const name = img.parentElement.querySelector("strong,h4")?.textContent || "Dish";
+    badge.textContent = name.slice(0,1).toUpperCase();
+    return badge;
+}
 
-async function loadAnalytics() {
-    try {
-        const res = await fetch("/api/orders", { headers: authHeader() });
-        if (!res.ok) return;
-
-        const orders = await res.json();
-
-        const totalRevenue = orders.reduce((s, o) => s + (o.total || 0), 0);
-        const totalOrders = orders.length;
-        const avg = totalOrders === 0 ? 0 : totalRevenue / totalOrders;
-
-        document.getElementById("totalRevenue").textContent = `₹${totalRevenue}`;
-        document.getElementById("totalOrders").textContent = totalOrders;
-        document.getElementById("avgOrder").textContent = `₹${avg.toFixed(2)}`;
-
-        // Process data for Charts
-        const dailyData = {};
-        const itemSales = {};
-        const statusCounts = { "Ongoing": 0, "Delivered": 0, "Cancelled": 0 };
-
-        orders.forEach(o => {
-            const dateStr = new Date(o.when).toLocaleDateString();
-            if(!dailyData[dateStr]) dailyData[dateStr] = 0;
-            dailyData[dateStr] += (o.total || 0);
-
-            // Status counts
-            const stat = o.status || "Ongoing";
-            if(statusCounts[stat] === undefined) statusCounts[stat] = 0;
-            statusCounts[stat]++;
-
-            // Item counts
-            if (o.items && Array.isArray(o.items)) {
-                o.items.forEach(it => {
-                    const itemName = it.name || "Unknown";
-                    if(!itemSales[itemName]) itemSales[itemName] = 0;
-                    itemSales[itemName] += (it.qty || 1);
-                });
-            }
+let studioData, studioRequest = 0;
+const lastMarkup = new Map();
+function drawStudio() {
+    const mode = document.body.dataset.view;
+    if (!studioData || !["floor","analytics"].includes(mode)) return;
+    const panel = document.getElementById(mode);
+    const picture = src => /^\/assets\/[\w./-]+$/.test(src)
+        ? '<img alt="" src="'+src+'">' : '<span class="art" aria-hidden="true">◯</span>';
+    const html = mode === "analytics" ? Studio.overview(studioData,picture) : Studio.floor(studioData);
+    if (lastMarkup.get(mode) === html) return;
+    lastMarkup.set(mode,html);
+    const template = document.createElement("template");
+    template.innerHTML = html;
+    const next = template.content;
+    next.querySelectorAll(".seller .art").forEach(el => el.replaceWith(dishBadge(el)));
+    const existing = panel.querySelector(".studio");
+    if (!existing) {
+        panel.replaceChildren(next);
+        return;
+    }
+    // Preserve the room and focused controls while ticket lists and filters update.
+    const selectors = mode === "floor"
+        ? [".stbar",".floor-grid article:last-child"]
+        : [".stbar",".signal-top",".recent tbody"];
+    if (mode === "floor") {
+        const spots = next.querySelectorAll(".spot");
+        panel.querySelectorAll(".spot").forEach((spot,i) => {
+            spot.className = spots[i].className;
+            spot.setAttribute("aria-pressed",spots[i].getAttribute("aria-pressed"));
         });
-
-        // 1. Daily Revenue Chart
-        const dates = Object.keys(dailyData).sort((a,b) => new Date(a) - new Date(b));
-        const revenues = dates.map(d => dailyData[d]);
-
-        const ctx = document.getElementById('analyticsChart');
-        if(ctx) {
-            if (analyticsChartInstance) analyticsChartInstance.destroy();
-            analyticsChartInstance = new Chart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: dates.length > 0 ? dates : ['No Data'],
-                    datasets: [{
-                        label: 'Daily Revenue (₹)',
-                        data: revenues.length > 0 ? revenues : [0],
-                        backgroundColor: 'rgba(255, 122, 24, 0.8)',
-                        borderColor: '#ff7a18',
-                        borderWidth: 1,
-                        borderRadius: 4
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { position: 'top' } },
-                    scales: {
-                        y: { beginAtZero: true, ticks: { callback: function(v) { return '₹' + v; } } }
-                    }
-                }
-            });
-        }
-
-        // 2. Top Selling Items Chart
-        const sortedItems = Object.keys(itemSales).sort((a,b) => itemSales[b] - itemSales[a]).slice(0, 5);
-        const topItemQtys = sortedItems.map(name => itemSales[name]);
-
-        const ctxTop = document.getElementById('topItemsChart');
-        if(ctxTop) {
-            if (topItemsChartInstance) topItemsChartInstance.destroy();
-            topItemsChartInstance = new Chart(ctxTop, {
-                type: 'bar',
-                data: {
-                    labels: sortedItems.length > 0 ? sortedItems : ['No Data'],
-                    datasets: [{
-                        label: 'Quantity Sold',
-                        data: topItemQtys.length > 0 ? topItemQtys : [0],
-                        backgroundColor: 'rgba(52, 211, 153, 0.8)', // emerald
-                        borderColor: '#10b981',
-                        borderWidth: 1,
-                        borderRadius: 4
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    indexAxis: 'y', // Horizontal bar char
-                    plugins: { legend: { position: 'top' } },
-                    scales: {
-                        x: { beginAtZero: true }
-                    }
-                }
-            });
-        }
-
-        // 3. Order Status Distribution Chart
-        const statusLabels = Object.keys(statusCounts);
-        const statusData = statusLabels.map(l => statusCounts[l]);
-
-        const ctxStatus = document.getElementById('orderStatusChart');
-        if(ctxStatus) {
-            if (orderStatusChartInstance) orderStatusChartInstance.destroy();
-            orderStatusChartInstance = new Chart(ctxStatus, {
-                type: 'doughnut',
-                data: {
-                    labels: statusLabels,
-                    datasets: [{
-                        data: statusData,
-                        backgroundColor: [
-                            'rgba(59, 130, 246, 0.8)', // blue (Ongoing)
-                            'rgba(16, 185, 129, 0.8)', // green (Delivered)
-                            'rgba(239, 68, 68, 0.8)'   // red (Cancelled)
-                        ],
-                        hoverOffset: 4
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { position: 'bottom' } }
-                }
-            });
-        }
-
-    } catch (e) {
-        console.error("Analytics error", e);
+    } else {
+        const channels = next.querySelectorAll("[data-channel]");
+        panel.querySelectorAll("[data-channel]").forEach((button,i) =>
+            button.setAttribute("aria-pressed",channels[i].getAttribute("aria-pressed")));
+        panel.querySelector(".recent > p")?.remove();
+        const empty = next.querySelector(".recent > p");
+        if (empty) panel.querySelector(".recent").append(empty);
+    }
+    for (const selector of selectors) {
+        const previous = panel.querySelector(selector);
+        const replacement = next.querySelector(selector);
+        if (previous.isEqualNode(replacement)) continue;
+        const focused = previous.contains(document.activeElement) ? document.activeElement.id : "";
+        previous.replaceWith(replacement);
+        if (focused) document.getElementById(focused)?.focus({preventScroll:true});
     }
 }
 
-/* ===============================
-   ORDERS
-================================ */
+async function loadAnalytics(){
+    const request = ++studioRequest;
+    async function read(path){
+      const response=await fetch(path,{headers:authHeader()});
+      if(!response.ok)throw Error('Unavailable');
+      return response.json();
+    }
+    const [orders,menu,bookings] = await Promise.all([
+        read("/api/orders"), read("/api/menu"), read("/api/seat-bookings/all")
+    ]);
+    if (request !== studioRequest) return;
+    studioData={
+      Orders:orders.map(o=>({ID:o.id,When:o.when,Status:o.status,Total:Number(o.total ?? o.subtotal ?? 0),Table:Number(/^DINE_IN_TABLE_(\d+)$/.exec(o.userEmail)?.[1]||0),Items:(o.items||[]).map(i=>({Name:i.name,Qty:i.qty}))})).filter(o=>Number.isFinite(Date.parse(o.When))).sort((a,b)=>Date.parse(b.When)-Date.parse(a.When)),
+      Menu:menu.map(m=>({Name:m.name,Img:m.img})),
+      Bookings:bookings.map(b=>({Date:b.date,Time:b.time,Seats:b.seats,Status:b.status,Hall:b.hall,Type:b.bookingType}))
+    };
+    drawStudio();
+}
+
 async function loadOrders() {
     const box = document.getElementById("ordersList");
     box.innerHTML = "";
@@ -246,8 +265,7 @@ async function loadOrders() {
 
                 <div class="p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <div class="flex-1">
-                        <!-- Future: Put order items list here if the backend sends it -->
-                        <p class="text-sm text-zinc-600 font-medium">Customer Order Details</p>
+                        <p class="text-sm text-zinc-600 font-medium" data-order-items></p>
                     </div>
                     <div class="flex items-center gap-3 bg-zinc-50 px-4 py-2 rounded-xl border border-zinc-200">
                         <span class="text-sm font-bold text-zinc-600 uppercase tracking-wider">Status:</span>
@@ -261,6 +279,9 @@ async function loadOrders() {
             </div>`;
         });
 
+        box.querySelectorAll("[data-order-items]").forEach((el,i) => {
+            el.textContent = (orders[i].items || []).map(item => item.qty + " × " + item.name).join(", ") || "No item details";
+        });
     } catch (e) {
         console.error("Orders error", e);
     }
@@ -425,10 +446,10 @@ async function loadMenu() {
                     <p class="text-sm text-zinc-500">₹${item.price} • ${item.category}</p>
                 </div>
                 <div class="flex gap-2">
-                    <button onclick="editMenuItem('${item.id}')" class="p-2 text-zinc-400 hover:text-primary transition-colors">
+                    <button aria-label="Edit item" onclick="editMenuItem('${item.id}')" class="p-2 text-zinc-400 hover:text-primary transition-colors">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
                     </button>
-                    <button onclick="deleteMenuItem('${item.id}')" class="p-2 text-zinc-400 hover:text-red-500 transition-colors">
+                    <button aria-label="Delete item" onclick="deleteMenuItem('${item.id}')" class="p-2 text-zinc-400 hover:text-red-500 transition-colors">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                     </button>
                 </div>

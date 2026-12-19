@@ -22,19 +22,17 @@ public class DineInController {
 
     /**
      * POST /api/dine-in
-     * Waiter explicitly posts an order for a table. Unauthenticated.
+     * Waiter explicitly posts an order for a table.
      */
     @PostMapping
     public ResponseEntity<?> placeDineInOrder(@RequestBody Order order) {
         try {
             // Dine in logic
             order.setWhen(Instant.now());
-            if (order.getStatus() == null || order.getStatus().isBlank()) {
-                order.setStatus("PLACED");
-            }
+            service.prepare(order,true);
 
             // Must have a table reference via userEmail for dine-in logic
-            if (order.getUserEmail() == null || !order.getUserEmail().startsWith("DINE_IN_")) {
+            if (order.getUserEmail() == null || !order.getUserEmail().matches("DINE_IN_TABLE_([1-9]|10)")) {
                 return ResponseEntity.badRequest().body(Map.of("error", "Invalid dine-in order. Missing table assigned email (DINE_IN_*)."));
             }
 
@@ -61,15 +59,16 @@ public class DineInController {
             Order saved = service.createOrder(order);
             return ResponseEntity.ok(saved);
 
+        } catch (IllegalArgumentException invalid) {
+            return ResponseEntity.badRequest().body(Map.of("error","Check menu, quantities and options."));
         } catch (Exception ex) {
-            ex.printStackTrace();
-            return ResponseEntity.status(500).body(Map.of("error", "Failed to place dine-in order: " + ex.getMessage()));
+            return ResponseEntity.status(500).body(Map.of("error", "Failed to place dine-in order."));
         }
     }
 
     /**
      * GET /api/dine-in
-     * Waiter/Kitchen fetches active dine-in orders. Unauthenticated.
+     * Waiter/Kitchen fetches active dine-in orders.
      */
     @GetMapping
     public ResponseEntity<List<Order>> getDineInOrders() {
@@ -91,13 +90,20 @@ public class DineInController {
         if (newStatus == null || newStatus.isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("error", "Missing 'status' field"));
         }
+        if ("PAID".equals(newStatus) && !"CASH".equals(body.get("paymentMethod")) &&
+                !OrderService.localTestPayments())
+            return ResponseEntity.badRequest().body(Map.of("error","Online settlement unavailable."));
         return service.findById(id)
                 .map(order -> {
-                    if (order.getUserEmail() == null || !order.getUserEmail().startsWith("DINE_IN_")) {
+                    if (order.getUserEmail() == null || !order.getUserEmail().matches("DINE_IN_TABLE_([1-9]|10)")) {
                         return ResponseEntity.badRequest().body(Map.of("error", "Not a dine-in order."));
                     }
-                    order.setStatus(newStatus.trim());
-                    return ResponseEntity.ok(service.update(order));
+                    String next = Map.of("PLACED","PREPARING","PREPARING","OUT_FOR_DELIVERY",
+                            "OUT_FOR_DELIVERY","DELIVERED","DELIVERED","PAID").get(order.getStatus());
+                    if (!newStatus.equals(next)) return ResponseEntity.status(409).build();
+                    var saved = service.transition(order,next);
+                    if (saved == null) return ResponseEntity.status(409).build();
+                    return ResponseEntity.ok(saved);
                 })
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }

@@ -1,18 +1,17 @@
 package com.Javadine.config;
 
 import com.Javadine.security.JwtAuthFilter;
-import org.springframework.boot.autoconfigure.security.servlet.PathRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import com.Javadine.security.OAuth2LoginSuccessHandler;
 
 @Configuration
@@ -32,57 +31,29 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
-    /**
-     * Ignore static resources so Spring Security filter chain (and your
-     * JwtAuthFilter)
-     * won't run for JS/CSS/images/etc.
-     */
     @Bean
-    public WebSecurityCustomizer webSecurityCustomizer() {
-        return (web) -> {
-            // Ignore Spring Boot's common static locations first (internally expanded)
-            web.ignoring().requestMatchers(PathRequest.toStaticResources().atCommonLocations());
-
-            // Also ignore other patterns via AntPathRequestMatcher instances (avoids
-            // type-mix compile errors)
-            web.ignoring().requestMatchers(
-                    new AntPathRequestMatcher("/assets/**"),
-                    new AntPathRequestMatcher("/img/**"),
-                    new AntPathRequestMatcher("/vendor/**"),
-                    new AntPathRequestMatcher("/images/**"),
-                    new AntPathRequestMatcher("/**/*.js"),
-                    new AntPathRequestMatcher("/**/*.css"),
-                    new AntPathRequestMatcher("/**/*.png"),
-                    new AntPathRequestMatcher("/**/*.jpg"),
-                    new AntPathRequestMatcher("/**/*.jpeg"),
-                    new AntPathRequestMatcher("/**/*.svg"),
-                    new AntPathRequestMatcher("/favicon.ico"));
-        };
-    }
-
-    @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http,
+            ObjectProvider<ClientRegistrationRepository> clients) throws Exception {
+        if (clients.getIfAvailable() != null) {
+            http.oauth2Login(oauth2 -> oauth2.successHandler(oAuth2LoginSuccessHandler));
+        }
         http
                 // enable CORS and disable CSRF
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf.disable())
 
-                // Enable OAuth2 Login
-                .oauth2Login(oauth2 -> oauth2
-                        .successHandler(oAuth2LoginSuccessHandler)
-                )
-
-                // JWT is stateless - IF_REQUIRED allows standard session to be used temporarily in the OAuth2 flow
-                .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+                // API access always requires a fresh bearer authentication.
+                .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
                 // authorization rules for non-ignored requests
                 .authorizeHttpRequests(auth -> auth
-                        // allow public HTML pages and scripts
+                        .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
+                        .requestMatchers("/assets/**", "/img/**", "/vendor/**", "/images/**", "/*.css", "/*.png", "/*.svg", "/*.jpg", "/*.jpeg").permitAll()
                         .requestMatchers(
                                 "/", "/favicon.ico", "/javadine-logo.png", "/feedback.html", "/forgot-password.html",
                                 "/index.html", "/auth.html", "/cart.html", "/menu.html", "/checkout.html",
-                                "/order-details.html", "/contact.html", "/orders.html", "/my-bookings.html",
-                                "/careers.html", "/landing.html", "/about.html",
+                                "/profile.html", "/order-details.html", "/contact.html", "/orders.html", "/my-bookings.html",
+                                "/careers.html", "/landing.html", "/about.html", "/book-table.html",
                                 "/owner.html", "/owner-menu.html", "/owner-orders.html", "/owner-feedback.html",
                                 "/kitchen.html", "/waiter.html", "/*.js")
                         .permitAll()
@@ -92,9 +63,10 @@ public class SecurityConfig {
                         // public auth endpoints
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/chat/**").permitAll()
-                        .requestMatchers("/api/jobs").permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/jobs").permitAll()
                         .requestMatchers("/api/jobs/apply").permitAll()
-                        .requestMatchers("/api/dine-in/**").permitAll()
+                        .requestMatchers("/api/dine-in/**").hasAnyRole("WAITER","OWNER")
+                        .requestMatchers("/api/admin/**", "/api/owner/**").hasRole("OWNER")
 
                         // allow public GETs for menu API
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/menu/**").permitAll()
@@ -103,7 +75,7 @@ public class SecurityConfig {
                         // everything else requires auth
                         .anyRequest().authenticated());
 
-        // add jwt filter; it will NOT be invoked for requests matched by web.ignoring()
+        http.addFilterBefore(new ApiGuard(), UsernamePasswordAuthenticationFilter.class);
         http.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
@@ -112,7 +84,9 @@ public class SecurityConfig {
     @Bean
     public org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource() {
         var config = new org.springframework.web.cors.CorsConfiguration();
-        config.setAllowedOriginPatterns(java.util.List.of("*")); // For development/college project, allow all. Harder for production.
+        String origin = System.getenv("URBAN_WEB_ORIGIN");
+        if (origin != null && origin.matches("https?://[a-zA-Z0-9.-]+(:[0-9]+)?"))
+            config.setAllowedOrigins(java.util.List.of(origin));
         config.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         config.setAllowedHeaders(java.util.List.of("*"));
         config.setAllowCredentials(true);

@@ -1,0 +1,50 @@
+/* Website only. The animated Landing ↔ Home swap is handled by sun.js. */
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --ue-ease: cubic-bezier(.17,.8,.2,1);
+    --ue-wipe: #ffe169;
+  }
+  :root.dark { --ue-wipe: #482851; }
+
+  /* Reveal the next document over a gold band. No permanent overlay or navigation delay. */
+  html::view-transition-image-pair(root) { background: var(--ue-wipe); }
+  html::view-transition-old(root) {
+    animation: ue-out 320ms cubic-bezier(.48,0,.78,.48) both;
+    mix-blend-mode: normal;
+  }
+  html::view-transition-new(root) {
+    animation: ue-in 430ms 70ms cubic-bezier(.2,.66,.16,1) both;
+    mix-blend-mode: normal;
+  }
+  html.history-back::view-transition-old(root) { animation: ue-in 300ms ease-in reverse both; }
+  html.history-back::view-transition-new(root) { animation: ue-out 390ms 60ms ease-out reverse both; }
+  @keyframes ue-out {
+    from { clip-path: inset(0); }
+    to { clip-path: inset(0 0 100%); }
+  }
+  @keyframes ue-in {
+    from { clip-path: inset(100% 0 0); }
+    to { clip-path: inset(0); }
+  }
+  .customer:not([data-screen="menu"]) > :is(main,section,#card),
+  .customer[data-screen="menu"] > section > :is(h1,.menu-kicker,.menu-tools) {
+    animation: ue-rise 630ms var(--ue-ease) backwards;
+  }
+  @keyframes ue-rise {
+    from { opacity: .32; translate: 0 28px; }
+  }
+  .customer :is(#menuGrid .card:nth-child(-n+6), #ordersList > .glass, .cart-row, #jobListings > .glass) {
+    animation: ue-rise 480ms var(--ue-ease) backwards;
+  }
+  .customer :is(#menuGrid .card, .cart-row):nth-child(2) { animation-delay: 55ms; }
+  .customer :is(#menuGrid .card, .cart-row):nth-child(3) { animation-delay: 110ms; }
+  :is(.customer,body[data-mode="sun"]) :is(#bag,#account,.add-btn,.bg-primary,.orders-btn,.from-primary) {
+    transition: translate 240ms var(--ue-ease), background-color 200ms, color 200ms, transform 180ms;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :is(.customer,body[data-mode="sun"]) :is(button,a):is(#bag,#account,.add-btn,.bg-primary,.orders-btn,.from-primary):enabled:hover,
+    .customer a.orders-btn:hover { translate: 0 -2px; }
+    .customer #menuGrid .card-img { transition: scale 520ms var(--ue-ease); }
+    .customer #menuGrid .card:hover .card-img { scale: 1.035; }
+  }
+}

@@ -34,7 +34,7 @@ public class EmailServiceImpl implements EmailService {
 
     private void sendViaResend(String to, String subject, String content) {
         if (resendApiKey == null || resendApiKey.isEmpty() || resendApiKey.equals("${RESEND_API_KEY}")) {
-            log.warn("RESEND_API_KEY is not set. Email to {} with subject '{}' was NOT sent.", to, subject);
+            log.warn("Mail provider unavailable");
             return;
         }
 
@@ -53,12 +53,12 @@ public class EmailServiceImpl implements EmailService {
 
             HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
 
-            log.info("Sending email to {} via Resend API...", to);
+            log.info("Mail provider event");
             restTemplate.postForObject(url, request, String.class);
-            log.info("Successfully sent email to {} via Resend API.", to);
+            log.info("Mail provider event");
 
         } catch (Exception ex) {
-            log.error("Failed to send email to {} via Resend API: {}", to, ex.getMessage());
+            log.error("Mail provider unavailable");
         }
     }
 

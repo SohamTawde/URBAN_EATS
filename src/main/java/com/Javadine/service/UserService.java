@@ -13,7 +13,9 @@ public class UserService {
     private final UserRepository userRepo;
     private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserRepository userRepo, PasswordEncoder passwordEncoder) {
+    private final org.springframework.data.mongodb.core.MongoTemplate mongo;
+    public UserService(UserRepository userRepo, PasswordEncoder passwordEncoder, org.springframework.data.mongodb.core.MongoTemplate mongo) {
+        this.mongo=mongo;
         this.userRepo = userRepo;
         this.passwordEncoder = passwordEncoder;
     }
@@ -32,13 +34,11 @@ public class UserService {
         return userRepo.save(user);
     }
     public void updatePassword(String userId, String rawNewPassword) {
-        var opt = userRepo.findById(userId);
-        if (opt.isEmpty()) {
-            throw new RuntimeException("User not found");
-        }
-        User user = opt.get();
-        user.setPassword(passwordEncoder.encode(rawNewPassword));
-        userRepo.save(user);
+        var query = org.springframework.data.mongodb.core.query.Query.query(
+                org.springframework.data.mongodb.core.query.Criteria.where("_id").is(userId));
+        var update = new org.springframework.data.mongodb.core.query.Update()
+                .set("password",passwordEncoder.encode(rawNewPassword));
+        if (mongo.updateFirst(query,update,User.class).getMatchedCount()!=1)
+            throw new IllegalStateException("Account unavailable");
     }
-
 }

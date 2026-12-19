@@ -4,23 +4,22 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Login / Sign Up | URBAN EATS</title>
-    <script defer src="/cursor.js"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="/static/style.css" />
+    <link rel="stylesheet" href="/style.css" />
     <script>
         tailwind.config = {
             darkMode: "class",
-            theme: { extend: { colors: { primary: "#e11d48", accent: "#facc15" } } }
+            theme: { extend: { colors: { primary: "#51137c", accent: "#facc15" } } }
         };
     </script>
     <script src="https://js.puter.com/v2/"></script>
     <script src="/modals.js"></script>
-    <script defer src="/script.js"></script>
+    <script defer src="/script.js?v=20261219b"></script>
 
     <style>
         .tab-active { background: #E4E4E7; color: #18181B; }
@@ -33,52 +32,32 @@
             cursor: pointer; font-size: 0.9rem; color: #6b7280;
         }
     </style>
+    <link rel="icon" href="/assets/sunburst/urban.svg">
+    <link rel="stylesheet" href="/assets/sunburst/customer.css?v=20261219f">
+    <link rel="stylesheet" href="/assets/sunburst/history.css">
+    <script src="/assets/sunburst/history.js"></script>
+    <link rel="stylesheet" href="/assets/sunburst/cursor.css">
+    <link rel="stylesheet" href="assets/sunburst/navbar.css?v=20261219g">
+    <link rel="stylesheet" href="assets/sunburst/customer-motion.css?v=1">
 </head>
-<body class="bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 font-[Poppins]">
+<body data-screen="auth" class="customer bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 font-[Poppins]">
 
 <!-- Navbar -->
-<header class="backdrop-blur bg-white/70 dark:bg-zinc-900/60 shadow-md sticky top-0 z-50">
-    <nav class="max-w-7xl mx-auto flex justify-between items-center gap-4 px-4 py-3">
-        <!-- Logo -->
-        <a href="index.html" class="flex-shrink-0 group flex items-center gap-2">
-            <span class="text-xl md:text-2xl font-black text-zinc-900 dark:text-zinc-50 tracking-tight">URBAN<span class="text-primary">EATS</span></span>
-        </a>
-        <div class="hidden md:flex items-center gap-3 flex-1 max-w-xl mx-6">
-            <div class="relative w-full">
-                <label for="globalSearch" class="sr-only">Search menu</label>
-                <input id="globalSearch" type="text" placeholder="Search for dishes or cuisines"
-                       class="w-full rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-white/70 dark:bg-zinc-800/70 px-4 py-2 pl-10 outline-none focus:ring-2 focus:ring-primary" />
-                <span class="absolute left-3 top-2.5">🔎</span>
-            </div>
-        </div>
-        <div class="flex items-center gap-2">
-            <button id="themeToggle" title="Toggle theme"
-                    class="rounded-xl px-3 py-2 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800">🌙</button>
-            <a id="authLink" href="auth.html"
-               class="hidden md:inline rounded-xl px-4 py-2 bg-primary text-white hover:bg-rose-700">Login</a>
-            <span id="welcomeUser" class="hidden md:inline text-sm font-medium"></span>
-            <button id="logoutBtn"
-                    class="hidden rounded-xl px-3 py-2 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800">Logout</button>
-            <a href="cart.html" class="relative rounded-xl px-4 py-2 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800">
-                🛒
-                <span id="cartBadge" class="absolute -top-2 -right-2 bg-primary text-white text-xs px-1.5 py-0.5 rounded-full">0</span>
-            </a>
-        </div>
-    </nav>
-</header>
+<header id="top" class="sun-header"></header>
+<script src="/assets/sunburst/site.js?v=profile1"></script>
 
 <section class="min-h-screen flex items-center justify-center px-4 py-12">
     <div class="w-full max-w-md flex flex-col items-center">
         <!-- Logo Header -->
         <div class="mb-8 flex flex-col items-center">
-            <span class="text-4xl font-black text-zinc-900 dark:text-zinc-50 tracking-tight mb-4">URBAN<span class="text-primary">EATS</span></span>
+
             <h1 class="text-3xl font-bold text-zinc-900 dark:text-white mb-2 tracking-tight">Welcome Back</h1>
             <p class="text-zinc-500 dark:text-zinc-400">Sign in to your Urban Eats account</p>
         </div>
 
         <!-- Main Card -->
         <div class="w-full bg-white dark:bg-[#1C2128] border border-zinc-200 dark:border-zinc-800 rounded-3xl p-8 shadow-xl">
-            
+
             <!-- Auth Form Toggles (Hidden but functional via JS logic) -->
             <div class="flex mb-8 bg-zinc-100 dark:bg-zinc-800/50 p-1 rounded-xl">
                 <button id="loginTab" class="flex-1 py-2 text-sm font-medium rounded-lg transition-all tab-active">Sign In</button>
@@ -125,18 +104,19 @@
                     Sign In
                 </button>
 
-                <!-- Divider -->
-                <div class="flex items-center my-6">
+                <!-- Google login disabled for local development.
+<div class="flex items-center my-6">
                     <div class="flex-grow h-px bg-zinc-200 dark:bg-zinc-700/50"></div>
                     <span class="flex-shrink-0 px-4 text-sm text-zinc-400">Or continue with</span>
                     <div class="flex-grow h-px bg-zinc-200 dark:bg-zinc-700/50"></div>
                 </div>
 
-                <!-- Google Auth -->
+
                 <a href="/oauth2/authorization/google" class="w-full bg-white dark:bg-[#252A30] border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 font-medium rounded-xl px-4 py-3 transition-colors flex items-center justify-center gap-3">
                     <svg viewBox="0 0 24 24" width="20" height="20" xmlns="http://www.w3.org/2000/svg"><g transform="matrix(1, 0, 0, 1, 27.009001, -39.238998)"><path fill="#4285F4" d="M -3.264 51.509 C -3.264 50.719 -3.334 49.969 -3.454 49.239 L -14.754 49.239 L -14.754 53.749 L -8.284 53.749 C -8.574 55.229 -9.424 56.479 -10.684 57.329 L -10.684 60.329 L -6.824 60.329 C -4.564 58.239 -3.264 55.159 -3.264 51.509 Z"/><path fill="#34A853" d="M -14.754 63.239 C -11.514 63.239 -8.804 62.159 -6.824 60.329 L -10.684 57.329 C -11.764 58.049 -13.134 58.489 -14.754 58.489 C -17.884 58.489 -20.534 56.379 -21.484 53.529 L -25.464 53.529 L -25.464 56.619 C -23.494 60.539 -19.444 63.239 -14.754 63.239 Z"/><path fill="#FBBC05" d="M -21.484 53.529 C -21.734 52.809 -21.864 52.039 -21.864 51.239 C -21.864 50.439 -21.724 49.669 -21.484 48.949 L -21.484 45.859 L -25.464 45.859 C -26.284 47.479 -26.754 49.299 -26.754 51.239 C -26.754 53.179 -26.284 54.999 -25.464 56.619 L -21.484 53.529 Z"/><path fill="#EA4335" d="M -14.754 43.989 C -12.984 43.989 -11.404 44.599 -10.154 45.789 L -6.734 42.369 C -8.804 40.429 -11.514 39.239 -14.754 39.239 C -19.444 39.239 -23.494 41.939 -25.464 45.859 L -21.484 48.949 C -20.534 46.099 -17.884 43.989 -14.754 43.989 Z"/></g></svg>
                     Sign in with Google
                 </a>
+            -->
 
                 <!-- Switch Form Link -->
                 <p class="text-center text-sm text-zinc-500 mt-6 pt-4 border-t border-transparent">
@@ -164,7 +144,7 @@
                     </div>
                 </div>
                 <button type="submit" class="w-full bg-primary hover:bg-rose-600 text-white font-medium rounded-xl px-4 py-3.5 mt-2 transition-colors shadow-lg shadow-primary/20">Create Account</button>
-                
+
                 <p class="text-center text-sm text-zinc-500 mt-6 pt-2 border-t border-transparent">
                     Already have an account? <button type="button" onclick="document.getElementById('loginTab').click()" class="text-primary hover:underline font-medium">Sign in now</button>
                 </p>
@@ -222,25 +202,7 @@
     </div>
 </div>
 
-<footer class="mt-16 bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300">
-    <div class="max-w-7xl mx-auto px-4 py-10 grid md:grid-cols-3 gap-6">
-        <div>
-            <h4 class="font-semibold text-zinc-900 dark:text-white mb-2">URBAN EATS</h4>
-            <p>Delicious food delivered fast — order from our curated menu crafted fresh every day.</p>
-        </div>
-        <div>
-            <h4 class="font-semibold text-zinc-900 dark:text-white mb-2">Contact</h4>
-            <p>📍 123 Food Street, Mumbai, India</p>
-            <p>📞 +91 98765 43210</p>
-            <p>📧 support@URBAN EATS.com</p>
-        </div>
-        <div>
-            <h4 class="font-semibold text-zinc-900 dark:text-white mb-2">Follow</h4>
-            <p>Instagram • Facebook • X</p>
-        </div>
-    </div>
-    <div class="border-t border-zinc-200 dark:border-zinc-800 py-4 text-center text-sm">© 2025 URBAN EATS. All rights reserved.</div>
-</footer>
+<footer class="sun-footer"></footer>
 
 <script>
     (function () {
@@ -268,14 +230,14 @@
         const MAX_RADIUS_KM = 20;
 
         function getDistanceFromLatLonInKm(lat1, lon1, lat2, lon2) {
-            var R = 6371; 
-            var dLat = deg2rad(lat2-lat1);  
-            var dLon = deg2rad(lon2-lon1); 
+            var R = 6371;
+            var dLat = deg2rad(lat2-lat1);
+            var dLon = deg2rad(lon2-lon1);
             var a = Math.sin(dLat/2) * Math.sin(dLat/2) +
-                    Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) * 
-                    Math.sin(dLon/2) * Math.sin(dLon/2); 
-            var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)); 
-            return R * c; 
+                    Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) *
+                    Math.sin(dLon/2) * Math.sin(dLon/2);
+            var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
         }
 
         function deg2rad(deg) { return deg * (Math.PI/180); }
@@ -373,7 +335,7 @@
                 if (pendingRole === "OWNER") {
                     window.location.href = "owner.html";
                 } else {
-                    window.location.href = "index.html";
+                    window.location.href = new URLSearchParams(location.search).get("next") === "profile" ? "profile.html" : "index.html";
                 }
             }, 700);
         }
@@ -389,10 +351,11 @@
             localStorage.setItem("userName", urlParams.get('name') || '');
             const role = (urlParams.get('role') || 'USER').toUpperCase();
             localStorage.setItem("userRole", role);
+            window.dispatchEvent(new Event("urban-auth"));
 
             // Clean url so tokens aren't left in history
             window.history.replaceState({}, document.title, window.location.pathname);
-            
+
             // Immediately update navbar if standard function exists
             if (typeof window.updateNavbarAuthState === "function") {
                 try { window.updateNavbarAuthState(); } catch (e) { console.warn("updateNavbarAuthState failed:", e); }
@@ -456,6 +419,7 @@
                     // ALWAYS store role: use server role if provided, otherwise default to USER
                     const role = (data.role || "USER").toString().toUpperCase();
                     localStorage.setItem("userRole", role);
+                    window.dispatchEvent(new Event("urban-auth"));
 
                     // Immediately update the navbar on this page (if script loaded)
                     if (typeof window.updateNavbarAuthState === "function") {

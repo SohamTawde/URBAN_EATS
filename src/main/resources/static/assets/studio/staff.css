@@ -1,0 +1,129 @@
+@font-face {
+  font-family: Outfit;
+  src: url(../sunburst/outfit.woff2);
+  font-weight: 100 900;
+}
+@font-face {
+  font-family: Poppins;
+  src: url(../sunburst/poppins.woff2);
+  font-weight: 900;
+}
+body.staff {
+  background: #f6f6ff !important;
+  font-family: Outfit, Arial, sans-serif;
+}
+.staff header .wordmark {
+  font: 900 26px Poppins;
+  letter-spacing: -0.045em;
+  color: #18181b;
+}
+.staff header .wordmark span {
+  color: #e11d48;
+}
+.staff header {
+  background: #fff !important;
+  color: #1c1933 !important;
+  box-shadow: none;
+  border-bottom: 1px solid #e4e4f0;
+}
+.staff .staff-tabs {
+  background: none;
+  overflow: auto;
+  border-radius: 0;
+  margin: 0 0 12px;
+  max-width: 100%;
+  padding-inline: 0;
+}
+.staff .tab {
+  white-space: nowrap;
+  border-radius: 12px;
+}
+.staff .tab.shadow {
+  background: #e8e6ff;
+  color: #4a39c9;
+  box-shadow: none;
+}
+.staff.waiter {
+  background: #ddf7f2 !important;
+  --primary: #007967;
+}
+.waiter main > section:first-child {
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+.waiter main > section:last-child {
+  background: #fff;
+  border-radius: 22px;
+}
+.waiter main > section:last-child > div:first-child {
+  background: #ffeb99 !important;
+  color: #102338 !important;
+  box-shadow: none;
+}
+.waiter #menuGrid > div {
+  border: 0;
+  border-radius: 17px;
+  background: white !important;
+  box-shadow: none;
+}
+.waiter #menuGrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 8px 0;
+  gap: 15px;
+  align-content: start;
+}
+.waiter #menuGrid img {
+  object-fit: cover;
+}
+.waiter #menuGrid .text-primary,
+.waiter .text-primary {
+  color: #007967 !important;
+}
+.waiter #tableStatusDisplay {
+  color: #7e4512 !important;
+}
+.waiter #waiterInitials,
+.waiter button[onclick="fireOrderToKitchen()"],
+.waiter .bg-primary {
+  background: #007967 !important;
+  box-shadow: none !important;
+  border-color: #007967;
+}
+.waiter button[onclick="triggerBillPayment()"] {
+  background: white;
+  color: #007967;
+  border: 1px solid #007967;
+  box-shadow: none;
+}
+.waiter #itemModal .text-primary {
+  color: #e15c0e !important;
+}
+#dishGroups {
+  display: flex;
+  gap: 8px;
+  overflow: auto;
+  flex-shrink: 0;
+  padding-block: 10px;
+}
+#dishGroups button {
+  font-size: 14px;
+  color: #10333a;
+  font-weight: 600;
+  background: white;
+  padding: 9px 16px;
+  white-space: nowrap;
+  border-radius: 19px;
+}
+#dishGroups button[aria-pressed="true"] {
+  background: #007967;
+  color: white;
+}
+@media (max-width: 1050px) {
+  .waiter #menuGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .waiter .wordmark {
+    font-size: 18px;
+  }
+}

@@ -28,11 +28,12 @@ public class JwtUtil {
     }
 
     // NEW: include role in claims
-    public String generateToken(String subject, String role) {
+    public String generateToken(String subject, String role, String passwordHash) {
         Date now = new Date();
-        Date exp = new Date(now.getTime() + expirationMs);
+        Date exp = new Date(now.getTime() + Math.min(expirationMs, 28800000L));
         JwtBuilder b = Jwts.builder()
                 .setSubject(subject)
+                .claim("account", accountTag(passwordHash))
                 .setIssuedAt(now)
                 .setExpiration(exp)
                 .signWith(signingKey, SignatureAlgorithm.HS256);
@@ -44,8 +45,19 @@ public class JwtUtil {
     }
 
     // Keep the old convenience method for backward compatibility (no role)
-    public String generateToken(String subject) {
-        return generateToken(subject, null);
+    private String accountTag(String hash) {
+        try {
+            var mac = javax.crypto.Mac.getInstance("HmacSHA256");
+            mac.init(signingKey);
+            return java.util.Base64.getEncoder().encodeToString(mac.doFinal(
+                    ("account:" + hash).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (java.security.GeneralSecurityException e) { throw new IllegalStateException(e); }
+    }
+
+    public boolean current(String token, String hash) {
+        var claims = Jwts.parser().verifyWith((javax.crypto.SecretKey) signingKey).build()
+                .parseSignedClaims(token).getPayload();
+        return accountTag(hash).equals(claims.get("account"));
     }
 
     public String extractSubject(String token) {

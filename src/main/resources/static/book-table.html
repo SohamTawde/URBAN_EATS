@@ -12,69 +12,41 @@
     <script>
         tailwind.config = {
             darkMode: "class",
-            theme: { 
-                extend: { 
-                    colors: { primary: "#e11d48", accent: "#facc15" },
+            theme: {
+                extend: {
+                    colors: { primary: "#51137c", accent: "#facc15" },
                     fontFamily: {
                         sans: ['Poppins', 'sans-serif'],
                         serif: ['Playfair Display', 'serif'],
                     }
-                } 
+                }
             }
         };
     </script>
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <script defer src="/chatbot.js"></script>
+    <link rel="icon" href="/assets/sunburst/urban.svg">
+    <link rel="stylesheet" href="/assets/sunburst/customer.css?v=20261219f">
+    <link rel="stylesheet" href="/assets/sunburst/history.css">
+    <script src="/assets/sunburst/history.js"></script>
+    <link rel="stylesheet" href="/assets/sunburst/cursor.css">
+    <link rel="stylesheet" href="assets/sunburst/navbar.css?v=20261219g">
+    <link rel="stylesheet" href="assets/sunburst/customer-motion.css?v=1">
 </head>
-<body class="bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 font-sans min-h-screen flex flex-col">
+<body data-screen="book-table" class="customer bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 font-sans min-h-screen flex flex-col">
 
 <!-- Header -->
-<header class="bg-white/80 dark:bg-zinc-900/80 backdrop-blur-xl border-b border-zinc-200/50 dark:border-zinc-800 sticky top-0 z-50">
-    <nav class="max-w-[1500px] mx-auto flex items-center justify-between gap-4 px-6 py-4">
-        <a href="index.html" class="flex-shrink-0 group flex items-center gap-2">
-            <span class="text-xl md:text-2xl font-black text-zinc-900 dark:text-zinc-50 tracking-tight">URBAN<span class="text-primary">EATS</span></span>
-        </a>
-        <div class="hidden lg:flex items-center gap-10 font-bold text-sm text-zinc-500 dark:text-zinc-400">
-            <a href="index.html" class="hover:text-primary transition-colors">Home</a>
-            <a href="menu.html" class="hover:text-primary transition-colors">Menu</a>
-            <a href="book-table.html" class="text-primary">Book a Table</a>
-            <a href="orders.html" class="hover:text-primary transition-colors">My Orders</a>
-            <a href="about.html" class="hover:text-primary transition-colors">About</a>
-            <a href="careers.html" class="hover:text-primary transition-colors">Careers</a>
-            <a href="contact.html" class="hover:text-primary transition-colors">Contact</a>
-        </div>
-        <div class="flex items-center gap-4">
-            <button id="themeToggle" class="p-2.5 rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">🌙</button>
-            <div class="hidden sm:flex items-center gap-4 border-l border-zinc-200 dark:border-zinc-700 pl-4">
-                <a href="my-bookings.html" class="text-sm font-semibold text-zinc-600 dark:text-zinc-300 hover:text-primary transition-colors">Reservations</a>
-                <a href="cart.html" class="relative p-2.5 rounded-full bg-zinc-100/50 dark:bg-zinc-800/50 hover:bg-zinc-100 transition-colors">
-                    <span class="text-xl">🛒</span>
-                    <span id="cartBadge" class="absolute top-0 right-0 bg-primary text-white text-[10px] font-black px-1.5 py-0.5 rounded-full shadow-lg border-2 border-white dark:border-zinc-900">0</span>
-                </a>
-                <a id="authLink" href="auth.html" class="rounded-full px-6 py-2.5 bg-zinc-900 text-white text-sm font-bold hover:bg-zinc-800 shadow-xl shadow-zinc-900/10 transition-all active:scale-95">Sign In</a>
-                <div id="welcomeUser" class="hidden text-sm font-black text-primary"></div>
-                <button id="logoutBtn" class="hidden rounded-full px-5 py-2 border-2 border-zinc-200 dark:border-zinc-700 text-sm font-bold hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-all">Log Out</button>
-            </div>
-        </div>
-    </nav>
-</header>
+<header id="top" class="sun-header"></header>
+<script src="/assets/sunburst/site.js?v=profile1"></script>
 
 <main class="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 py-12">
-    <!-- Banner -->
-    <div class="mb-12 rounded-3xl overflow-hidden bg-[url('/assets/restaurant-bg.jpg')] bg-cover bg-center relative shadow-2xl">
-        <div class="absolute inset-0 bg-primary/80 mix-blend-multiply backdrop-blur-sm"></div>
-        <div class="relative p-8 sm:p-12 text-white text-center flex flex-col items-center">
-            <div class="inline-flex items-center gap-2 mb-4 px-4 py-2 rounded-full bg-white/20 text-xs sm:text-sm uppercase tracking-[0.3em] font-bold shadow-lg border border-white/30 backdrop-blur-md">
-                🎉 Exclusive Offer 🎉
-            </div>
-            <h2 class="text-3xl sm:text-5xl font-serif font-bold max-w-4xl leading-tight mb-4 drop-shadow-xl">
-                FLAT 15% OFF ON FINAL BILL PAYMENT
-            </h2>
-            <p class="text-lg sm:text-xl font-medium text-white/90 max-w-2xl drop-shadow-md">
-                IF TABLES ARE BOOKED VIA THE URBAN EATS APPLICATION
-            </p>
-        </div>
-    </div>
+    <section class="booking-lead">
+      <div><b>Vashi · Reservations</b>
+        <h1>Book a table</h1>
+        <p>Get <strong>15% off your final bill</strong> when you book a table through the Urban Eats app.</p>
+      </div>
+      <img src="/assets/about_restaurant_interior.png" alt="The dining room at Urban Eats">
+    </section>
 
     <!-- Selection Options -->
     <div class="text-center mb-10">
@@ -82,7 +54,7 @@
         <div class="inline-flex bg-zinc-200 dark:bg-zinc-800 rounded-full p-1 shadow-inner relative">
             <!-- Active Bubble Background -->
             <div id="tabIndicator" class="absolute left-1 top-1 bottom-1 w-[calc(50%-4px)] bg-white dark:bg-zinc-900 rounded-full shadow-lg transition-transform duration-300 ease-out z-0"></div>
-            
+
             <button id="tabDineIn" class="relative z-10 px-8 py-3 rounded-full text-sm font-bold transition-colors w-48 sm:w-64 text-zinc-900 dark:text-white">
                 Dine-in Tables
             </button>
@@ -112,11 +84,11 @@
         <div class="mb-4">
             <h4 class="font-bold text-xl mb-2">Select Your Table</h4>
             <p class="text-sm text-zinc-500 mb-6">Showing tables suitable for your party size. Click a table to select it.</p>
-            
+
             <div id="tableGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mb-8">
                 <!-- Populated via JS -->
             </div>
-            
+
             <div class="flex flex-wrap gap-4 text-sm font-semibold justify-center bg-zinc-50 dark:bg-zinc-800/50 py-3 rounded-xl">
                 <span class="flex items-center gap-2"><span class="w-4 h-4 rounded-full bg-emerald-100 border-2 border-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.3)]"></span> Available</span>
                 <span class="flex items-center gap-2"><span class="w-4 h-4 rounded-full bg-rose-500 shadow-[0_0_10px_rgba(225,29,72,0.5)]"></span> Occupied</span>
@@ -227,11 +199,9 @@
 </div>
 
 <!-- Footer -->
-<footer class="bg-zinc-900 text-zinc-400 py-8 border-t border-zinc-800 text-center text-sm mt-auto">
-    © 2026 URBAN EATS. All rights reserved. Crafted with passion by Urban Eats Team.
-</footer>
+<footer class="sun-footer"></footer>
 
-<script src="/script.js"></script>
+<script src="/script.js?v=20261219b"></script>
 <script src="/book-table.js"></script>
 </body>
 </html>

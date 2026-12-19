@@ -9,66 +9,36 @@
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="/style.css" />
-    <script defer src="/cursor.js"></script>
     <script>
         tailwind.config = {
             darkMode: "class",
-            theme: { 
-                extend: { 
-                    colors: { primary: "#e11d48", accent: "#facc15" },
+            theme: {
+                extend: {
+                    colors: { primary: "#51137c", accent: "#facc15" },
                     fontFamily: {
                         sans: ['Poppins', 'sans-serif'],
                         serif: ['Playfair Display', 'serif'],
                     }
-                } 
+                }
             }
         }
     </script>
-    <script defer src="/script.js"></script>
+    <script defer src="/script.js?v=20261219b"></script>
     <script src="/modals.js"></script>
     <script src="https://js.puter.com/v2/"></script>
     <script defer src="/chatbot.js"></script>
+    <link rel="icon" href="/assets/sunburst/urban.svg">
+    <link rel="stylesheet" href="/assets/sunburst/customer.css?v=20261219f">
+    <link rel="stylesheet" href="/assets/sunburst/history.css">
+    <script src="/assets/sunburst/history.js"></script>
+    <link rel="stylesheet" href="/assets/sunburst/cursor.css">
+    <link rel="stylesheet" href="assets/sunburst/navbar.css?v=20261219g">
+    <link rel="stylesheet" href="assets/sunburst/customer-motion.css?v=1">
 </head>
-<body class="mesh-bg dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 font-sans">
+<body data-screen="about" class="customer mesh-bg dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100 font-sans">
 
-<header class="bg-white/80 dark:bg-zinc-900/80 backdrop-blur-xl border-b border-zinc-200/50 dark:border-zinc-800 sticky top-0 z-50">
-    <nav class="max-w-[1500px] mx-auto flex items-center justify-between gap-4 px-6 py-4">
-        
-        <!-- Logo -->
-        <a href="index.html" class="flex-shrink-0 group flex items-center gap-2">
-            <span class="text-xl md:text-2xl font-black text-zinc-900 dark:text-zinc-50 tracking-tight">URBAN<span class="text-primary">EATS</span></span>
-        </a>
-
-        <!-- Desktop Navigation Links -->
-        <div class="hidden lg:flex items-center gap-10 font-bold text-sm text-zinc-500 dark:text-zinc-400">
-            <a href="index.html" class="hover:text-primary transition-colors">Home</a>
-            <a href="menu.html" class="hover:text-primary transition-colors">Menu</a>
-            <a href="book-table.html" class="hover:text-primary transition-colors">Book a Table</a>
-            <a href="orders.html" class="hover:text-primary transition-colors">My Orders</a>
-            <a href="about.html" class="text-primary">About</a>
-            <a href="careers.html" class="hover:text-primary transition-colors">Careers</a>
-            <a href="contact.html" class="hover:text-primary transition-colors">Contact</a>
-        </div>
-
-        <!-- Right Side Actions -->
-        <div class="flex items-center gap-4">
-            <button id="themeToggle" class="p-2.5 rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">🌙</button>
-
-            <div class="hidden sm:flex items-center gap-4 border-l border-zinc-200 dark:border-zinc-700 pl-4">
-                <a href="orders.html" class="text-sm font-medium text-zinc-600 dark:text-zinc-300 hover:text-primary transition-colors">Orders</a>
-                
-                <a href="cart.html" class="relative p-2 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors" title="Cart">
-                    <span class="text-lg leading-none">🛒</span>
-                    <span id="cartBadge" class="absolute top-0 right-0 transform translate-x-1/4 -translate-y-1/4 bg-primary text-white text-[10px] font-bold px-[5px] py-[1px] rounded-full shadow border border-white dark:border-zinc-900 leading-none flex items-center justify-center">0</span>
-                </a>
-                
-                <a id="authLink" href="auth.html" class="hidden md:inline-flex rounded-full px-5 py-2 bg-primary text-white text-sm font-medium hover:bg-rose-700 shadow-sm transition-colors cursor-pointer">Login</a>
-                <div id="welcomeUser" class="hidden text-sm font-bold text-primary"></div>
-                <button id="logoutBtn" class="hidden rounded-full px-4 py-1.5 border border-zinc-300 dark:border-zinc-600 text-sm font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors">Logout</button>
-            </div>
-        </div>
-    </nav>
-</header>
+<header id="top" class="sun-header"></header>
+<script src="/assets/sunburst/site.js?v=profile1"></script>
 
 <!-- Hero Section -->
 <section class="relative pt-24 pb-32 overflow-hidden">
@@ -105,7 +75,7 @@
         <div class="relative">
             <div class="absolute inset-0 bg-primary/10 rounded-[2rem] transform rotate-3 scale-105 -z-10 transition-transform hover:rotate-6"></div>
             <img src="/assets/about_restaurant_interior.png" alt="URBAN EATS Interior" class="w-full h-[500px] object-cover rounded-[2rem] shadow-2xl">
-            
+
             <!-- Floating badge -->
             <div class="absolute -bottom-6 -left-6 bg-white dark:bg-zinc-800 p-6 rounded-2xl shadow-xl flex items-center gap-4 border border-zinc-100 dark:border-zinc-700 animate-bounce" style="animation-duration: 3s;">
                 <div class="w-12 h-12 bg-rose-50 dark:bg-zinc-900 rounded-full flex items-center justify-center text-2xl">
@@ -166,7 +136,7 @@
             <div class="absolute inset-0 bg-orange-400/10 dark:bg-orange-400/5 rounded-[2rem] transform -rotate-3 scale-105 -z-10 transition-transform hover:-rotate-6"></div>
             <img src="/assets/about_chef_team.png" alt="URBAN EATS Chef Team" class="w-full h-[600px] object-cover rounded-[2rem] shadow-2xl object-center">
         </div>
-        
+
         <div class="order-1 lg:order-2 max-w-xl lg:pl-8">
             <h2 class="text-4xl md:text-5xl font-serif font-bold text-zinc-900 dark:text-white leading-tight mb-6">
                 Meet The <br> <span class="text-primary italic">Masters</span> Behind <br> The Magic.
@@ -177,7 +147,7 @@
             <p class="text-lg text-zinc-500 dark:text-zinc-400 leading-relaxed mb-8">
                 Every recipe is endlessly tested, every plating meticulously designed. We pour our hearts into every order because we believe you deserve nothing less than absolute perfection.
             </p>
-            
+
             <div class="flex items-center gap-6 pt-4 border-t border-zinc-200 dark:border-zinc-800">
                 <div class="bg-primary/10 text-primary font-bold px-4 py-2 rounded-lg text-lg">
                     50+
@@ -189,32 +159,7 @@
 </section>
 
 <!-- Footer -->
-<footer class="mt-auto bg-white dark:bg-zinc-950 border-t border-zinc-100 dark:border-zinc-900 text-zinc-600 dark:text-zinc-300">
-    <div class="max-w-7xl mx-auto px-6 py-16 grid md:grid-cols-4 gap-10">
-        <div class="col-span-1 md:col-span-2">
-            <h4 class="font-black text-2xl text-zinc-900 dark:text-white mb-4 tracking-tight">URBAN<span class="text-primary">EATS</span></h4>
-            <p class="max-w-md leading-relaxed">Delicious food delivered fast — order from our curated menu crafted fresh every day. Redefining modern dining experiences since 2022.</p>
-        </div>
-        <div>
-            <h4 class="font-bold text-zinc-900 dark:text-white mb-4">Contact</h4>
-            <ul class="space-y-3">
-                <li class="flex items-start gap-3"><span class="text-xl text-primary">📍</span> <span>123 Food Street, Mumbai, India</span></li>
-                <li class="flex items-center gap-3"><span class="text-xl text-primary">📞</span> <span>+91 98765 43210</span></li>
-                <li class="flex items-center gap-3"><span class="text-xl text-primary">📧</span> <span>hello@urbaneats.com</span></li>
-            </ul>
-        </div>
-        <div>
-            <h4 class="font-bold text-zinc-900 dark:text-white mb-4">Operating Hours</h4>
-            <ul class="space-y-3">
-                <li class="flex justify-between border-b border-zinc-100 dark:border-zinc-800 pb-2"><span>Monday - Friday</span> <span class="font-medium text-zinc-900 dark:text-white">10am - 11pm</span></li>
-                <li class="flex justify-between border-b border-zinc-100 dark:border-zinc-800 pb-2"><span>Saturday - Sunday</span> <span class="font-medium text-zinc-900 dark:text-white">9am - 12am</span></li>
-            </ul>
-        </div>
-    </div>
-    <div class="border-t border-zinc-100 dark:border-zinc-900 py-6 text-center text-sm font-medium">
-        © 2026 URBAN EATS. All rights reserved.
-    </div>
-</footer>
+<footer class="sun-footer"></footer>
 
 </body>
 </html>

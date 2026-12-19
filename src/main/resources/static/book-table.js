@@ -33,6 +33,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     tabDineIn.addEventListener("click", () => switchTab("dineIn"));
     tabPartyHall.addEventListener("click", () => switchTab("party"));
+    if (history.state?.partySelected) switchTab("party");
+    window.addEventListener("pagehide", () => {
+        const partySelected = !partyHallSection.classList.contains("hidden");
+        history.replaceState({ ...history.state, partySelected }, "");
+    });
 
     // ----------------------------------------------------
     // Dine-In Tables Logic
@@ -63,7 +68,10 @@ document.addEventListener("DOMContentLoaded", () => {
         
         const [date, time] = dateTimeVal.split("T");
         try {
-            const res = await fetch(`/api/seat-bookings/occupied?date=${date}&time=${time}`);
+            const token = localStorage.getItem("jwt");
+            if (!token) return [];
+            const query = new URLSearchParams({date,time});
+            const res = await fetch("/api/seat-bookings/occupied?"+query, {headers:{Authorization:"Bearer "+token}});
             if (res.ok) {
                 return await res.json();
             }
@@ -111,6 +119,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 
                 const box = document.createElement("div");
                 box.className = baseClasses + " " + addClass;
+                if (!isOccupied) box.dataset.tableChoice = table.id;
 
                 // Build Table Shape based on seats
                 let tableShape = "";

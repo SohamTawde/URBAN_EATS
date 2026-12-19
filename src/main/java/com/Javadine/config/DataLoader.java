@@ -11,13 +11,8 @@ import java.util.List;
 @Component
 public class DataLoader implements CommandLineRunner {
     private final FoodRepository repo;
-    private final com.Javadine.repository.UserRepository userRepo;
-    private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
-
-    public DataLoader(FoodRepository repo, com.Javadine.repository.UserRepository userRepo, org.springframework.security.crypto.password.PasswordEncoder passwordEncoder) {
+    public DataLoader(FoodRepository repo) {
         this.repo = repo;
-        this.userRepo = userRepo;
-        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
@@ -75,17 +70,7 @@ public class DataLoader implements CommandLineRunner {
             System.out.println("Seeded foods with customizations: " + initial.size());
         }
 
-        // Seed Default Owner
-        if (userRepo.findByEmail("removed-owner@example.invalid").isEmpty()) {
-            com.Javadine.model.User owner = new com.Javadine.model.User();
-            owner.setName("Urban Eats Owner");
-            owner.setEmail("removed-owner@example.invalid");
-            owner.setPassword(passwordEncoder.encode("REMOVED_DEMO_PASSWORD"));
-            owner.setRole("OWNER");
-            owner.setEmailVerified(true);
-            userRepo.save(owner);
-            System.out.println("Seeded default owner: removed-owner@example.invalid");
-        }
+
     }
 
     private Food createWithCustomizations(String name, String category, double price, double rating, int eta, boolean veg, String img, List<Customization> customizations) {

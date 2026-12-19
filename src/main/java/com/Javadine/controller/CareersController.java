@@ -69,7 +69,7 @@ public class CareersController {
             return ResponseEntity.status(HttpStatus.CREATED).body("Application submitted successfully");
 
         } catch (Exception e) {
-            e.printStackTrace();
+            org.slf4j.LoggerFactory.getLogger(getClass()).warn("Application submission failed");
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to submit application");
         }
     }

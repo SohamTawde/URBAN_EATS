@@ -18,6 +18,7 @@ public class DataBackfillService implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws Exception {
+        if (!Boolean.parseBoolean(System.getenv("URBAN_BACKFILL_FOODS"))) return;
         System.out.println("====== RUNNING FOOD DATA BACKFILL ======");
         List<Food> foods = mongoTemplate.findAll(Food.class);
         for (Food food : foods) {

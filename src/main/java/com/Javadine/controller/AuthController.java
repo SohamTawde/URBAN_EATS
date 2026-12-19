@@ -48,6 +48,12 @@ public class AuthController {
     @PostMapping("/signup")
     public ResponseEntity<?> signup(@RequestBody User user) {
 
+        if (user.getEmail() == null || user.getEmail().length()>254 || !user.getEmail().matches("[^@ ]+@[^@ ]+[.][^@ ]+")
+                || user.getPassword()==null || user.getPassword().length()<8 ||
+                user.getPassword().getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72)
+            return ResponseEntity.badRequest().body(Map.of("message","Check email and password (8–72 bytes)."));
+        user.setId(null);
+        user.setLoyaltyCoins(0);
         if (userRepo.findByEmail(user.getEmail()).isPresent()) {
             return ResponseEntity.badRequest().body(Map.of("message", "Email already exists"));
         }
@@ -61,14 +67,14 @@ public class AuthController {
         user.setEmailOtpExpiry(Instant.now().plusSeconds(300)); // 5 minutes
         user.setEmailVerified(false);
 
-        userRepo.save(user);
+        userRepo.insert(user);
 
         // Send OTP email — wrap in try-catch so a SMTP failure
         // does NOT roll back the saved user or return a 500 error.
         try {
             emailService.sendOtp(user.getEmail(), otp);
         } catch (Exception ex) {
-            log.error("Failed to send OTP email to {}: {}", user.getEmail(), ex.getMessage());
+            log.error("OTP delivery failed");
         }
 
         return ResponseEntity.ok(Map.of(
@@ -100,7 +106,7 @@ public class AuthController {
         }
 
         // Verify OTP matches
-        if (!otp.equals(user.getEmailOtp())) {
+        if (otp == null || !otp.equals(user.getEmailOtp())) {
             return ResponseEntity.badRequest()
                     .body(Map.of("message", "Invalid OTP"));
         }
@@ -137,7 +143,7 @@ public class AuthController {
         try {
             emailService.sendOtp(email, otp);
         } catch (Exception ex) {
-            log.error("Failed to resend OTP email to {}: {}", email, ex.getMessage());
+            log.error("OTP delivery failed");
         }
 
         return ResponseEntity.ok(Map.of("message", "OTP resent successfully"));
@@ -149,6 +155,9 @@ public class AuthController {
 
         String email = body.get("email");
         String password = body.get("password");
+        if (email==null || email.length()>254 || password==null ||
+                password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72)
+            return ResponseEntity.status(401).body(Map.of("message","Check email and password."));
 
         Optional<User> opt = userRepo.findByEmail(email);
         if (opt.isEmpty() || !passwordEncoder.matches(password, opt.get().getPassword())) {
@@ -163,7 +172,7 @@ public class AuthController {
                     "email", user.getEmail()));
         }
 
-        String token = jwtUtil.generateToken(user.getEmail());
+        String token = jwtUtil.generateToken(user.getEmail(), user.getRole(), user.getPassword());
 
         return ResponseEntity.ok(Map.of(
                 "token", token,

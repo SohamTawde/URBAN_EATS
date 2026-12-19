@@ -1,0 +1,164 @@
+/* Signal workspace, scoped to the owner website. */
+body.staff.owner {
+  --ink:#171432;
+  --primary:#6154de;
+  --paper:#f5f5fe;
+  --line:#e0e0f0;
+  --muted:#6b6880;
+  --ease:cubic-bezier(.2,.75,.2,1);
+  background:var(--paper)!important;
+  font:500 15px/1.45 Outfit,sans-serif;
+  color:var(--ink);
+  margin:0;
+}
+.owner [hidden],.owner .hidden {display:none!important}
+.owner :focus-visible {outline:3px solid #8474ef;outline-offset:2px}
+#desk {display:grid;grid-template-columns:218px minmax(0,1fr);min-height:100dvh}
+#rail {
+  position:sticky;top:0;align-self:start;height:100dvh;overflow:auto;
+  display:flex;flex-direction:column;background:white;border-right:1px solid var(--line);
+  padding:33px 17px 23px;color:#403f5d;z-index:29;
+}
+.desk-brand {font:900 26px Poppins,sans-serif;color:#191921;letter-spacing:-.05em;margin:0 auto 40px}
+.desk-brand span {color:#e11d48}
+#sections {display:flex;flex:1;flex-direction:column}
+#sections p {padding-left:14px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;font-size:11px;color:var(--muted);margin-bottom:11px}
+#sections nav {display:grid;gap:5px}
+#sections :is(a,button) {
+  display:flex;gap:12px;align-items:center;text-decoration:none;font:600 15px Outfit;
+  border:0;border-radius:12px;padding:14px;color:inherit;text-align:left;
+}
+#sections a[aria-current],#sections :is(a,button):hover {color:#5345dd;background:#ebe9ff}
+#sections #logoutBtn {margin-top:auto}
+#rail svg,.desk-head svg {width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#sectionsToggle {display:none}
+#desk main {min-width:0;padding:28px 3vw 80px}
+.owner[data-view=floor] main {background:#f7f6f2}
+#desk header.desk-head {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 20px;padding:0;background:none!important;border:0}
+#deskDate {color:var(--muted);font-size:14px;margin-bottom:5px}
+#workspaceTitle {font:720 clamp(32px,3.15vw,46px)/1.1 Outfit;letter-spacing:-.045em}
+.desk-tools,#deskSearch,#deskRefresh,#sectionsToggle {align-items:center;gap:10px}
+.desk-tools,#deskSearch,#deskRefresh {display:flex}
+#deskSearch,#deskRefresh,#sectionsToggle {border:1px solid var(--line);border-radius:12px;background:white;padding:11px;color:var(--muted)}
+#deskSearch input {width:170px;min-width:0;outline:0;background:none;border:none;padding:0;color:var(--ink)}
+#deskSearch:focus-within,#deskRefresh:hover {border-color:var(--primary);color:var(--primary)}
+#deskMessage,#noMatches {background:white;border-radius:12px;padding:15px 20px;margin-bottom:16px}
+#deskMessage {color:#a12e24}
+#desk :is(#orders,#reservations,#feedback)>h3,#desk :is(#menu,#coupons)>div:first-child h3 {display:none}
+#desk :is(#menu,#coupons)>div:first-child {justify-content:flex-end}
+#desk .tab-content:not(#analytics,#floor) {overflow-wrap:anywhere}
+.owner :is(.bg-primary,button.bg-primary) {background:var(--primary);color:white;border-radius:12px;font-weight:620}
+.owner .text-primary {color:var(--primary)}
+.owner .bg-primary:hover {background:#4437bb}
+.owner :is(.border-zinc-100,.border-zinc-200) {border-color:var(--line)}
+#desk .tab-content > div[id] > div {border-radius:16px;box-shadow:none}
+#desk #menuList,#desk #couponsList {grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));gap:16px}
+#desk #menuList > div {gap:12px}
+#desk #menuList img {background:#eeeefa;flex:none}
+#desk .studio .recent {overflow:auto}
+#desk .recent table {min-width:650px}
+#desk .recent td {font-variant-numeric:tabular-nums}
+#desk .recent tbody tr:hover {background:#faf9ff}
+#desk .signal .stbar [data-st=export] {background:var(--primary);color:white;border:0}
+#desk .signal .stbar [data-st=export]:hover {background:#4437bb}
+#desk .art {display:grid;place-items:center;background:#efedff;color:#6154de;font-size:18px;font-weight:720}
+#menuList .art {width:64px;height:64px;flex:none;border-radius:10px}
+#desk #chatbotToggleBtn {background:white;color:var(--primary);border:1px solid var(--line);border-radius:12px;width:44px;height:44px;box-shadow:none;flex:none}
+#desk #chatbotToggleBtn:hover {background:#ebe9ff}
+.owner #chatbotWindow {max-width:calc(100vw - 48px);max-height:calc(100dvh - 68px)}
+.owner #chatbotWindow :is(.bg-orange-500,.bg-primary) {background:var(--primary)}
+#desk :is(#analytics,#floor,.tab-content) {scroll-margin-top:180px}
+#desk .studio .stat {background:#f1efff;border-radius:7px;font-weight:650;padding:4px 8px;white-space:nowrap}
+#desk .studio .stat.paid {background:#dcf8e9}
+#desk .shift .floor-grid {align-items:start}
+#desk .shift .floor-grid article:last-child {min-height:250px}
+#desk .shift .queue div {flex:1;min-width:0}
+#desk .shift .queue strong {max-width:34%}
+#desk .shift .legend {display:flex;justify-content:center;gap:14px;flex-wrap:wrap;color:#544433}
+.legend span {display:inline-flex;gap:6px;align-items:center}
+.legend span::before {content:"";width:11px;height:11px;border-radius:4px;background:#edbd86}
+.legend span:nth-child(2)::before {background:#332f2b}
+.legend span:nth-child(3)::before {background:#ff6515}
+.legend span:nth-child(4)::before {border:2px solid #c75300}
+#desk .shift .spot[aria-pressed=true] {background:#ff6515;color:#21170f;border-color:#cb4905}
+#desk .shift .spot:focus-visible {outline-color:#a54008;outline-offset:5px}
+#desk .shift .plan:after {pointer-events:none}
+.owner [id$=Modal] {padding:16px;backdrop-filter:blur(5px)}
+.owner [id$=Modal] > div {max-height:92dvh;overflow:auto;border-radius:20px}
+@media(max-width:1160px) {
+  #desk {grid-template-columns:194px minmax(0,1fr)}
+  #desk main {padding-inline:2.4vw}
+  .desk-brand {font-size:23px}
+  #desk .studio article {padding:15px}
+}
+@media(max-width:1060px) {
+  #desk .studio :is(.signal-top,.floor-grid) {grid-template-columns:minmax(0,1fr)}
+  #desk .studio .chart {height:205px}
+}
+@media(max-width:800px) {
+  #desk {display:block}
+  #rail {height:auto;flex-direction:row;align-items:center;justify-content:space-between;overflow:visible;padding:14px 4vw;border-bottom:1px solid var(--line)}
+  .desk-brand {margin:0}
+  #sectionsToggle {display:flex;padding:8px}
+  #sections {display:none;position:absolute;inset:100% 0 auto;padding:12px 4vw;background:white;box-shadow:0 12px 24px #21143815;max-height:75dvh;overflow:auto}
+  #rail.expanded #sections {display:flex}
+  #sections nav {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #sections :is(a,button) {font-size:14px;padding:12px 8px;gap:7px}
+  #desk main {padding:20px 4vw 88px;min-height:calc(100dvh - 67px)}
+  #desk .studio article {padding:12px}
+  #desk .studio .stbar {gap:9px}
+  .studio .stbar > :first-child {flex-basis:100%}
+  .studio .column small {font-size:10px}
+  .studio .column strong {font-size:clamp(8px,2.3vw,12px)}
+  #desk .studio .chart {height:180px}
+  #desk .shift .legend {gap:7px 12px}
+  #desk .studio .recent button {padding-inline:10px}
+}
+@media(max-width:540px) {
+  #deskSearch:not([hidden]) {flex:1;min-width:0}
+  #deskSearch input {width:100%}
+  .desk-tools:has(#deskSearch:not([hidden])) {width:100%}
+  #desk .shift .plan {gap:26px 4px;padding:42px 4% 47px 12%;min-height:420px}
+  #desk .shift .spot {width:min(14vw,64px);height:min(14vw,64px);font-size:16px}
+  #desk .shift .spot small {font-size:9px}
+  #desk .shift .spot i {
+    width:10px;height:10px;
+    left:calc(50% - 5px + min(8.5vw,38px) * var(--x));
+    top:calc(50% - 5px + min(8.5vw,38px) * var(--y));
+  }
+  #desk .shift .counter {padding:20px 2px;font-size:12px}
+  #desk .shift .plant {width:24px;height:24px}
+  #desk .signal .stbar label {flex-basis:100%;justify-content:space-between}
+  #desk .signal .stbar button {flex:1}
+  #desk .studio .recent {padding:12px}
+  #desk .recent table {min-width:0}
+  #desk .recent thead {display:none}
+  #desk .recent tr {display:grid;grid-template-columns:1fr 1fr auto;padding:8px 0;border-top:1px solid var(--line)}
+  #desk .recent td:nth-child(4) {grid-column:1/-1;grid-row:3;white-space:normal;max-width:none;overflow-wrap:anywhere}
+  #desk .recent td:nth-child(2) {grid-column:2/-1;text-align:right}
+  #desk .recent td:nth-child(6) {text-align:right}
+  #desk .recent td:nth-child(5) {font-weight:700}
+  #desk .recent :is(th,td) {padding:4px;min-width:0;font-size:13px;border:0}
+  #desk .recent .stat {font-size:10px;padding:4px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  @keyframes desk-in {from {opacity:.65;translate:0 12px}}
+  @keyframes bar-in {from {transform:scaleY(0)}}
+  @keyframes desk-spin {to {transform:rotate(1turn)}}
+  #desk main {transition:background-color .32s}
+  .owner :is(button,.tab) {transition:background-color .2s,color .2s,transform .22s var(--ease),box-shadow .2s}
+  .owner button:active {transform:scale(.97)}
+  .owner .tab-content:not(.hidden),.owner [id$=Modal]:not(.hidden)>div,
+  #rail.expanded #sections,.studio .recent tbody,.floor-grid article:last-child {animation:desk-in .31s var(--ease) backwards}
+  #deskRefresh:disabled svg {animation:desk-spin .8s linear infinite}
+  .signal .bar-stack {transform-origin:bottom;animation:bar-in .64s var(--ease) backwards}
+  .signal .column:nth-child(2n) .bar-stack {animation-delay:65ms}
+  .shift .spot {animation:desk-in .35s var(--ease) backwards}
+  .shift .spot:nth-of-type(3n+2) {animation-delay:45ms}
+  .shift .spot:nth-of-type(3n) {animation-delay:90ms}
+  .shift button.spot:hover {transform:translateY(-2px)}
+  .shift button.spot[aria-pressed=true] {transform:scale(1.04)}
+}
+@media(prefers-reduced-motion:reduce) {
+  .owner * {animation:none!important;transition:none!important}
+}
