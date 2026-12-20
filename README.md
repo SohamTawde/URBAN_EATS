@@ -92,6 +92,33 @@ Check [API health](http://127.0.0.1:8787/health) if a client cannot connect. The
 
 ### Spring website
 
+On a fresh clone, create the ignored local Spring configuration once. Skip this step if the file already exists. Supply credentials through the environment only.
+
+```powershell
+$file = 'src/main/resources/application.properties'
+if (!(Test-Path -LiteralPath $file)) {
+@'
+spring.application.name=javadine
+spring.data.mongodb.uri=${MONGODB_URI:mongodb://127.0.0.1:27017/foodies}
+jwt.secret=${JWT_SECRET}
+jwt.expiration-ms=28800000
+server.port=${PORT:8080}
+server.forward-headers-strategy=none
+server.address=${URBAN_BIND:127.0.0.1}
+server.error.include-message=never
+server.error.include-stacktrace=never
+server.tomcat.connection-timeout=10s
+spring.servlet.multipart.max-file-size=5MB
+spring.servlet.multipart.max-request-size=6MB
+resend.api.key=${RESEND_API_KEY:}
+resend.from.email=${RESEND_FROM_EMAIL:onboarding@resend.dev}
+spring.web.resources.static-locations=classpath:/static/
+spring.devtools.restart.enabled=false
+logging.level.org.springframework.web=INFO
+'@ | Set-Content -LiteralPath $file -Encoding ascii
+}
+```
+
 Use JDK 21 and the included Maven wrapper. These PowerShell 7 commands create a session-only signing key and select port 8082.
 
 ```powershell

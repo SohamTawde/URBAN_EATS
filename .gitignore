@@ -56,3 +56,7 @@ __pycache__/
 node_modules/
 .DS_Store
 Thumbs.db
+
+# Spring configuration stays local
+/src/main/resources/application*.properties
+.env.example
